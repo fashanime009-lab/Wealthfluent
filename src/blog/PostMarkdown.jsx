@@ -88,9 +88,29 @@ const markdownComponents = {
   ),
   p: ({ children }) => <p className="leading-7">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">{children}</strong>,
-  ul: ({ children }) => <ul className="list-disc space-y-1.5 pl-5">{children}</ul>,
+  // GFM task lists ("- [ ] item") render as a plain list with an empty
+  // checkbox icon, not as interactive inputs: they're a checklist to read,
+  // not a form.
+  ul: ({ className, children }) =>
+    className?.includes("contains-task-list") ? (
+      <ul className="space-y-2">{children}</ul>
+    ) : (
+      <ul className="list-disc space-y-1.5 pl-5">{children}</ul>
+    ),
   ol: ({ children }) => <ol className="list-decimal space-y-1.5 pl-5">{children}</ol>,
-  li: ({ children }) => <li className="leading-6">{children}</li>,
+  li: ({ className, children }) =>
+    className?.includes("task-list-item") ? (
+      <li className="flex items-start gap-2.5 leading-6">{children}</li>
+    ) : (
+      <li className="leading-6">{children}</li>
+    ),
+  input: ({ type }) =>
+    type === "checkbox" ? (
+      <span
+        aria-hidden="true"
+        className="mt-[5px] inline-block h-4 w-4 flex-shrink-0 rounded-[3px] border-2 border-[#047857]/60 dark:border-[#34d399]/60"
+      />
+    ) : null,
   blockquote: ({ children }) => (
     <blockquote className="border-l-2 border-[#111814]/20 pl-4 italic text-[#111814]/70 dark:border-[#eef1ec]/20 dark:text-[#eef1ec]/65">
       {children}
