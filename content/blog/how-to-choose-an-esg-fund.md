@@ -37,7 +37,7 @@ ESG funds use a handful of methods, often in combination:
 | Thematic | Invests in one theme | Renewable energy, water, electric vehicles |
 | Impact | Aims for a measurable social or environmental result | Funds that report tonnes of CO₂ avoided |
 
-![Five ESG methods, from exclusion to impact](/blog/images/esg-fund-methods.webp)
+![Five ESG methods, from exclusion to impact](/blog/images/esg-fund-methods.webp?v=2)
 
 The method decides what you own. An exclusion fund may hold almost every big company except a few industries. A best-in-class fund may still hold oil and gas companies, just the ones that score better than their peers.
 

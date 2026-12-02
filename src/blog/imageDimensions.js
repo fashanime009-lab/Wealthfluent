@@ -28,7 +28,7 @@ export const BLOG_IMAGE_DIMENSIONS = {
   "average-vs-median-net-worth-trap.webp": { width: 1000, height: 1500, maxWidth: 520 },
   "term-insurance-needs-based-example.webp": { width: 1000, height: 1500, maxWidth: 520 },
   "term-insurance-three-methods.webp": { width: 1200, height: 700 },
-  "esg-fund-methods.webp": { width: 1200, height: 700 },
+  "esg-fund-methods.webp": { width: 1200, height: 680 },
   "esg-fund-checklist.webp": { width: 1000, height: 1500, maxWidth: 520 },
   // Guide pages (content/pages/*.md) use this table too.
   "financial-checkup-by-age-scorecard.webp": { width: 1000, height: 1500, maxWidth: 520 },
@@ -39,6 +39,7 @@ export const BLOG_IMAGE_DIMENSIONS = {
 };
 
 export function dimensionsFor(src) {
-  const filename = src.split("/").pop();
+  // Ignore a cache-busting query (e.g. "chart.webp?v=2") when looking up.
+  const filename = src.split("/").pop().split("?")[0];
   return BLOG_IMAGE_DIMENSIONS[filename] ?? null;
 }
