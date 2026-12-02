@@ -138,6 +138,11 @@ const sitemapSections = [
         path: "/blog/how-much-term-insurance-do-i-need",
         description: "Three ways to work out your cover, with a worked example",
       },
+      {
+        name: "How to Choose an ESG Fund: 8 Checks Before You Invest",
+        path: "/blog/how-to-choose-an-esg-fund",
+        description: "What to check in an ESG fund before you buy, plus picking ESG stocks",
+      },
     ],
   },
   {

@@ -403,7 +403,10 @@ export const LESSONS = [
       { q: "Are index funds a type of equity fund?", a: "An equity index fund is: it holds the same stocks as its benchmark, such as the Nifty 50, in the same proportions. Index funds also exist for debt and other assets, so 'index fund' describes the strategy (track a benchmark) rather than a single asset class." },
       { q: "Should I own more than one type of mutual fund?", a: "Most people do, by design: equity for long-term growth and debt for stability or near-term goals, sized to when each goal falls due. A single hybrid fund can do this in one product, at the cost of less control over the exact mix." },
     ],
-    relatedTool: { label: "Try the SIP Calculator", to: "/sip-calculator" },
+    relatedTools: [
+      { label: "Try the SIP Calculator", to: "/sip-calculator" },
+      { label: "How to choose an ESG fund", to: "/blog/how-to-choose-an-esg-fund" },
+    ],
   },
   {
     slug: "behavioral-investing-mistakes",
