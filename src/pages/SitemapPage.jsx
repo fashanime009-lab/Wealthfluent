@@ -1,11 +1,14 @@
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
+import { BLOG_POSTS } from "@/blog/posts";
+import { LESSONS } from "@/data/lessons";
 
 const sitemapSections = [
   {
-    title: "Home & About",
+    title: "Main pages",
     pages: [
       { name: "Home", path: "/", description: "Main landing page" },
+      { name: "Blog", path: "/blog", description: "Real numbers on investing, saving and planning" },
       { name: "About Us", path: "/about", description: "Learn about FINAIW" },
       { name: "Contact Us", path: "/contact", description: "Get in touch" },
       { name: "Help Center", path: "/help", description: "FAQs and support" },
@@ -61,7 +64,7 @@ const sitemapSections = [
     ],
   },
   {
-    title: "Tools & Resources",
+    title: "Tools & guides",
     pages: [
       { name: "All Tools", path: "/tools", description: "Browse all tools" },
       {
@@ -94,55 +97,15 @@ const sitemapSections = [
     ],
   },
   {
-    title: "Learning Center",
+    title: "Lessons",
+    // Every lesson, straight from src/data/lessons.js, so a new lesson shows up here on its own.
     pages: [
       { name: "Learn", path: "/learn", description: "Daily financial lessons" },
-    ],
-  },
-  {
-    title: "Blog",
-    pages: [
-      { name: "Blog", path: "/blog", description: "Real numbers on investing, saving and planning" },
-      {
-        name: "How Much Do You Need to Invest Each Month to Become a Millionaire?",
-        path: "/blog/how-much-to-invest-to-become-a-millionaire",
-        description: "Monthly investment needed to reach 1 million in 10 to 40 years",
-      },
-      {
-        name: "EMI for Every Loan Amount: The Complete Table by Rate and Tenure",
-        path: "/blog/emi-for-every-loan-amount",
-        description: "EMI for any loan amount, rate and tenure, in any currency",
-      },
-      {
-        name: "How Much Should You Invest for Retirement, by Age?",
-        path: "/blog/how-much-to-save-for-retirement-by-age",
-        description: "Monthly retirement investment needed, by the age you start",
-      },
-      {
-        name: "The Janitor Who Died With $8 Million (and the Banker Who Went Broke)",
-        path: "/blog/build-wealth-on-an-average-salary",
-        description: "True stories and the 5 money habits that matter more than salary",
-      },
-      {
-        name: "Negative News Screening in Finance: Build a Defensible Risk-Based Program",
-        path: "/blog/negative-news-screening",
-        description: "Adverse media screening for financial firms, from scope to audit trail",
-      },
-      {
-        name: "Net Worth by Age: What's Normal, and Are You Behind?",
-        path: "/blog/net-worth-by-age",
-        description: "Median and average net worth by age, from the newest Fed data",
-      },
-      {
-        name: "How Much Term Insurance Do You Need? A Simple Way to Work It Out",
-        path: "/blog/how-much-term-insurance-do-i-need",
-        description: "Three ways to work out your cover, with a worked example",
-      },
-      {
-        name: "How to Choose an ESG Fund: 8 Checks Before You Invest",
-        path: "/blog/how-to-choose-an-esg-fund",
-        description: "What to check in an ESG fund before you buy, plus picking ESG stocks",
-      },
+      ...LESSONS.map((lesson) => ({
+        name: lesson.title,
+        path: `/learn/${lesson.slug}`,
+        description: `${lesson.category} · ${lesson.readTime}`,
+      })),
     ],
   },
   {
@@ -155,27 +118,34 @@ const sitemapSections = [
   },
 ];
 
-const totalPages = sitemapSections.reduce((sum, section) => sum + section.pages.length, 0);
+// Blog posts grouped by the year they were published, newest year first.
+// BLOG_POSTS is already sorted newest first, so each year's list is too.
+const postsByYear = BLOG_POSTS.reduce((years, post) => {
+  const year = (post.frontmatter.datePublished || "").slice(0, 4) || "Undated";
+  (years[year] ||= []).push(post);
+  return years;
+}, {});
+const postYears = Object.keys(postsByYear).sort((a, b) => (a < b ? 1 : -1));
 
-// A real slugify, not just a whitespace swap — "Tools & Resources" and
-// "Home & About" both contain "&", which produced ids like
-// "tools-&-resources". That's a valid HTML id, but not a valid unescaped
-// CSS selector, and document.querySelector() in ScrollToTop.jsx throws a
-// SyntaxError on it — an uncaught error there crashes the whole React
-// tree, so clicking either of these quick-links blanked the entire page.
-const sectionAnchor = (title) =>
-  title
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-");
+// "2026-12-02" -> "Dec 2", read straight from the string (no Date object, so no timezone shift).
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function shortDate(isoDate) {
+  const [, month, day] = (isoDate || "").split("-").map(Number);
+  if (!month || !day) return "";
+  return `${SHORT_MONTHS[month - 1]} ${day}`;
+}
+
+const linkClass =
+  "font-medium text-[#111814] underline decoration-[#111814]/30 underline-offset-4 transition hover:decoration-[#111814] dark:text-[#eef1ec] dark:decoration-[#eef1ec]/30 dark:hover:decoration-[#eef1ec]";
+const headingClass =
+  "font-display mt-12 text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[26px]";
 
 export default function SitemapPage() {
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
       <Seo
         title="Sitemap"
-        description="Every page on FINAIW in one place: all free financial calculators, decision verdicts, planning tools, lessons, blog posts and legal pages."
+        description="Every page on FINAIW in one place: blog posts by date, all free financial calculators, decision verdicts, planning tools, lessons and legal pages."
         path="/sitemap"
         keywords="sitemap, FINAIW, site navigation, financial calculators, tools"
         jsonLd={{
@@ -188,85 +158,54 @@ export default function SitemapPage() {
       />
 
       <div className="mx-auto max-w-[900px] px-5 py-16 sm:px-8 lg:px-12">
-        <span className="text-[13px] font-semibold text-[#047857] dark:text-[#34d399]">Sitemap</span>
-        <h1 className="font-display mt-2 max-w-lg text-[34px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[42px]">
-          Site navigation
+        <h1 className="font-display text-[34px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[42px]">
+          Sitemap
         </h1>
-        <p className="mt-4 max-w-[58ch] text-[15px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-          Explore all pages on FINAIW — from calculators and tools to learning resources and legal
-          information.
-        </p>
-        <p className="font-mono-tech mt-2 text-[12.5px] tabular-nums text-[#111814]/60 dark:text-[#eef1ec]/50">
-          {totalPages} pages across {sitemapSections.length} categories
-        </p>
 
-        {/* Quick links — plain text tabs, not pills */}
-        <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-b border-[#111814]/10 pb-4 dark:border-[#eef1ec]/10">
-          {sitemapSections.map((section) => (
-            <a
-              key={section.title}
-              href={`#${sectionAnchor(section.title)}`}
-              className="text-[14px] font-semibold text-[#111814]/60 transition hover:text-[#111814]/70 dark:text-[#eef1ec]/50 dark:hover:text-[#eef1ec]/70"
-            >
-              {section.title}
+        {/* Year links, like a post archive */}
+        <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+          {postYears.map((year) => (
+            <a key={year} href={`#posts-${year}`} className={linkClass}>
+              {year}
             </a>
           ))}
         </div>
 
-        {/* Sitemap sections — a dense list, not a card grid */}
-        <div className="mt-4">
-          {sitemapSections.map((section) => (
-            <div
-              key={section.title}
-              id={sectionAnchor(section.title)}
-              className="scroll-mt-24 border-b border-[#111814]/10 last:border-b-0 dark:border-[#eef1ec]/10"
-            >
-              <h2 className="pt-8 text-[13px] font-semibold text-[#111814]/60 dark:text-[#eef1ec]/50">
-                {section.title} ({section.pages.length})
-              </h2>
-              <div className="divide-y divide-[#111814]/8 dark:divide-[#eef1ec]/8">
-                {section.pages.map((page) => (
-                  <Link
-                    key={page.path}
-                    to={page.path}
-                    className="flex items-baseline justify-between gap-6 py-4 transition-opacity hover:opacity-70"
+        {postYears.map((year) => (
+          <section key={year} id={`posts-${year}`} className="scroll-mt-24">
+            <h2 className={headingClass}>Posts from {year}</h2>
+            <ul className="mt-4 space-y-3 text-[15px] leading-6">
+              {postsByYear[year].map((post) => (
+                <li key={post.slug} className="flex gap-3">
+                  <time
+                    dateTime={post.frontmatter.datePublished}
+                    className="w-[52px] flex-shrink-0 text-[#111814]/60 tabular-nums dark:text-[#eef1ec]/55"
                   >
-                    <span className="min-w-0 flex-shrink-0 text-[14px] font-semibold text-[#111814] dark:text-[#eef1ec]">
-                      {page.name}
-                    </span>
-                    <span className="min-w-0 truncate text-right text-[12.5px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-                      {page.description}
-                    </span>
+                    {shortDate(post.frontmatter.datePublished)}
+                  </time>
+                  <Link to={`/blog/${post.slug}`} className={linkClass}>
+                    {post.frontmatter.h1 || post.frontmatter.seoTitle}
                   </Link>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
-        {/* Help note */}
-        <p className="mt-10 max-w-[68ch] text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-          If you can't find what you need, please visit our{" "}
-          <Link
-            to="/help"
-            className="font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
-          >
-            Help Center
-          </Link>{" "}
-          or{" "}
-          <Link
-            to="/contact"
-            className="font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
-          >
-            Contact Us
-          </Link>
-          .
-        </p>
-
-        <p className="mt-4 max-w-[68ch] text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-          This sitemap is also available in machine-readable format for search engines and crawlers
-          at <code className="text-[#111814]/60 dark:text-[#eef1ec]/60">/sitemap.xml</code>.
-        </p>
+        {sitemapSections.map((section) => (
+          <section key={section.title}>
+            <h2 className={headingClass}>{section.title}</h2>
+            <ul className="mt-4 space-y-3 text-[15px] leading-6">
+              {section.pages.map((page) => (
+                <li key={page.path}>
+                  <Link to={page.path} className={linkClass}>
+                    {page.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   );
