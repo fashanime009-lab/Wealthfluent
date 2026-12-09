@@ -1,3 +1,4 @@
+import splitExample from "@/utils/splitExample";
 import { Link } from "react-router-dom";
 import { Flame, Landmark, TrendingUp, Wallet } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
@@ -46,17 +47,6 @@ const REST = [
   { ...findCalc("/cagr-calculator"), category: "investment", Icon: TrendingUp },
   { ...findCalc("/fd-calculator"), category: "loan", Icon: Landmark },
 ];
-
-// "₹6,00,000/yr expenses → ₹1,50,00,000 FIRE number" → the inputs, and
-// the answer after the last arrow, shown big like the SIP/EMI cards.
-function splitExample(text) {
-  const i = text.lastIndexOf("→");
-  const given = i < 0 ? "" : text.slice(0, i).trim();
-  const rest = (i < 0 ? text : text.slice(i + 1)).trim();
-  // "14.9% CAGR" → big "14.9%" + small "CAGR"
-  const [answer, ...words] = rest.split(" ");
-  return { given, answer, unit: words.join(" ") };
-}
 
 export default function CalculatorsSection() {
   const { settings } = useSettings();

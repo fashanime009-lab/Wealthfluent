@@ -137,7 +137,7 @@ export default function Navbar() {
         className={`sticky top-0 z-[80] transition-[padding] duration-300 ${scrolled ? "lg:px-4 lg:pt-3" : ""}`}
       >
         <div
-          className={`mx-auto transition-all duration-300 ${
+          className={`mx-auto transition-[max-width,border-radius,box-shadow] duration-300 ${
             scrolled
               ? "max-w-[1240px] border-b border-[#111814]/10 bg-[#eef1ec]/85 shadow-[0_12px_32px_-18px_rgba(10,40,30,0.35)] backdrop-blur-xl dark:border-[#eef1ec]/10 dark:bg-[#0b1210]/85 lg:rounded-2xl lg:border"
               : "max-w-full border-b border-transparent bg-[#eef1ec] dark:bg-[#0b1210]"
