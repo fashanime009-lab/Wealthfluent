@@ -6,10 +6,9 @@ const POINTS = [
 
 export default function ProofStrip() {
   return (
-    // Hidden below sm — see Hero.jsx's comment: the net-worth mini-tool
-    // right after the hero needs to land near the top of a phone screen,
-    // and trust copy below the hero's own CTA buttons is the lowest-value
-    // thing to trim for that.
+    // Hidden below sm: on a phone the hero is already long (the "where do
+    // you stand" tool), and trust copy below its buttons is the
+    // lowest-value thing to trim.
     <div className="mt-10 hidden flex-wrap gap-x-8 gap-y-2 sm:flex">
       {POINTS.map((point) => (
         <span key={point} className="text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">

@@ -27,13 +27,20 @@ export default function ToolFinder() {
   const showFallback = query.trim().length >= 3 && !match;
 
   return (
-    <section className="mx-auto max-w-[1240px] px-5 py-14 sm:px-8 lg:px-12">
-      <div className="max-w-[640px]">
-        <span className="text-[13px] font-semibold text-[#047857] dark:text-[#34d399]">Not sure where to start?</span>
-        <h2 className="font-display mt-2 text-[20px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[22px]">
+    <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
+      <div className="relative overflow-hidden rounded-3xl border border-[#111814]/10 bg-[#ffffff] p-6 dark:border-[#eef1ec]/10 dark:bg-[#0f1714] sm:p-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_300px_at_100%_0%,#dfeee4_0%,transparent_100%)] dark:bg-[radial-gradient(520px_300px_at_100%_0%,#13241d_0%,transparent_100%)]"
+        />
+      <div className="relative max-w-[720px]">
+        <span className="inline-block rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold text-[#047857] dark:bg-[#34d399]/10 dark:text-[#34d399]">
+          Not sure where to start?
+        </span>
+        <h2 className="font-display mt-3 text-[26px] font-extrabold leading-[1.1] tracking-[-0.02em] text-[#111814] dark:text-[#eef1ec] sm:text-[34px]">
           Tell us what you're trying to figure out
         </h2>
-        <p className="mt-3 text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/60">
+        <p className="mt-3 text-[14.5px] leading-7 text-[#111814]/60 dark:text-[#eef1ec]/60">
           Type a real question and we'll point you to the right tool. Matching happens entirely in
           your browser — nothing you type here is stored or sent anywhere.
         </p>
@@ -43,7 +50,8 @@ export default function ToolFinder() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="e.g. should I pay off my car loan or invest the extra cash?"
-          className="mt-6 w-full border border-[#111814]/15 bg-transparent px-4 py-3.5 text-[14.5px] text-[#111814] outline-none transition placeholder:text-[#111814]/35 focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:placeholder:text-[#eef1ec]/35 dark:focus:border-[#34d399]"
+          aria-label="What are you trying to figure out?"
+          className="mt-6 w-full rounded-xl border border-[#111814]/15 bg-[#eef1ec]/60 px-4 py-4 dark:bg-[#0b1210] text-[14.5px] text-[#111814] outline-none transition placeholder:text-[#111814]/35 focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:placeholder:text-[#eef1ec]/35 dark:focus:border-[#34d399]"
         />
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -52,7 +60,7 @@ export default function ToolFinder() {
               key={p}
               type="button"
               onClick={() => setQuery(p)}
-              className="border border-[#111814]/15 px-3 py-1.5 text-[12.5px] text-[#111814]/65 transition hover:border-[#047857]/40 hover:text-[#111814] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]/65 dark:hover:border-[#34d399]/40 dark:hover:text-[#eef1ec]"
+              className="rounded-full border border-[#111814]/15 bg-[#ffffff] px-3.5 py-1.5 text-[12.5px] dark:bg-[#0f1714] text-[#111814]/65 transition hover:border-[#047857]/40 hover:text-[#111814] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]/65 dark:hover:border-[#34d399]/40 dark:hover:text-[#eef1ec]"
             >
               {p}
             </button>
@@ -63,7 +71,7 @@ export default function ToolFinder() {
           {match && <ResultCard match={match} />}
 
           {showFallback && (
-            <div className="mt-4 border border-[#111814]/15 px-5 py-4 dark:border-[#eef1ec]/15">
+            <div className="mt-4 rounded-xl border border-[#111814]/15 px-5 py-4 dark:border-[#eef1ec]/15">
               <p className="text-[13.5px] text-[#111814]/65 dark:text-[#eef1ec]/65">
                 Nothing matched that exactly — browse{" "}
                 <Link
@@ -85,6 +93,7 @@ export default function ToolFinder() {
           )}
         </div>
       </div>
+      </div>
     </section>
   );
 }
@@ -94,7 +103,7 @@ function ResultCard({ match }) {
   const tone = toneFor(tool.category);
 
   return (
-    <div className="mt-4 flex flex-col gap-4 border-l-4 p-5 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: tone.bright, backgroundColor: tone.panel }}>
+    <div className="mt-4 flex flex-col gap-4 rounded-xl border-l-4 p-5 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: tone.bright, backgroundColor: tone.panel }}>
       <div className="min-w-0">
         <span className="text-[12px] font-semibold" style={{ color: tone.bright }}>
           {tone.name}
@@ -107,7 +116,7 @@ function ResultCard({ match }) {
       </div>
       <Link
         to={tool.route}
-        className="inline-flex h-10 flex-shrink-0 items-center px-5 text-[13px] font-semibold transition"
+        className="inline-flex h-10 flex-shrink-0 items-center rounded-lg px-5 text-[13px] font-semibold transition"
         style={{ backgroundColor: tone.bright, color: tone.panel }}
       >
         Open {tool.title}

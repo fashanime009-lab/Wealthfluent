@@ -1,5 +1,4 @@
 import Hero from "../components/home/Hero";
-import GlobalRankBanner from "../components/home/GlobalRankBanner";
 import QuestionCards from "../components/home/QuestionCards";
 import FinancialStatusWidget from "../components/home/FinancialStatusWidget";
 import StatsStrip from "../components/home/StatsStrip";
@@ -30,16 +29,18 @@ export default function WealthFluentHomepage() {
       />
 
       <Hero />
-      <div className="mt-4 sm:mt-10">
-        <GlobalRankBanner />
-      </div>
       <QuestionCards />
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-12">
-        <FinancialStatusWidget />
-      </div>
-      <StatsStrip />
       <CalculatorsSection />
       <WorkspacePanel />
+
+      {/* The visitor's own status (from their saved profile, on this
+          device) next to what the site is, in four numbers. */}
+      <section className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8 sm:pt-16 lg:px-12">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <FinancialStatusWidget />
+          <StatsStrip />
+        </div>
+      </section>
       <HowItWorks />
       <LearningSection />
       <ToolFinder />

@@ -1,41 +1,58 @@
 import { Link } from "react-router-dom";
-import { LESSONS } from "../../data/lessons";
+import { LESSONS } from "@/data/lessons";
+import { lessonColor } from "@/data/lessonCategoryColors";
+import Animated3D from "@/components/ui/Animated3D";
+import SectionHead from "./SectionHead";
 
 export default function LearningSection() {
   const featured = LESSONS.slice(0, 5);
+  const categories = new Set(LESSONS.map((l) => l.category)).size;
 
   return (
-    // Full-bleed pale gold room — the last distinct space before the
-    // page closes out on the neutral field again.
-    <section className="bg-[#faf4e4] py-14 dark:bg-[#0b1210]">
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-12">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="font-display text-[20px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[22px]">
-          Learn the concepts behind the numbers
-        </h2>
-        <Link
-          to="/learn"
-          className="flex-shrink-0 text-[13.5px] font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
-        >
-          All lessons
-        </Link>
-      </div>
+    <section className="relative overflow-hidden py-12 sm:py-16">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(700px_420px_at_18%_40%,#f6ecd6_0%,transparent_100%)] dark:bg-[radial-gradient(700px_420px_at_18%_40%,#17241d_0%,transparent_100%)]"
+      />
+      <div className="relative mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-12">
+        <SectionHead
+          eyebrow={`Learn · ${LESSONS.length} short lessons`}
+          title="Learn the ideas behind the numbers."
+          text={`${LESSONS.length} short lessons in ${categories} topics, each a few minutes long. One featured lesson a day, with a streak if you want one.`}
+          link={{ to: "/learn", label: "All lessons" }}
+        />
 
-      <div className="mt-8 divide-y divide-[#111814]/10 border-y border-[#111814]/10 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/10">
-        {featured.map((lesson) => (
-          <Link
-            key={lesson.slug}
-            to={`/learn/${lesson.slug}`}
-            className="grid grid-cols-1 gap-2 py-5 transition-opacity hover:opacity-70 sm:grid-cols-[1fr_auto] sm:items-baseline sm:gap-8"
-          >
-            <div className="min-w-0">
-              <h3 className="font-display text-[16px] font-bold text-[#111814] dark:text-[#eef1ec]">{lesson.title}</h3>
-              <p className="mt-1 max-w-[52ch] text-[13px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/55">{lesson.summary}</p>
-            </div>
-            <span className="flex-shrink-0 text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">{lesson.readTime}</span>
-          </Link>
-        ))}
-      </div>
+        <div className="mt-8 grid grid-cols-1 items-center gap-6 lg:grid-cols-[440px_1fr] lg:gap-10">
+          {/* All 30 lessons as books, one colour per topic */}
+          <Animated3D
+            name="learn-bookshelf"
+            label={`3D bookshelf of all ${LESSONS.length} lessons, one colour per topic.`}
+            className="-my-6"
+          />
+
+          <div className="grid gap-3">
+            {featured.map((lesson) => {
+              const c = lessonColor(lesson.category);
+              return (
+                <Link
+                  key={lesson.slug}
+                  to={`/learn/${lesson.slug}`}
+                  className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-[#111814]/10 bg-[#ffffff] py-4 pl-6 pr-4 transition hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-22px_rgba(10,60,40,0.45)] dark:border-[#eef1ec]/10 dark:bg-[#0f1714]"
+                >
+                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5" style={{ background: c }} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-display text-[16px] font-bold text-[#111814] dark:text-[#eef1ec]">{lesson.title}</h3>
+                    <p className="mt-0.5 truncate text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">{lesson.summary}</p>
+                  </div>
+                  <span className="hidden flex-shrink-0 items-center gap-1.5 text-[12px] text-[#111814]/55 dark:text-[#eef1ec]/50 sm:flex">
+                    <span className="h-2 w-2 rounded-full" style={{ background: c }} />
+                    {lesson.category} · <span className="font-mono-tech tabular-nums">{lesson.readTime}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
   );
