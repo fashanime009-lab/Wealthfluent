@@ -1,3 +1,5 @@
+import SectionHead from "./SectionHead";
+
 const STEPS = [
   {
     title: "Pick a calculator or a decision",
@@ -15,27 +17,22 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    // Full-bleed pale violet room — a quiet break between the calculators'
-    // warm paper and the learning section's pale gold.
-    <section className="bg-[#f5f1fa] py-14 dark:bg-[#0b1210]">
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-12">
-      <h2 className="font-display text-[20px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[22px]">
-        How it works
-      </h2>
-      <div className="mt-8 grid gap-8 sm:grid-cols-3">
+    <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
+      <SectionHead eyebrow="How it works" title="Three steps, real maths." />
+      <ol className="mt-8 grid gap-4 sm:grid-cols-3">
         {STEPS.map((step, i) => (
-          <div key={step.title}>
-            <span className="font-mono-tech text-[13px] text-[#047857] dark:text-[#34d399]">
-              {String(i + 1).padStart(2, "0")}
+          <li
+            key={step.title}
+            className="relative rounded-2xl border border-[#111814]/10 bg-[#ffffff] p-6 dark:border-[#eef1ec]/10 dark:bg-[#0f1714]"
+          >
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-[#047857] font-mono-tech text-[14px] font-semibold text-white dark:bg-[#34d399] dark:text-[#0b1210]">
+              {i + 1}
             </span>
-            <h3 className="font-display mt-2 text-[16px] font-bold text-[#111814] dark:text-[#eef1ec]">
-              {step.title}
-            </h3>
+            <h3 className="font-display mt-4 text-[17px] font-bold text-[#111814] dark:text-[#eef1ec]">{step.title}</h3>
             <p className="mt-2 text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/60">{step.text}</p>
-          </div>
+          </li>
         ))}
-      </div>
-      </div>
+      </ol>
     </section>
   );
 }

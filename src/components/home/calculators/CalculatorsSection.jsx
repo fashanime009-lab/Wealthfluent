@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Flame, Landmark, TrendingUp, Wallet } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { sipFutureValue, emiBreakdown } from "@/utils/projections";
@@ -8,6 +9,8 @@ import useTilt from "@/hooks/useTilt";
 import GrowthChart from "../GrowthChart";
 import { CATEGORY_COLORS } from "@/data/categoryColors";
 import { assumptionsFor, defaultFor } from "@/data/calculatorDefaults";
+import Animated3D from "@/components/ui/Animated3D";
+import SectionHead from "../SectionHead";
 
 // The two spotlight examples used fixed rupee figures (₹5,000 a month,
 // ₹30 lakh) for every currency, so a dollar visitor saw "$5,000/mo ...
@@ -36,12 +39,24 @@ function spotlightExamples(currency) {
 // (titles, descriptions and example math all duplicated by hand).
 const ALL_CALCULATORS = Object.values(CATEGORY_DATA).flatMap((c) => c.calculators);
 const findCalc = (route) => ALL_CALCULATORS.find((c) => c.route === route);
+// Each with its category (for the colour) and an icon.
 const REST = [
-  findCalc("/fire-calculator"),
-  findCalc("/networth-calculator"),
-  findCalc("/cagr-calculator"),
-  { ...findCalc("/fd-calculator"), category: "loan" },
+  { ...findCalc("/fire-calculator"), category: "retirement", Icon: Flame },
+  { ...findCalc("/networth-calculator"), category: "wealth", Icon: Wallet },
+  { ...findCalc("/cagr-calculator"), category: "investment", Icon: TrendingUp },
+  { ...findCalc("/fd-calculator"), category: "loan", Icon: Landmark },
 ];
+
+// "₹6,00,000/yr expenses → ₹1,50,00,000 FIRE number" → the inputs, and
+// the answer after the last arrow, shown big like the SIP/EMI cards.
+function splitExample(text) {
+  const i = text.lastIndexOf("→");
+  const given = i < 0 ? "" : text.slice(0, i).trim();
+  const rest = (i < 0 ? text : text.slice(i + 1)).trim();
+  // "14.9% CAGR" → big "14.9%" + small "CAGR"
+  const [answer, ...words] = rest.split(" ");
+  return { given, answer, unit: words.join(" ") };
+}
 
 export default function CalculatorsSection() {
   const { settings } = useSettings();
@@ -69,58 +84,56 @@ export default function CalculatorsSection() {
   const principalShare = (EMI_PRINCIPAL / totalPayment) * 100;
 
   return (
-    // Full-bleed warm paper room — its own space between the neutral
-    // hero/status area above and the dark verdict room below, instead of
-    // the whole page sharing one flat background.
-    <section className="bg-[#f7f3ec] py-14 dark:bg-[#0b1210]">
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-12">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="font-display text-[20px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[22px]">
-          {TOTAL_CALCULATORS} free financial calculators. Every one shows real math.
-        </h2>
-        <Link
-          to="/calculators"
-          className="flex-shrink-0 text-[13.5px] font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
-        >
-          See all {TOTAL_CALCULATORS}
-        </Link>
-      </div>
+    <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
+      <SectionHead
+        eyebrow="Calculators"
+        title={`${TOTAL_CALCULATORS} free calculators. Every one shows real maths.`}
+        link={{ to: "/calculators", label: `See all ${TOTAL_CALCULATORS}` }}
+      />
 
-      {/* Spotlights — the same instrument-panel signature as the Hero,
-          repeated on purpose so it reads as the site's device, not a
-          one-off. Each category gets its own panel color once it's been
-          built out (see design.md) — Investment (green) and Loan
-          (cobalt) so far. Everything below stays a quiet, dense list. */}
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+      <div className="mt-8 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+        {/* SIP: the most used calculator, with the same 3D coin stacks as
+            its own page (its INR default: 5,000 a month at 12% for 15
+            years; at that rate the split between money in and growth is
+            the same in every currency). */}
         <Link
           to="/sip-calculator"
           ref={sipRef}
           onPointerMove={onSipMove}
           onPointerLeave={onSipLeave}
           style={sipStyle}
-          className="block rounded-lg bg-[#0e1512] p-6 sm:p-8"
+          className="group relative block overflow-hidden rounded-2xl bg-[radial-gradient(520px_320px_at_85%_20%,#1b4a39_0%,#0f201a_58%,#0d1a15_100%)] p-6 shadow-[0_30px_50px_-30px_rgba(0,0,0,0.6)] sm:p-8"
         >
-          <span className="text-[12px] font-semibold text-[#34d399]">Most used calculator</span>
-          <h3 className="font-display mt-1.5 text-[20px] font-extrabold text-[#eef1ec] sm:text-[22px]">SIP Calculator</h3>
-          <p className="mt-2 max-w-[32ch] text-[13.5px] leading-6 text-[#eef1ec]/55">
-            What a recurring monthly investment grows to.
-          </p>
-
-          <div className="mt-5 border-t border-[#eef1ec]/10 pt-5">
-            <p className="text-[12.5px] text-[#eef1ec]/55">
-              {fmt(SIP_MONTHLY)}/mo at {SIP_RATE}% for {SIP_YEARS} years grows to
-            </p>
-            <p className="font-mono-tech mt-1 text-[30px] font-medium leading-none tabular-nums text-[#34d399] sm:text-[34px]">
-              {fmt(Math.round(sipValue))}
-            </p>
-            <div className="mt-4">
-              <GrowthChart series={sipSeries} height={64} />
+          <div className="grid items-center gap-2 lg:grid-cols-[1fr_340px]">
+            <div>
+              <span className="inline-block rounded-full bg-[#34d399]/12 px-3 py-1 text-[12px] font-semibold text-[#34d399]">
+                Most used
+              </span>
+              <h3 className="font-display mt-3 text-[24px] font-extrabold tracking-[-0.01em] text-[#eef1ec] sm:text-[28px]">
+                SIP Calculator
+              </h3>
+              <p className="mt-2 max-w-[34ch] text-[14px] leading-6 text-[#eef1ec]/60">
+                What a recurring monthly investment grows to.
+              </p>
+              <p className="mt-6 text-[12.5px] text-[#eef1ec]/55">
+                {fmt(SIP_MONTHLY)}/mo at {SIP_RATE}% for {SIP_YEARS} years grows to
+              </p>
+              <p className="font-mono-tech mt-1 text-[34px] font-medium leading-none tabular-nums text-[#34d399] sm:text-[40px]">
+                {fmt(Math.round(sipValue))}
+              </p>
+              <div className="mt-4 lg:hidden">
+                <GrowthChart series={sipSeries} height={64} />
+              </div>
+              <span className="mt-6 inline-flex h-10 items-center rounded-xl bg-[#34d399] px-4 text-[13.5px] font-semibold text-[#052e22] transition group-hover:bg-[#6ee7b7]">
+                Open calculator →
+              </span>
             </div>
+            <Animated3D
+              name="sip-calculator"
+              label="3D coin stacks: green coins are money put in, gold coins are growth, at years 3, 6, 9, 12 and 15."
+              className="-my-8 -mr-6"
+            />
           </div>
-
-          <span className="mt-5 inline-block text-[13.5px] font-semibold text-[#eef1ec] underline decoration-[#eef1ec]/30 underline-offset-4">
-            Open calculator
-          </span>
         </Link>
 
         <Link
@@ -128,71 +141,94 @@ export default function CalculatorsSection() {
           ref={emiRef}
           onPointerMove={onEmiMove}
           onPointerLeave={onEmiLeave}
-          style={{ ...emiStyle, backgroundColor: loan.panel }}
-          className="block rounded-lg p-6 sm:p-8"
+          style={emiStyle}
+          className="group block rounded-2xl bg-[radial-gradient(420px_300px_at_85%_15%,#1b2c55_0%,#0d1530_60%,#0b1220_100%)] p-6 shadow-[0_30px_50px_-30px_rgba(0,0,0,0.6)] sm:p-8"
         >
-          <span className="text-[12px] font-semibold" style={{ color: loan.bright }}>
+          <span className="inline-block rounded-full px-3 py-1 text-[12px] font-semibold" style={{ color: loan.bright, background: `${loan.bright}1f` }}>
             {loan.name}
           </span>
-          <h3 className="font-display mt-1.5 text-[20px] font-extrabold text-[#eef1ec] sm:text-[22px]">EMI Calculator</h3>
-          <p className="mt-2 max-w-[32ch] text-[13.5px] leading-6 text-[#eef1ec]/55">
+          <h3 className="font-display mt-3 text-[24px] font-extrabold tracking-[-0.01em] text-[#eef1ec] sm:text-[28px]">EMI Calculator</h3>
+          <p className="mt-2 max-w-[32ch] text-[14px] leading-6 text-[#eef1ec]/60">
             Monthly payments for a home, car, or personal loan.
           </p>
-
-          <div className="mt-5 border-t border-[#eef1ec]/10 pt-5">
-            <p className="text-[12.5px] text-[#eef1ec]/55">
-              {fmt(EMI_PRINCIPAL)} at {EMI_RATE}% for {EMI_YEARS} years, monthly payment
-            </p>
-            <p className="font-mono-tech mt-1 text-[30px] font-medium leading-none tabular-nums sm:text-[34px]" style={{ color: loan.bright }}>
-              {fmt(Math.round(emi))}
-            </p>
-
-            <div className="mt-4">
-              <div className="flex h-[3px] overflow-hidden rounded-full bg-[#eef1ec]/12">
-                <div style={{ width: `${principalShare}%`, backgroundColor: loan.bright }} />
-                <div className="flex-1 bg-[#eef1ec]/25" />
-              </div>
-              <div className="mt-2.5 flex items-baseline justify-between text-[12px] text-[#eef1ec]/55">
-                <span>Principal {fmt(EMI_PRINCIPAL)}</span>
-                <span>Interest {fmt(Math.round(totalInterest))}</span>
-              </div>
+          <p className="mt-6 text-[12.5px] text-[#eef1ec]/55">
+            {fmt(EMI_PRINCIPAL)} at {EMI_RATE}% for {EMI_YEARS} years, monthly payment
+          </p>
+          <p className="font-mono-tech mt-1 text-[34px] font-medium leading-none tabular-nums sm:text-[40px]" style={{ color: loan.bright }}>
+            {fmt(Math.round(emi))}
+          </p>
+          <div className="mt-5">
+            <div className="flex h-[10px] overflow-hidden rounded-full bg-[#eef1ec]/12">
+              <div style={{ width: `${principalShare}%`, backgroundColor: loan.bright }} />
+              <div className="flex-1 bg-[#eef1ec]/25" />
+            </div>
+            <div className="mt-2.5 flex items-baseline justify-between text-[12px] text-[#eef1ec]/60">
+              <span>Principal {fmt(EMI_PRINCIPAL)}</span>
+              <span>Interest {fmt(Math.round(totalInterest))}</span>
             </div>
           </div>
-
-          <span className="mt-5 inline-block text-[13.5px] font-semibold text-[#eef1ec] underline decoration-[#eef1ec]/30 underline-offset-4">
-            Open calculator
+          <span className="mt-6 inline-flex h-10 items-center rounded-xl px-4 text-[13.5px] font-semibold text-[#0b1220]" style={{ background: loan.bright }}>
+            Open calculator →
           </span>
         </Link>
       </div>
 
-      <div className="mt-7 divide-y divide-[#111814]/10 border-b border-t border-[#111814]/10 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/10">
-        {REST.map((calc) => {
-          const cat = calc.category ? CATEGORY_COLORS[calc.category] : null;
+      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {REST.map(({ Icon, ...calc }) => {
+          const cat = CATEGORY_COLORS[calc.category];
+          const { given, answer, unit } = splitExample(calc.example({ inr, fmt }));
           return (
             <Link
               key={calc.route}
               to={calc.route}
-              className="grid grid-cols-1 gap-2 py-5 transition-opacity hover:opacity-70 sm:grid-cols-[1.2fr_1fr] sm:gap-8"
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#111814]/10 bg-[#ffffff] p-5 transition hover:-translate-y-1 hover:shadow-[0_22px_40px_-26px_rgba(10,40,60,0.5)] dark:border-[#eef1ec]/10 dark:bg-[#0f1714]"
+              style={{ "--tone-l": cat.light, "--tone-d": cat.bright }}
             >
-              <div className="min-w-0">
-                {cat && (
-                  <span
-                    className="text-[11.5px] font-semibold"
-                    style={{ "--tone-l": cat.light, "--tone-d": cat.bright }}
-                  >
-                    <span className="tone-text">{cat.name}</span>
-                  </span>
-                )}
-                <h3 className="font-display mt-0.5 text-[16px] font-bold text-[#111814] dark:text-[#eef1ec]">{calc.title}</h3>
-                <p className="mt-1 max-w-[42ch] text-[13px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/55">{calc.desc}</p>
+              {/* Category-coloured glow and top edge */}
+              <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: cat.light }} />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full opacity-[0.13] blur-[2px] transition group-hover:opacity-25"
+                style={{ background: cat.light }}
+              />
+
+              <div className="relative flex items-center justify-between">
+                <span
+                  className="grid h-11 w-11 place-items-center rounded-xl text-white shadow-[0_8px_16px_-8px_rgba(0,0,0,0.45)]"
+                  style={{ background: `linear-gradient(135deg, ${cat.bright}, ${cat.light})` }}
+                >
+                  <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
+                </span>
+                <span className="tone-text text-[11.5px] font-semibold">{cat.name}</span>
               </div>
-              <div className="min-w-0 sm:text-right">
-                <p className="font-mono-tech text-[13px] tabular-nums text-[#111814]/70 dark:text-[#eef1ec]/70">{calc.example({ inr, fmt })}</p>
+
+              <h3 className="font-display relative mt-4 text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">{calc.title}</h3>
+              <p className="relative mt-1 text-[13px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/55">{calc.desc}</p>
+
+              <div className="relative mt-auto pt-5">
+                <div className="rounded-xl bg-[#111814]/[0.035] p-3.5 dark:bg-[#eef1ec]/[0.05]">
+                  {given && (
+                    <p className="font-mono-tech text-[11.5px] leading-5 text-[#111814]/55 dark:text-[#eef1ec]/50">{given}</p>
+                  )}
+                  <p className="mt-1 flex flex-wrap items-baseline gap-x-2 leading-tight">
+                    <span className="tone-text font-mono-tech text-[20px] font-semibold tabular-nums">{answer}</span>
+                    {unit && <span className="text-[12px] font-medium text-[#111814]/55 dark:text-[#eef1ec]/50">{unit}</span>}
+                  </p>
+                </div>
+                <span className="mt-3 flex items-center justify-between text-[13px] font-semibold text-[#111814]/70 dark:text-[#eef1ec]/70">
+                  Open calculator
+                  <span
+                    aria-hidden="true"
+                    className="grid h-8 w-8 place-items-center rounded-full text-white transition group-hover:translate-x-0.5"
+                    style={{ background: cat.light }}
+                  >
+                    →
+                  </span>
+                </span>
               </div>
             </Link>
           );
         })}
-      </div>
       </div>
     </section>
   );

@@ -196,6 +196,44 @@ body,
 }
 .instrument-range-panel::-moz-range-track { background: transparent; height: 3px; }
 
+/* The newer, chunkier slider (SliderField): a 6px track filled up to the
+   thumb via --fill (0–100%, set inline), and a ringed thumb that's easier
+   to grab on a touch screen. */
+.pill-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6fcf9f, #047857) 0 / var(--fill, 0%) 100% no-repeat, rgba(17, 24, 20, 0.1);
+  cursor: pointer;
+}
+.dark .pill-range {
+  background: linear-gradient(90deg, #1f8f63, #34d399) 0 / var(--fill, 0%) 100% no-repeat, rgba(238, 241, 236, 0.14);
+}
+.pill-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid #047857;
+  box-shadow: 0 2px 6px rgba(17, 24, 20, 0.18);
+  cursor: pointer;
+}
+.pill-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid #047857;
+  box-shadow: 0 2px 6px rgba(17, 24, 20, 0.18);
+  cursor: pointer;
+}
+.dark .pill-range::-webkit-slider-thumb { background: #0b1210; border-color: #34d399; }
+.dark .pill-range::-moz-range-thumb { background: #0b1210; border-color: #34d399; }
+.pill-range::-moz-range-track { background: transparent; height: 6px; }
+.pill-range:focus-visible { outline: 2px solid #34d399; outline-offset: 4px; }
+
 @keyframes toast {
   from {
     width: 100%;
@@ -415,3 +453,10 @@ body,
   background-image: none;
   background-color: rgba(249, 115, 22, .1);
 }
+
+/* Home skyline: the labels and the "You" pin appear once the 3D columns
+   have risen (the video is ~2.8 s), instead of floating over an empty
+   frame. With reduce motion the poster is shown at once, so no delay. */
+.skyline-in { animation: skyline-in 0.5s ease-out 2.4s both; }
+@keyframes skyline-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skyline-in { animation: none; } }
