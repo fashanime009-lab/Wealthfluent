@@ -78,14 +78,14 @@ export default function RetirementCalculatorPage() {
   return (
     <>
       <Seo
-        title="Retirement Calculator – Retirement Planning Tool"
-        description="Project the corpus a monthly investment builds by retirement — enter the amount, expected return and years invested to see contributions vs returns."
+        title="Retirement Calculator: How Much Will You Have?"
+        description="Free retirement calculator: see how much your monthly investment grows to by the time you retire, and how much of it is returns vs your own savings."
         path="/retirement-calculator"
         keywords="retirement calculator, retirement planning, retirement corpus, pension planning"
         jsonLd={[
           calculatorSchema({
             name: "Retirement Calculator",
-            description: "Project the corpus a monthly investment builds by retirement — enter the amount, expected return and years invested to see contributions vs returns.",
+            description: "Free retirement calculator: see how much your monthly investment grows to by the time you retire, and how much of it is returns vs your own savings.",
             path: "/retirement-calculator",
           }),
           faqSchema(FAQ_ITEMS.map((f) => ({ question: f.q, answer: f.a }))),

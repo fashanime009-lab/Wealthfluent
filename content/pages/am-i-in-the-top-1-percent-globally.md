@@ -1,7 +1,7 @@
 ---
 slug: am-i-in-the-top-1-percent-globally
 url: /am-i-in-the-top-1-percent-globally
-seoTitle: "Am I in the Top 1% Globally? The Net Worth You Need"
+seoTitle: "Am I in the Top 1% Globally? It Starts Near $1M"
 h1: "Am I in the Top 1% Globally? What It Takes in Net Worth"
 metaDescription: "The world's richest 1% start at about $1 million in net worth. See what it takes to reach the global top 50%, 10% and 1%, and check your own rank."
 datePublished: 2026-11-23
