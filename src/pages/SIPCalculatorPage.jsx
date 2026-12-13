@@ -8,10 +8,9 @@ import { useSettings } from "../context/SettingsContext";
 import { formatCurrency } from "../utils/currency";
 import useExampleCurrency from "@/hooks/useExampleCurrency";
 import useDefaultableField, { useAssumptionField, useFieldBounds } from "@/hooks/useDefaultableField";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcField from "@/components/calculators/CalcField";
+import SliderField from "@/components/calculators/SliderField";
+import Animated3D from "@/components/ui/Animated3D";
 import CalcResultPanel from "@/components/calculators/CalcResultPanel";
-import CalcStat from "@/components/calculators/CalcStat";
 import CalcSection from "@/components/calculators/CalcSection";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
@@ -126,61 +125,102 @@ export default function SIPCalculatorPage() {
       ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Investment planning"
-            title="SIP Calculator"
-            description="Find the future value of your monthly SIP investment."
-          />
+      <div className="relative bg-[#eef1ec] dark:bg-[#0b1210]">
+        {/* Warm glow behind the hero, fading into the page colour */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-5xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_400px]">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold text-[#047857] dark:bg-[#34d399]/10 dark:text-[#34d399]">
+                  Investing · works worldwide
+                </span>
+              </div>
+              <h1 className="font-display mt-4 text-[40px] font-extrabold leading-none tracking-[-0.03em] text-[#111814] dark:text-[#eef1ec] sm:text-[58px]">
+                SIP Calculator
+              </h1>
+              <p className="mt-4 max-w-[48ch] text-[15.5px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+                See what a monthly SIP grows into. Move the sliders and the answer updates instantly, with the
+                maths explained below.
+              </p>
+            </div>
+            <div className="relative hidden lg:block">
+              {/* Plays the page's own default example: ₹5,000 a month at 12%
+                  for 15 years, one coin per ₹1 lakh. */}
+              <Animated3D
+                name="sip-calculator"
+                label="3D coin stacks for ₹5,000 a month at 12%, one coin per ₹1 lakh: green coins are money put in, gold coins are growth. By 15 years growth is 64% of about ₹25.2 lakh."
+                className="-my-10"
+              />
+              {/* Live, from the sliders below */}
+              <div className="absolute left-0 top-1/2 -translate-x-1/3 -translate-y-1/2 rounded-xl bg-[#ffffff]/95 px-4 py-3 shadow-[0_14px_30px_-12px_rgba(60,50,20,0.3)] dark:bg-[#13201b]/95 dark:shadow-none dark:ring-1 dark:ring-[#eef1ec]/10">
+                <p className="text-[12px] font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Your money grows</p>
+                <p className="font-mono-tech text-[22px] font-semibold tabular-nums text-[#047857] dark:text-[#34d399]">
+                  {investedAmount > 0 ? (futureValue / investedAmount).toFixed(1) : "1.0"}×
+                </p>
+              </div>
+            </div>
+          </div>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField label="SIP Amount" value={monthlyInvestment} onChange={setMonthlyInvestment} {...monthlyBounds} format={fmt} />
-              <CalcField label="Expected Rate of Return (p.a.) %" value={annualReturn} onChange={setAnnualReturn} {...annualReturnBounds} suffix="%" hint="Sample value. Enter your own." />
-              <CalcField label="Investment Duration (In Years)" value={years} onChange={setYears} {...yearsBounds} suffix=" Years" />
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_1.05fr]">
+            <div className="space-y-7 rounded-2xl border border-[#111814]/10 bg-[#ffffff] p-6 shadow-[0_20px_40px_-28px_rgba(40,40,20,0.25)] dark:border-[#eef1ec]/10 dark:bg-[#0f1714] sm:p-7">
+              <SliderField label="Monthly SIP" value={monthlyInvestment} onChange={setMonthlyInvestment} {...monthlyBounds} format={fmt} />
+              <SliderField label="Expected return a year" value={annualReturn} onChange={setAnnualReturn} {...annualReturnBounds} suffix="%" hint="Sample value. Enter your own." />
+              <SliderField label="Time" value={years} onChange={setYears} {...yearsBounds} suffix=" yrs" />
             </div>
 
-            <div className="space-y-6">
-              <CalcResultPanel label="Future value of your investment" value={fmt(futureValue)} />
-
-              <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat label="Your Investment" value={fmt(investedAmount)} share={(investedAmount / futureValue) * 100} tone="signal" />
-                <div className="py-3.5">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[13.5px] text-[#111814]/65 dark:text-[#eef1ec]/65">Estimated Returns</span>
-                    <span
-                      className={`font-mono-tech text-[15px] tabular-nums ${
-                        estimatedReturns >= 0 ? "text-[#047857] dark:text-[#34d399]" : "text-red-600 dark:text-red-400"
-                      }`}
-                    >
+            <div className="space-y-5">
+              <CalcResultPanel
+                size="lg"
+                label={`In ${years} ${years === 1 ? "year" : "years"}, your SIP grows to`}
+                value={fmt(futureValue)}
+              >
+                {/* Green = money put in, gold = growth (same colours as the 3D coins) */}
+                <div className="mt-5 flex h-[11px] overflow-hidden rounded-full bg-[#d6a52a]">
+                  <div
+                    className="h-full bg-[#6fcf9f]"
+                    style={{ width: `${futureValue > 0 ? Math.min(100, (investedAmount / futureValue) * 100) : 100}%` }}
+                  />
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl border border-white/10 bg-[#ffffff]/[0.03] px-3.5 py-2.5">
+                    <p className="flex items-center gap-1.5 text-[12px] text-[#eef1ec]/65">
+                      <span className="h-2 w-2 rounded-full bg-[#6fcf9f]" />
+                      You invest
+                    </p>
+                    <p className="font-mono-tech mt-1 text-[16px] font-semibold tabular-nums text-[#eef1ec]">{fmt(investedAmount)}</p>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#ffffff]/[0.03] px-3.5 py-2.5">
+                    <p className="flex items-center gap-1.5 text-[12px] text-[#eef1ec]/65">
+                      <span className="h-2 w-2 rounded-full bg-[#d6a52a]" />
+                      Growth
+                    </p>
+                    <p className={`font-mono-tech mt-1 text-[16px] font-semibold tabular-nums ${estimatedReturns >= 0 ? "text-[#f2c14e]" : "text-red-400"}`}>
                       {estimatedReturns >= 0 ? "+" : "-"}
                       {fmt(Math.abs(estimatedReturns))}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-[3px] rounded-full bg-[#111814]/10 dark:bg-[#eef1ec]/12">
-                    <div
-                      className={`h-full rounded-full opacity-70 dark:opacity-80 ${
-                        estimatedReturns >= 0 ? "bg-[#047857] dark:bg-[#34d399]" : "bg-red-600 dark:bg-red-400"
-                      }`}
-                      style={{
-                        width: `${Math.min(Math.abs((estimatedReturns / investedAmount) * 100), 100)}%`,
-                      }}
-                    />
+                    </p>
                   </div>
                 </div>
-              </div>
+                {futureValue > 0 && estimatedReturns > 0 && (
+                  <p className="mt-4 text-[12.5px] text-[#eef1ec]/65">
+                    Growth is <span className="font-semibold text-[#f2c14e]">{Math.round((estimatedReturns / futureValue) * 100)}%</span> of
+                    the final amount.
+                    {estimatedReturns / futureValue >= 0.5 ? " That's compounding doing most of the work." : ""}
+                  </p>
+                )}
+              </CalcResultPanel>
 
-              {/* CTA Button */}
               <button
                 type="button"
                 onClick={() => setShowInvestModal(true)}
-                className="inline-flex h-12 w-full items-center justify-center bg-[#047857] text-[14px] font-semibold text-white transition hover:bg-[#065f46]"
+                className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#047857] text-[14px] font-semibold text-white transition hover:bg-[#065f46]"
               >
                 Start Investing Smarter
               </button>
 
-              {/* Disclaimer */}
               <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
                 <span className="font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Disclaimer:</span>{" "}
                 Please note that these calculators are for illustrations only and do not represent actual returns.

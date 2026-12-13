@@ -9,7 +9,10 @@ import PostResultPrompt from "./PostResultPrompt";
 // live demo, so the whole site says "here's the number" the same way. The
 // panel tilts toward the pointer, like a physical object rather than a
 // flat rectangle — see useTilt for why it only ever responds to the cursor.
-export default function CalcResultPanel({ label, value, note }) {
+// `children` (optional) renders inside the panel under the number, for a
+// breakdown that belongs with the answer (the SIP page's invested/growth
+// split); `size="lg"` is the bigger readout used by the newer page layout.
+export default function CalcResultPanel({ label, value, note, children, size }) {
   const { ref, style, onPointerMove, onPointerLeave } = useTilt();
   const { pathname } = useLocation();
   const fired = useRef(false);
@@ -35,13 +38,22 @@ export default function CalcResultPanel({ label, value, note }) {
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         style={style}
-        className="rounded-lg bg-[#0e1512] p-6 sm:p-7"
+        className={
+          size === "lg"
+            ? "rounded-2xl bg-[radial-gradient(420px_240px_at_92%_8%,#1b4a39_0%,#0f201a_58%,#0d1a15_100%)] p-6 shadow-[0_30px_50px_-28px_rgba(0,0,0,0.55)] sm:p-7"
+            : "rounded-lg bg-[#0e1512] p-6 sm:p-7"
+        }
       >
         <p className="text-[13px] text-[#eef1ec]/55">{label}</p>
-        <p className="font-mono-tech mt-1 text-[30px] font-medium leading-none tabular-nums text-[#34d399] sm:text-[46px]">
+        <p
+          className={`font-mono-tech mt-1 font-medium leading-none tabular-nums text-[#34d399] ${
+            size === "lg" ? "mt-2 text-[36px] sm:text-[54px]" : "text-[30px] sm:text-[46px]"
+          }`}
+        >
           {value}
         </p>
         {note && <p className="mt-3 text-[12.5px] text-[#eef1ec]/50">{note}</p>}
+        {children}
       </div>
       {hasResult && <PostResultPrompt label={label} value={value} route={pathname} />}
     </>

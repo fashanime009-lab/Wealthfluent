@@ -78,10 +78,12 @@ body {
   background: #020617;
 }
 
+/* clip, not hidden: hidden turns these into scroll containers, which
+   silently breaks the navbar's position: sticky. */
 html,
 body,
 #root {
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100%;
 }
 
@@ -195,6 +197,44 @@ body,
   cursor: pointer;
 }
 .instrument-range-panel::-moz-range-track { background: transparent; height: 3px; }
+
+/* The newer, chunkier slider (SliderField): a 6px track filled up to the
+   thumb via --fill (0–100%, set inline), and a ringed thumb that's easier
+   to grab on a touch screen. */
+.pill-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6fcf9f, #047857) 0 / var(--fill, 0%) 100% no-repeat, rgba(17, 24, 20, 0.1);
+  cursor: pointer;
+}
+.dark .pill-range {
+  background: linear-gradient(90deg, #1f8f63, #34d399) 0 / var(--fill, 0%) 100% no-repeat, rgba(238, 241, 236, 0.14);
+}
+.pill-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid #047857;
+  box-shadow: 0 2px 6px rgba(17, 24, 20, 0.18);
+  cursor: pointer;
+}
+.pill-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 4px solid #047857;
+  box-shadow: 0 2px 6px rgba(17, 24, 20, 0.18);
+  cursor: pointer;
+}
+.dark .pill-range::-webkit-slider-thumb { background: #0b1210; border-color: #34d399; }
+.dark .pill-range::-moz-range-thumb { background: #0b1210; border-color: #34d399; }
+.pill-range::-moz-range-track { background: transparent; height: 6px; }
+.pill-range:focus-visible { outline: 2px solid #34d399; outline-offset: 4px; }
 
 @keyframes toast {
   from {
@@ -415,3 +455,109 @@ body,
   background-image: none;
   background-color: rgba(249, 115, 22, .1);
 }
+
+/* Home skyline: the labels and the "You" pin appear once the 3D columns
+   have risen (the video is ~2.8 s), instead of floating over an empty
+   frame. With reduce motion the poster is shown at once, so no delay. */
+.skyline-in { animation: skyline-in 0.5s ease-out 2.4s both; }
+@keyframes skyline-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skyline-in { animation: none; } }
+
+/* Navbar mega menu: content slides in from the side you moved towards,
+   the verdict balance tips and settles, the CTA gets a passing shine,
+   and the phone menu's cards stagger in. All off with reduce motion. */
+.mega-in { animation: mega-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.mega-in-right { animation: mega-in-right 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.mega-in-left { animation: mega-in-left 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes mega-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes mega-in-right { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes mega-in-left { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.nav-scale { transform-origin: 50% 50%; animation: nav-scale 2.6s cubic-bezier(0.45, 0, 0.2, 1) 0.2s both; }
+@keyframes nav-scale {
+  0% { rotate: -12deg; }
+  35% { rotate: 9deg; }
+  60% { rotate: -4deg; }
+  80% { rotate: 2deg; }
+  100% { rotate: -3deg; }
+}
+
+.nav-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+.nav-shine:hover::after { transform: translateX(120%); }
+.mobile-in { animation: mobile-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes mobile-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mega-in, .mega-in-right, .mega-in-left, .nav-scale, .mobile-in { animation: none; }
+  .nav-shine::after { display: none; }
+}
+
+/* ─── Footer ─── */
+/* Reveal: only when the footer started off-screen ("armed"), so the
+   prerendered page is never hidden. Sections rise in one after another. */
+.footer-root[data-reveal="armed"] .fr { opacity: 0; transform: translateY(26px); }
+.footer-root[data-reveal="shown"] .fr { animation: footer-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.footer-root .fr-2 { animation-delay: 0.08s; }
+.footer-root .fr-3 { animation-delay: 0.14s; }
+.footer-root .fr-4 { animation-delay: 0.19s; }
+.footer-root .fr-5 { animation-delay: 0.24s; }
+.footer-root .fr-6 { animation-delay: 0.29s; }
+@keyframes footer-rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+
+/* A perspective grid fading up from the bottom edge */
+.footer-grid {
+  background-image:
+    linear-gradient(rgba(52, 211, 153, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 211, 153, 0.09) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(500px) rotateX(58deg);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+}
+
+/* The newsletter card's isometric bars: three faces per bar */
+.iso-floor {
+  background:
+    linear-gradient(rgba(238, 241, 236, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 241, 236, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+  transform: rotateX(62deg) rotateZ(-8deg);
+  border-radius: 14px;
+}
+.iso-bar { position: relative; width: 30px; height: var(--h); transform-origin: bottom; }
+.iso-bar > span { position: absolute; display: block; }
+.iso-front { inset: 0; border-radius: 3px 0 0 3px; background: linear-gradient(180deg, #34d399, #047857); }
+.iso-side { top: 0; bottom: 0; left: 100%; width: 12px; background: linear-gradient(180deg, #059669, #064e3b); transform: skewY(-35deg); transform-origin: left; }
+.iso-top { left: 0; right: -12px; top: -8px; height: 8px; background: #a7f3d0; transform: skewX(-55deg); transform-origin: bottom; }
+.iso-bar:last-child .iso-front,
+.footer-root .iso-chart .flex > div:last-child .iso-front { background: linear-gradient(180deg, #f2c14e, #b7892b); }
+.footer-root .iso-chart .flex > div:last-child .iso-side { background: linear-gradient(180deg, #b7892b, #7a5a14); }
+.footer-root .iso-chart .flex > div:last-child .iso-top { background: #fde68a; }
+.footer-root[data-reveal="shown"] .iso-bar { animation: iso-grow 1s cubic-bezier(0.16, 1, 0.3, 1) var(--d) both; }
+.iso-bar:hover { filter: brightness(1.15); }
+@keyframes iso-grow { from { transform: scaleY(0.04); } to { transform: none; } }
+
+/* Social tiles lift and light up */
+.social-tile { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s, border-color 0.2s, box-shadow 0.25s; }
+.social-tile:hover {
+  transform: translateY(-3px) rotate(-4deg);
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.4);
+  box-shadow: 0 12px 22px -12px rgba(52, 211, 153, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-root .fr, .footer-root .iso-bar { animation: none !important; opacity: 1 !important; transform: none !important; }
+  .social-tile:hover { transform: none; }
+}
+
+/* /calculators: cards rise in a little stagger when a filter changes */
+.calc-rise { animation: calc-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes calc-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .calc-rise { animation: none; } }

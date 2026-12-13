@@ -42,7 +42,7 @@ export default function FinancialStatusWidget() {
   ];
 
   return (
-    <div className="rounded-lg border border-[#111814]/12 bg-[#ffffff] p-6 dark:border-[#eef1ec]/12 dark:bg-[#0b1210] sm:p-7">
+    <div className="h-full rounded-2xl border border-[#111814]/10 bg-[#ffffff] p-6 dark:border-[#eef1ec]/10 dark:bg-[#0f1714] sm:p-7">
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-medium text-[#111814]/60 dark:text-[#eef1ec]/55">Your financial status</span>
         <Link to="/financial-profile" className="text-[12px] font-semibold text-[#111814]/60 hover:text-[#047857] dark:text-[#eef1ec]/55 dark:hover:text-[#34d399]">
@@ -78,7 +78,7 @@ export default function FinancialStatusWidget() {
 
       <Link
         to="/goals"
-        className="mt-6 inline-flex h-11 items-center bg-[#047857] px-5 text-[13px] font-semibold text-white transition hover:bg-[#065f46]"
+        className="mt-6 inline-flex h-11 items-center rounded-xl bg-[#047857] px-5 text-[13px] font-semibold text-white transition hover:bg-[#065f46]"
       >
         View your goals
       </Link>
@@ -89,14 +89,14 @@ export default function FinancialStatusWidget() {
 // Honest empty state — no fake score, no fake numbers, just a real path in.
 function EmptyStatus() {
   return (
-    <div className="rounded-lg border border-[#111814]/12 bg-[#ffffff] p-6 dark:border-[#eef1ec]/12 dark:bg-[#0b1210] sm:p-7">
+    <div className="h-full rounded-2xl border border-[#111814]/10 bg-[#ffffff] p-6 dark:border-[#eef1ec]/10 dark:bg-[#0f1714] sm:p-7">
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-medium text-[#111814]/60 dark:text-[#eef1ec]/55">Your financial status</span>
         <span className="text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">Not set up</span>
       </div>
 
       <div className="mt-7 py-2">
-        <h3 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">See your real financial status</h3>
+        <h3 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">See your real financial status</h3>
         <p className="mt-2 max-w-xs text-[13px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
           Five numbers — income, expenses, assets, debt, emergency fund — for a genuine health score, not a guess.
         </p>
@@ -105,7 +105,7 @@ function EmptyStatus() {
       <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3">
         <Link
           to="/financial-profile"
-          className="inline-flex h-11 items-center bg-[#047857] px-5 text-[13px] font-semibold text-white transition hover:bg-[#065f46]"
+          className="inline-flex h-11 items-center rounded-xl bg-[#047857] px-5 text-[13px] font-semibold text-white transition hover:bg-[#065f46]"
         >
           Set it up
         </Link>
