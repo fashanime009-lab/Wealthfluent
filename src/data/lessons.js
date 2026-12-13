@@ -223,8 +223,8 @@ export const LESSONS = [
     category: "Foundations",
     readTime: "8 min",
     summary: "A simple, durable framework for where your money should go each month.",
-    seoTitle: "Budgeting Basics: The 50/30/20 Rule and How to Start",
-    seoDescription: "Budgeting basics with the 50/30/20 rule: how to split take-home pay between needs, wants and savings, track spending, and make a budget that lasts.",
+    seoTitle: "What Is Budgeting? Simple Guide + 50/30/20 Rule",
+    seoDescription: "What is budgeting and how do you start? A simple guide: split take-home pay with the 50/30/20 rule, track spending, and build a budget that lasts.",
     body: (currency) => {
       const { inr, fmt } = currencyHelpers(currency);
       return [

@@ -30,14 +30,14 @@ export default function WealthAgeCalculatorPage() {
   return (
     <>
       <Seo
-        title="Wealth Age Calculator: Your Financial Age"
-        description="Free Wealth Age Calculator: see how your savings rate and net worth compare to your real age, with a wealth score and personalized insights."
+        title="Am I Wealthy for My Age? Wealth Age Calculator"
+        description="Am I wealthy for my age? Find your financial age in 2 minutes: compare your net worth and savings rate with your real age and get a wealth score."
         path="/wealth-age-calculator"
         keywords="wealth age calculator, financial age, net worth calculator, savings rate, wealth score"
         jsonLd={[
         calculatorSchema({
           name: "Wealth Age Calculator",
-          description: "Free Wealth Age Calculator: see how your savings rate and net worth compare to your real age, with a wealth score and personalized insights.",
+          description: "Am I wealthy for my age? Find your financial age in 2 minutes: compare your net worth and savings rate with your real age and get a wealth score.",
           path: "/wealth-age-calculator",
         }),
         faqSchema(FAQ_ITEMS.map((f) => ({ question: f.q, answer: f.a }))),
