@@ -49,7 +49,7 @@ function Avatar() {
   return (
     <span
       aria-hidden="true"
-      className="mt-auto flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#047857] font-display text-[13px] font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(4,120,87,0.8)] dark:bg-[#34d399] dark:text-[#0b1210]"
+      className="mt-auto flex h-6 w-6 flex-none text-[11px] sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[#047857] font-display text-[13px] font-extrabold text-white shadow-[0_6px_14px_-6px_rgba(4,120,87,0.8)] dark:bg-[#34d399] dark:text-[#0b1210]"
     >
       F
     </span>
@@ -60,12 +60,12 @@ function Answer({ children, last }) {
   const [ref, state] = useReveal(120);
   const wide = typeof children === "object" && children?.type && typeof children.type !== "string";
   return (
-    <div ref={ref} className={`flex items-end gap-2.5 ${state === "waiting" ? "invisible" : ""}`}>
-      {last ? <Avatar /> : <span className="w-8 flex-none" />}
+    <div ref={ref} className={`flex items-end gap-2 sm:gap-2.5 ${state === "waiting" ? "invisible" : ""}`}>
+      {last ? <Avatar /> : <span className="w-6 flex-none sm:w-8" />}
       <div
         className={`chat-bubble calc-prose space-y-3 ${state === "shown" ? "chat-in" : ""} ${wide ? "w-full" : "max-w-[640px]"} rounded-[22px] ${
           last ? "rounded-bl-md" : ""
-        } bg-[#ffffff] px-5 py-3.5 text-[15.5px] leading-[1.75] text-[#111814]/80 shadow-[0_10px_24px_-18px_rgba(20,40,30,0.5)] ring-1 ring-[#111814]/6 dark:bg-[#15211d] dark:text-[#eef1ec]/80 dark:ring-[#eef1ec]/8`}
+        } bg-[#ffffff] px-4 py-3 text-[15.5px] leading-[1.75] text-[#111814]/80 sm:px-5 sm:py-3.5 shadow-[0_10px_24px_-18px_rgba(20,40,30,0.5)] ring-1 ring-[#111814]/6 dark:bg-[#15211d] dark:text-[#eef1ec]/80 dark:ring-[#eef1ec]/8`}
       >
         {state === "typing" ? (
           <Dots />

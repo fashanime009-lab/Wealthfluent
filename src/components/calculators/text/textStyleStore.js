@@ -1,68 +1,52 @@
 import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 
-// DEMO: three playful ways to present the written half of calculator and
-// verdict pages ("chat", "stories", "quest"), switchable with ?style= on
-// preview hosts so the owner can compare them on real pages.
-export const TEXT_STYLES = [
-  { id: "chat", label: "Chat" },
-  { id: "stories", label: "Stories" },
-  { id: "quest", label: "Quest" },
-];
-const KEY = "finaiw-text-style-demo";
-const DEFAULT = "chat";
+// How the written sections of a page are presented, by page type:
+//  - chat:    verdict pages (a question and its answer)
+//  - stories: short tools (few sections, no tables), tapped through
+//  - quest:   longer calculator pages, read as levels with XP
+// Decided from the URL, so the prerendered HTML already has the right one.
+const STORIES = new Set([
+  "/sip-calculator",
+  "/step-up-sip-calculator",
+  "/cagr-calculator",
+  "/fd-calculator",
+  "/debt-payoff-planner",
+  "/financial-goal-planner",
+  "/financial-health-checkup",
+  "/income-percentile",
+  "/net-worth-percentile",
+]);
 
-function readStyle() {
-  const fromUrl = new URLSearchParams(window.location.search).get("style");
-  if (TEXT_STYLES.some((s) => s.id === fromUrl)) return fromUrl;
-  const saved = window.sessionStorage.getItem(KEY);
-  return TEXT_STYLES.some((s) => s.id === saved) ? saved : DEFAULT;
-}
-
-export function saveStyle(id) {
-  window.sessionStorage.setItem(KEY, id);
-}
-
-const noop = () => () => {};
-
-// Server/prerender always renders the default; the browser switches after
-// hydration. useLocation() re-renders this on every navigation.
 export function useTextStyle() {
-  useLocation();
-  return useSyncExternalStore(noop, readStyle, () => DEFAULT);
+  const path = useLocation().pathname.replace(/\/+$/, "") || "/";
+  if (path.startsWith("/verdict/")) return "chat";
+  return STORIES.has(path) ? "stories" : "quest";
 }
 
 // Registry of the sections on the current page, in document order (they
-// register from effects, which run in mount order), so the guide menu and
-// the tab bar can list them without each page passing a list.
+// register from effects, which run in mount order), so the quest progress
+// can count them without each page passing a list.
 let sections = [];
-let active = null;
-let snapshot = { sections, active };
+let snapshot = { sections };
 const subs = new Set();
 const emit = () => {
-  snapshot = { sections, active };
+  snapshot = { sections };
   subs.forEach((f) => f());
 };
 
 export function registerSection(id, title, kind = "section") {
   if (!sections.some((s) => s.id === id)) {
     sections = [...sections, { id, title, kind }];
-    if (active === null && kind === "section") active = id;
     emit();
   }
   return () => {
     sections = sections.filter((s) => s.id !== id);
-    if (active === id) active = sections.find((s) => s.kind === "section")?.id ?? null;
     emit();
   };
 }
 
-export function setActiveSection(id) {
-  active = id;
-  emit();
-}
-
-const EMPTY = { sections: [], active: null };
+const EMPTY = { sections: [] };
 export function useSections() {
   return useSyncExternalStore(
     (f) => {

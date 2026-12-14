@@ -3,20 +3,16 @@ import { registerSection, slugify, useSections, useTextStyle } from "./text/text
 import ChatSection from "./text/ChatSection";
 import StoriesSection from "./text/StoriesSection";
 import QuestSection, { QuestProgress } from "./text/QuestSection";
-import StyleSwitcher from "./text/StyleSwitcher";
 
 // A written section on a calculator or verdict page ("What is X", "How is
-// it calculated"). DEMO: rendered in one of three playful styles so they can
-// be compared on real pages (switch at bottom-left on previews):
-//
+// it calculated"), drawn in the page type's style (see useTextStyle):
 //  - chat:    the heading is your question; paragraphs are answer bubbles
 //             that type in as you scroll.
 //  - stories: a colourful card per section, tapped through one paragraph at
 //             a time.
 //  - quest:   sections are levels on a path, ticked off as you read, with
 //             XP and confetti at the end.
-//
-// Every style keeps every word in the HTML.
+// Every style keeps every word in the prerendered HTML.
 export default function CalcSection({ title, children }) {
   const style = useTextStyle();
   const id = slugify(title);
@@ -30,7 +26,6 @@ export default function CalcSection({ title, children }) {
 
   return (
     <>
-      {first && <StyleSwitcher />}
       {first && style === "quest" && <QuestProgress />}
       {style === "stories" ? (
         <StoriesSection {...props}>{children}</StoriesSection>

@@ -6,6 +6,7 @@ import { markRead, noMotion, useRead, useSections } from "./textStyleStore";
 // from its title, turns ✓ once you've scrolled through it, and a progress
 // pill counts XP; finishing them all pops confetti and a badge.
 const ICONS = [
+  [/^(what is|what are|what's)/i, "💡"],
   [/\bvs\b|versus|better|compare/i, "⚔️"],
   [/calculat|formula|work out|how is|how much/i, "🧮"],
   [/benefit|why use|advantage/i, "🎁"],
@@ -103,7 +104,7 @@ export default function QuestSection({ id, title, index, total, children }) {
 
       <div className="min-h-14 pl-[72px] sm:min-h-[72px] sm:pl-24">
       <p className="pt-1 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#047857] dark:text-[#34d399]">
-        Level {index + 1} {done ? "· complete +" + XP + " XP" : `· ${XP} XP`}
+        {index >= 0 ? `Level ${index + 1} ` : ""}{done ? "· complete +" + XP + " XP" : `· ${XP} XP`}
       </p>
       <h2 className="font-display mt-1 text-[24px] font-extrabold leading-[1.15] tracking-[-0.02em] text-[#111814] dark:text-[#eef1ec] sm:text-[30px]">
         {title}
