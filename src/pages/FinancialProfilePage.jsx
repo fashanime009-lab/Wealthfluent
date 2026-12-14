@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getFinancialProfile, saveFinancialProfile } from "@/engine/financialProfile";
+import { computeFinancialHealth, getFinancialProfile, saveFinancialProfile } from "@/engine/financialProfile";
 import Seo from "@/components/seo/Seo";
 
 const FIELDS = [
@@ -20,10 +20,20 @@ export default function FinancialProfilePage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const before = computeFinancialHealth(existing);
     saveFinancialProfile(
       Object.fromEntries(FIELDS.map((f) => [f.key, Number(values[f.key]) || 0]))
     );
-    navigate("/");
+    // Land on the status card itself (not the top of the home page), and
+    // tell it what the numbers were before, so it can show what changed.
+    navigate("/", {
+      state: {
+        profileSaved: {
+          score: before?.score ?? null,
+          netWorth: before?.netWorth ?? null,
+        },
+      },
+    });
   };
 
   return (
