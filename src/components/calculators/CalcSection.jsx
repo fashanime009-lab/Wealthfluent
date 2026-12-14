@@ -1,15 +1,39 @@
-// A plain prose block — "What is X", "How is it calculated", "Benefits" —
-// separated by a hairline rule instead of a bordered card, matching the
-// verdict pages' "how this verdict is calculated" section.
+import { useEffect } from "react";
+import { registerSection, slugify, useSections, useTextStyle } from "./text/textStyleStore";
+import ChatSection from "./text/ChatSection";
+import StoriesSection from "./text/StoriesSection";
+import QuestSection, { QuestProgress } from "./text/QuestSection";
+
+// A written section on a calculator or verdict page ("What is X", "How is
+// it calculated"), drawn in the page type's style (see useTextStyle):
+//  - chat:    the heading is your question; paragraphs are answer bubbles
+//             that type in as you scroll.
+//  - stories: a colourful card per section, tapped through one paragraph at
+//             a time.
+//  - quest:   sections are levels on a path, ticked off as you read, with
+//             XP and confetti at the end.
+// Every style keeps every word in the prerendered HTML.
 export default function CalcSection({ title, children }) {
+  const style = useTextStyle();
+  const id = slugify(title);
+  const { sections } = useSections();
+  useEffect(() => registerSection(id, title), [id, title]);
+
+  const levels = sections.filter((x) => x.kind === "section");
+  const index = levels.findIndex((x) => x.id === id);
+  const first = index === 0;
+  const props = { id, title, index, total: levels.length };
+
   return (
-    <div className="border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10">
-      <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-        {title}
-      </h2>
-      <div className="mt-3 max-w-[68ch] space-y-4 text-[14px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-        {children}
-      </div>
-    </div>
+    <>
+      {first && style === "quest" && <QuestProgress />}
+      {style === "stories" ? (
+        <StoriesSection {...props}>{children}</StoriesSection>
+      ) : style === "quest" ? (
+        <QuestSection {...props}>{children}</QuestSection>
+      ) : (
+        <ChatSection {...props}>{children}</ChatSection>
+      )}
+    </>
   );
 }

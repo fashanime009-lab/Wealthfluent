@@ -332,12 +332,20 @@ export default function SIPCalculatorPage() {
               />
             </CalcSection>
 
-            <p className="text-[13px]">
-              Read:{" "}
-              <Link to="/blog/how-much-to-invest-to-become-a-millionaire" className={linkClass}>
-                How much to invest to become a millionaire →
-              </Link>
-            </p>
+            <Link
+              to="/blog/how-much-to-invest-to-become-a-millionaire"
+              className="group mt-6 flex items-center justify-between gap-4 rounded-3xl bg-[#0f1f19] px-6 py-5 text-[#eef1ec] transition hover:bg-[#13291f] sm:px-9"
+            >
+              <span>
+                <span className="text-[11.5px] font-semibold uppercase tracking-wide text-[#f2c14e]">From the blog</span>
+                <span className="font-display mt-1 block text-[18px] font-extrabold tracking-[-0.01em] sm:text-[20px]">
+                  How much to invest to become a millionaire
+                </span>
+              </span>
+              <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[#eef1ec]/10 text-[18px] transition group-hover:translate-x-1 group-hover:bg-[#f2c14e] group-hover:text-[#0f1f19]">
+                →
+              </span>
+            </Link>
 
             <RelatedLinks />
 
