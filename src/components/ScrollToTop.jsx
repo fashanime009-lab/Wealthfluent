@@ -19,8 +19,25 @@ export default function ScrollToTop() {
   // same page. A macrotask (setTimeout 0) always runs after any pending
   // microtask, so by the time this fires, Helmet has already updated
   // document.title for the new route.
+  //
+  // On a fresh visit that isn't always enough: the page's <title> can still
+  // be empty a tick later (the page is still hydrating or its code is still
+  // loading), and GA4 then files the landing page under "(not set)". So if
+  // the title is empty, check again every 50ms, for up to 2 seconds, and
+  // send as soon as it's there (or send anyway at the limit, so the view is
+  // never lost).
   useEffect(() => {
-    const timeout = setTimeout(() => trackPageview(pathname + search), 0);
+    let timeout;
+    let waited = 0;
+    const send = () => {
+      if (!document.title && waited < 2000) {
+        waited += 50;
+        timeout = setTimeout(send, 50);
+        return;
+      }
+      trackPageview(pathname + search);
+    };
+    timeout = setTimeout(send, 0);
     return () => clearTimeout(timeout);
   }, [pathname, search]);
 
