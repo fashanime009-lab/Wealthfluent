@@ -61,6 +61,7 @@ export const searchIndex = [
   { title: "Financial Health Checkup", description: "A composite financial health score out of 100", path: "/financial-health-checkup", category: "Tool" },
   { title: "Debt Payoff Strategy Planner", description: "Snowball vs avalanche debt payoff, simulated month by month", path: "/debt-payoff-planner", category: "Tool" },
   { title: "Goals", description: "Track your savings goals", path: "/goals", category: "Tool" },
+  { title: "Trip Planner & Expense Splitter", description: "Plan a trip, track spending, split bills with friends, trip report PDF", path: "/trips", category: "Tool" },
   { title: "Financial Profile", description: "Update your financial profile", path: "/financial-profile", category: "Tool" },
   { title: "Insights", description: "Personalized financial insights", path: "/insights", category: "Tool" },
 

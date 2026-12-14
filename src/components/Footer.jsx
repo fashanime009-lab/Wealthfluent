@@ -13,6 +13,7 @@ const footerColumns = [
       { label: "Calculators", to: "/calculators" },
       { label: "Verdict", to: "/verdict" },
       { label: "Goals", to: "/goals" },
+      { label: "Trips", to: "/trips" },
       { label: "Insights", to: "/insights" },
       { label: "Tools", to: "/tools" },
     ],

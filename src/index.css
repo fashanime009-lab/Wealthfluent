@@ -678,3 +678,21 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .goal-fade, .goal-sheet, .goal-card, .goal-bar, .goal-line, .goal-hero-3d, .goal-toast { animation: none; }
 }
+
+/* Trips */
+.trip-emoji { display: inline-block; animation: trip-float 6s ease-in-out infinite; }
+@keyframes trip-float { 50% { transform: translateY(-10px) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .trip-emoji { animation: none; } }
+
+/* Trip report: print only the report, page by page, with real colours. */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { overflow: visible !important; height: auto !important; background: #fff !important; }
+  body > *:not(.print-root) { display: none !important; }
+  .print-root { position: static !important; overflow: visible !important; background: #fff !important; inset: auto !important; }
+  .print-toolbar { display: none !important; }
+  .report-body { padding: 0 !important; }
+  .report-page { box-shadow: none !important; margin: 0 !important; max-width: none !important; width: 210mm !important; min-height: 297mm !important; break-after: page; page-break-after: always; }
+  .report-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-root * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}

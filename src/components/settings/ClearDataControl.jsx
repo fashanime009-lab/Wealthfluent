@@ -13,6 +13,7 @@ const CLEARABLE_KEYS = [
   "finaiw-learning",
   "finaiw-goals",
   "finaiw-personal-goals",
+  "finaiw-trips",
   "finaiw-financial-profile",
   "finaiw-profile",
   "finaiw-history",

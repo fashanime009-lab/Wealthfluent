@@ -370,6 +370,8 @@ export default function GoalsPage() {
         )}
 
         <p className="mt-12 text-center text-[13px] text-[#111814]/50 dark:text-[#eef1ec]/45">
+          Planning a trip? <Link to="/trips" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Trips</Link> plans it, tracks spending and splits costs with friends.
+          <br />
           Need a number first? Try the <Link to="/goal-sip" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Goal SIP calculator</Link> or the{" "}
           <Link to="/financial-goal-planner" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Financial Goal Planner</Link>.
         </p>

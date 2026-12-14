@@ -65,6 +65,7 @@ export const ROUTE_DEFS = [
   { path: "/retirement-investment-tracker", changefreq: "weekly", priority: "0.8" },
   { path: "/fire-calculator", changefreq: "weekly", priority: "0.8" },
   { path: "/goal-planner", changefreq: "weekly", priority: "0.8" },
+  { path: "/trips", changefreq: "monthly", priority: "0.8" },
 
   { path: "/verdict", changefreq: "weekly", priority: "0.8" },
   { path: "/verdict/rent-vs-buy", changefreq: "weekly", priority: "0.7" },
