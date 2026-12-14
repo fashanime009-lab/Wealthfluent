@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import useTilt from "@/hooks/useTilt";
+import Animated3D from "@/components/ui/Animated3D";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { sipFutureValue } from "@/utils/projections";
@@ -98,14 +99,16 @@ function Featured({ to, img, eyebrow, title, children, onNavigate, glow = "#1b4a
         style={{ background: `radial-gradient(360px 240px at 70% 20%, ${glow} 0%, #0f201a 60%, #0d1a15 100%)` }}
       />
       {img && (
-        <img
-          src={img}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          className="absolute -right-6 -top-6 w-[112%] max-w-none transition duration-500 group-hover/feat:-translate-y-1 group-hover/feat:scale-[1.04]"
-          style={{ maskImage: "radial-gradient(55% 55% at 50% 45%, #000 60%, transparent 100%)", WebkitMaskImage: "radial-gradient(55% 55% at 50% 45%, #000 60%, transparent 100%)" }}
-        />
+        // The page's own 3D animation builds itself each time the menu
+        // opens (desktop only, like the menu), ending on the poster frame.
+        <span className="absolute -right-6 -top-6 w-[112%] max-w-none transition duration-500 group-hover/feat:-translate-y-1 group-hover/feat:scale-[1.04]">
+          <Animated3D
+            name={img.match(/\/3d\/(.+)-poster\.webp$/)[1]}
+            label=""
+            aspect={img.includes("skyline") ? "1200 / 800" : "1000 / 840"}
+            fade="radial-gradient(55% 55% at 50% 45%, #000 60%, transparent 100%)"
+          />
+        </span>
       )}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#0d1a15] via-[#0d1a15]/85 to-transparent" />
       <div className="relative">
@@ -215,17 +218,15 @@ function VerdictMenu({ onNavigate }) {
         onClick={onNavigate}
         className="group/feat relative flex flex-col justify-end overflow-hidden rounded-2xl bg-[radial-gradient(360px_240px_at_70%_20%,#0d5a40_0%,#052e22_65%)] p-5"
       >
-        {/* A balance that tips and settles: the verdict idea, animated */}
-        <div aria-hidden="true" className="relative mx-auto mb-6 mt-2 h-[120px] w-[200px]">
-          <div className="nav-scale absolute left-1/2 top-6 h-[3px] w-[180px] -translate-x-1/2 rounded-full bg-[#eef1ec]/80">
-            <span className="absolute -left-3 top-[3px] h-10 w-[2px] bg-[#eef1ec]/50" />
-            <span className="absolute -right-3 top-[3px] h-10 w-[2px] bg-[#eef1ec]/50" />
-            <span className="absolute -left-9 top-10 h-3 w-14 rounded-b-full bg-[#34d399]" />
-            <span className="absolute -right-9 top-10 h-3 w-14 rounded-b-full bg-[#e9a823]" />
-          </div>
-          <span className="absolute left-1/2 top-6 h-[86px] w-[3px] -translate-x-1/2 bg-[#eef1ec]/60" />
-          <span className="absolute bottom-0 left-1/2 h-2 w-20 -translate-x-1/2 rounded-full bg-[#eef1ec]/40" />
-        </div>
+        {/* A 3D balance that keeps tipping and settling: the verdict idea */}
+        <Animated3D
+          name="nav-scale"
+          label=""
+          loop
+          aspect="520 / 420"
+          className="-mx-4 -mt-3 mb-1"
+          fade="radial-gradient(56% 56% at 50% 46%, #000 62%, transparent 100%)"
+        />
         <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#34d399]">Most asked</span>
         <p className="font-display mt-1 text-[17px] font-bold text-[#eef1ec]">Rent vs Buy</p>
         <p className="mt-1 text-[12.5px] text-[#eef1ec]/65">Both paths simulated month by month, and which one wins.</p>

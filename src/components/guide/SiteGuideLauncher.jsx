@@ -13,10 +13,9 @@ const HINT_SEEN_KEY = "finaiw-guide-hint-seen";
 export default function SiteGuideLauncher() {
   const [open, setOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
-  // The cookie banner (see CookieConsent.jsx) occupies the bottom of the
-  // screen until a choice is made. Sitting at the same bottom-right spot
-  // would overlap it, so this button lifts itself up while that banner is
-  // still showing.
+  // The cookie banner (see CookieConsent.jsx) is a card in the bottom-left
+  // corner until a choice is made; on a phone it spans the whole width, so
+  // there this button steps out of the way until the banner is gone.
   const [cookieBannerVisible, setCookieBannerVisible] = useState(
     () => typeof window !== "undefined" && !getItem(COOKIE_CONSENT_KEY)
   );
@@ -85,7 +84,7 @@ export default function SiteGuideLauncher() {
     <div
       role="region"
       aria-label="Site guide"
-      className={`fixed right-5 z-[110] transition-[bottom,transform,opacity] duration-300 motion-reduce:transition-none ${cookieBannerVisible ? "bottom-28 sm:bottom-24" : "bottom-5"} ${hidden ? "pointer-events-none translate-y-24 opacity-0" : ""}`}
+      className={`fixed right-5 z-[110] transition-[bottom,transform,opacity] duration-300 motion-reduce:transition-none bottom-5 ${cookieBannerVisible ? "max-sm:pointer-events-none max-sm:translate-y-24 max-sm:opacity-0" : ""} ${hidden ? "pointer-events-none translate-y-24 opacity-0" : ""}`}
     >
       {open && (
         <div className="mb-3 w-[92vw] max-w-[380px]">
