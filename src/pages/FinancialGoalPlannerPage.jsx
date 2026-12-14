@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
 import { monthsUntil, monthsToReach, compareStrategies } from "@/engine/goalOptimizerEngine";
@@ -88,7 +88,38 @@ export default function FinancialGoalPlannerPage() {
   const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
   const symbol = (currencies.find((c) => c.code === settings.currency) || currencies[0]).symbol;
 
-  const [goals, setGoals] = useState(() => load()?.goals || []);
+  // Goals sent over from /goals ("Plan the split") are added once each,
+  // matched by the goal they came from, so sending again doesn't duplicate.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [imported] = useState(() => location.state?.importGoals || null);
+  const [goals, setGoals] = useState(() => {
+    const saved = load()?.goals || [];
+    if (!imported?.length) return saved;
+    const have = new Set(saved.map((g) => g.fromGoalId).filter(Boolean));
+    const added = imported
+      .filter((g) => !have.has(g.id))
+      .map((g) => ({
+        ...emptyGoal(),
+        name: g.title,
+        targetAmount: g.targetAmount,
+        currentAmount: g.currentAmount,
+        targetDate: g.targetDate || defaultDate(24),
+        fromGoalId: g.id,
+      }));
+    // refresh amounts of ones already here
+    const byId = Object.fromEntries(imported.map((g) => [g.id, g]));
+    const updated = saved.map((g) =>
+      g.fromGoalId && byId[g.fromGoalId] ? { ...g, currentAmount: byId[g.fromGoalId].currentAmount, targetAmount: byId[g.fromGoalId].targetAmount } : g
+    );
+    return [...updated, ...added];
+  });
+  useEffect(() => {
+    if (!imported) return;
+    navigate(location.pathname, { replace: true, state: null });
+    document.getElementById("planner-goals")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [budget, setBudget] = useState(() => load()?.budget ?? 30000);
   const [editingId, setEditingId] = useState(null);
 
@@ -202,7 +233,7 @@ function BudgetInput({ budget, setBudget, symbol }) {
 
 function GoalBuilder({ goals, editingId, setEditingId, onAdd, onUpdate, onRemove, fmt }) {
   return (
-    <div className="mt-10">
+    <div id="planner-goals" className="mt-10 scroll-mt-28">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">Your goals</h2>
         <button
