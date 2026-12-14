@@ -3,7 +3,7 @@ import { Pencil, Plus, RotateCcw, Trash2, Undo2, CheckCircle2 } from "lucide-rea
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { completePersonalGoal, deletePersonalGoal, removeContribution, reopenPersonalGoal } from "@/services/personalGoals";
-import { balanceSeries, goalEmoji, goalLine, goalStats, monthLabel, monthsText, STATUS, TONE_PILL } from "./goalMath";
+import { balanceSeries, finishAt, goalEmoji, goalLine, goalStats, monthLabel, monthsText, monthsUntilDate, STATUS, TONE_PILL } from "./goalMath";
 import Sheet, { primaryBtn, ghostBtn } from "./Sheet";
 
 // Saved balance over time, with the target as a dashed line.
@@ -33,6 +33,58 @@ function BalanceChart({ goal }) {
       <path d={d} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinejoin="round" className="goal-line" />
       <circle cx={x(pts[pts.length - 1].t)} cy={y(pts[pts.length - 1].v)} r="4.5" fill="#10b981" stroke="#fff" strokeWidth="2" />
     </svg>
+  );
+}
+
+function niceStep(max) {
+  const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(max, 1))) - 2));
+  return Math.max(1, p * (max / p > 500 ? 5 : 1));
+}
+
+// "What if I saved X a month?": drag and see the finish date move.
+function WhatIf({ goal, fmt }) {
+  const s = goalStats(goal);
+  const base = s.pace && s.pace > 0 ? s.pace : s.needPerMonth || s.target / 24;
+  const max = Math.max(base * 2.5, s.needPerMonth * 1.5, s.remaining / 6, 1000);
+  const step = niceStep(max);
+  const [per, setPer] = useState(() => Math.max(step, Math.round(base / step) * step));
+  const f = finishAt(goal, per);
+  const monthsToDate = monthsUntilDate(goal.targetDate);
+  const diff = f && monthsToDate != null ? Math.round(monthsToDate - f.months) : null;
+
+  return (
+    <section className="mt-5 rounded-3xl bg-[#052e22] p-5 text-[#eef1ec]">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[12px] font-bold uppercase tracking-[0.1em] text-[#eef1ec]/50">What if I save</h3>
+        <span className="font-mono-tech text-[20px] font-semibold tabular-nums text-[#34d399]">{fmt(per)}/mo</span>
+      </div>
+      <input
+        type="range"
+        min={step}
+        max={Math.ceil(max / step) * step}
+        step={step}
+        value={per}
+        onChange={(e) => setPer(Number(e.target.value))}
+        aria-label="Amount saved each month"
+        className="mt-3 w-full accent-[#34d399]"
+      />
+      <p className="mt-2 text-[14px] leading-6 text-[#eef1ec]/80">
+        {f ? (
+          <>
+            Done by <strong className="text-[#eef1ec]">{monthLabel(f.date)}</strong>, in {monthsText(f.months)}
+            {diff != null && (
+              <span className={diff >= 0 ? "text-[#34d399]" : "text-[#f2c94c]"}>
+                {" "}
+                · {diff === 0 ? "right on your date" : diff > 0 ? `${monthsText(diff)} early` : `${monthsText(-diff)} late`}
+              </span>
+            )}
+          </>
+        ) : (
+          "Drag to pick a monthly amount."
+        )}
+      </p>
+      {s.pace > 0 && <p className="mt-1 text-[12px] text-[#eef1ec]/45">You're saving about {fmt(s.pace)}/mo now.</p>}
+    </section>
   );
 }
 
@@ -88,6 +140,8 @@ export default function GoalDetailSheet({ goal, onClose, onAddMoney, onEdit }) {
           </div>
         ))}
       </dl>
+
+      {s.status !== "done" && <WhatIf goal={goal} fmt={fmtFull} />}
 
       <div className="mt-5 flex flex-wrap gap-2">
         {s.status !== "done" ? (

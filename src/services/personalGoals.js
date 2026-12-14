@@ -108,3 +108,15 @@ export function completePersonalGoal(goalId) {
 export function reopenPersonalGoal(goalId) {
   return updatePersonalGoal(goalId, { completed: false, completedAt: null });
 }
+
+// Restore from a backup file: goals are matched by id, the file's copy wins,
+// and goals that aren't in the file are kept.
+export function restorePersonalGoals(incoming) {
+  if (!Array.isArray(incoming)) throw new Error("Not a FINAIW goals backup");
+  const valid = incoming.filter((g) => g && typeof g.id === "string" && typeof g.title === "string" && Number.isFinite(Number(g.targetAmount)));
+  if (!valid.length) throw new Error("No goals found in that file");
+  const byId = new Map(load().map((g) => [g.id, g]));
+  valid.forEach((g) => byId.set(g.id, { contributions: [], ...g }));
+  save([...byId.values()]);
+  return valid.length;
+}

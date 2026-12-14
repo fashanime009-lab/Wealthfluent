@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { createPersonalGoal, updatePersonalGoal, GOAL_CATEGORIES } from "@/services/personalGoals";
+import { createPersonalGoal, updatePersonalGoal } from "@/services/personalGoals";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { currencies } from "@/data/currencies";
@@ -25,7 +25,8 @@ export default function CreateGoalModal({ open, onClose, template = null, goal =
   // values come straight from the goal or template.
   const [title, setTitle] = useState(goal?.title ?? template?.title ?? "");
   const [emoji, setEmoji] = useState(goal?.emoji ?? template?.emoji ?? "🎯");
-  const [category, setCategory] = useState(goal?.category ?? template?.category ?? GOAL_CATEGORIES[0].id);
+  // Not asked for (it only confused people): taken from the template, else "other".
+  const category = goal?.category ?? template?.category ?? "other";
   const [targetAmount, setTargetAmount] = useState(goal?.targetAmount ? String(goal.targetAmount) : "");
   const [startingAmount, setStartingAmount] = useState("");
   const [targetDate, setTargetDate] = useState(() => goal?.targetDate ?? (goal ? "" : inMonths(12)));
@@ -162,25 +163,6 @@ export default function CreateGoalModal({ open, onClose, template = null, goal =
               </button>
             )}
           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5 pt-1" role="radiogroup" aria-label="Category">
-          {GOAL_CATEGORIES.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="radio"
-              aria-checked={category === c.id}
-              onClick={() => setCategory(c.id)}
-              className={`rounded-full px-3 py-1.5 text-[12px] font-bold transition ${
-                category === c.id
-                  ? "bg-[#111814] text-white dark:bg-[#eef1ec] dark:text-[#0b1210]"
-                  : "bg-[#111814]/[0.05] text-[#111814]/65 hover:text-[#111814] dark:bg-[#eef1ec]/8 dark:text-[#eef1ec]/60"
-              }`}
-            >
-              {c.label}
-            </button>
-          ))}
         </div>
 
         <div className="rounded-2xl bg-[#052e22] px-4 py-3.5 text-[13.5px] leading-6 text-[#eef1ec]/80">

@@ -10,7 +10,8 @@ import GoalCard from "@/components/goals/GoalCard";
 import CreateGoalModal from "@/components/goals/CreateGoalModal";
 import AddContributionModal from "@/components/goals/AddContributionModal";
 import GoalDetailSheet from "@/components/goals/GoalDetailSheet";
-import { GOAL_TEMPLATES, goalEmoji, goalStats } from "@/components/goals/goalMath";
+import { GOAL_TEMPLATES, goalEmoji, goalStats, milestones, monthPlan, recentActivity, savingStreak } from "@/components/goals/goalMath";
+import { ActivityCard, BackupCard, MonthPlan, StreakCard } from "@/components/goals/GoalPanels";
 import { getPersonalGoals } from "@/services/personalGoals";
 
 // Soonest problems first: past date, behind, then by target date.
@@ -93,6 +94,12 @@ export default function GoalsPage() {
     const onTrack = dated.filter((x) => x.s.status === "ontrack").length;
     return { saved, target, pct: target ? (saved / target) * 100 : 0, thisMonth, need, onTrack, dated: dated.length };
   }, [withStats, goals]);
+
+  const plan = useMemo(() => monthPlan(goals), [goals]);
+  const streak = useMemo(() => savingStreak(goals), [goals]);
+  const badges = useMemo(() => milestones(goals, streak), [goals, streak]);
+  const activity = useMemo(() => recentActivity(goals, 6), [goals]);
+  const monthName = useMemo(() => new Date().toLocaleDateString(undefined, { month: "long" }), []);
 
   const detailGoal = goals.find((g) => g.id === detailId) || null;
   const addGoal = goals.find((g) => g.id === addGoalId) || null;
@@ -236,49 +243,76 @@ export default function GoalsPage() {
           )}
         </div>
 
-        {/* active goals */}
-        {active.length > 0 && (
-          <section className="mt-10">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">In progress</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {active.map(({ goal }, i) => (
-                <GoalCard key={goal.id} goal={goal} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
-              ))}
-              <button
-                type="button"
-                onClick={() => startGoal()}
-                className="flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-[#111814]/12 text-[#111814]/50 transition hover:border-[#047857]/50 hover:text-[#047857] dark:border-[#eef1ec]/12 dark:text-[#eef1ec]/45 dark:hover:border-[#34d399]/50 dark:hover:text-[#34d399]"
-              >
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-[#111814]/[0.05] dark:bg-[#eef1ec]/8">
-                  <Plus size={22} />
-                </span>
-                <span className="text-[14px] font-bold">Add another goal</span>
-              </button>
+        {!empty && (
+          <div className="mt-8 grid gap-5 lg:grid-cols-3 lg:grid-rows-[auto_auto_auto_1fr] lg:items-start">
+            <div className="lg:col-start-3 lg:row-start-1">
+              <MonthPlan plan={plan} monthName={monthName} onLogged={onAdded} />
             </div>
-          </section>
-        )}
+            <div className="space-y-8 lg:col-span-2 lg:col-start-1 lg:row-span-4 lg:row-start-1">
+            {/* active goals */}
+            {active.length > 0 && (
+              <section>
+                <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">In progress</h2>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {active.map(({ goal }, i) => (
+                    <GoalCard key={goal.id} goal={goal} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => startGoal()}
+                    className="flex min-h-[110px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed sm:min-h-[220px] border-[#111814]/12 text-[#111814]/50 transition hover:border-[#047857]/50 hover:text-[#047857] dark:border-[#eef1ec]/12 dark:text-[#eef1ec]/45 dark:hover:border-[#34d399]/50 dark:hover:text-[#34d399]"
+                  >
+                    <span className="grid h-12 w-12 place-items-center rounded-full bg-[#111814]/[0.05] dark:bg-[#eef1ec]/8">
+                      <Plus size={22} />
+                    </span>
+                    <span className="text-[14px] font-bold">Add another goal</span>
+                  </button>
+                </div>
+              </section>
+            )}
 
-        {/* planner bridge */}
-        {active.length >= 2 && (
-          <section className="mt-6 flex flex-col gap-4 rounded-3xl bg-[#ffffff] p-6 shadow-[0_22px_44px_-36px_rgba(20,40,30,0.45)] ring-1 ring-[#111814]/6 dark:bg-[#0f1714] dark:shadow-none dark:ring-[#eef1ec]/10 sm:flex-row sm:items-center sm:p-7">
-            <img src="/3d/nav-icon-scale.webp" alt="" aria-hidden="true" width="80" height="80" loading="lazy" className="h-16 w-16 flex-shrink-0 sm:h-20 sm:w-20" />
-            <div className="flex-1">
-              <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">
-                {active.length} goals, one monthly budget?
-              </h2>
-              <p className="mt-1 text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-                Send these goals to the Financial Goal Planner. It splits whatever you can save each month across them, weighted by
-                how important and how soon each one is.
-              </p>
+            {/* planner bridge */}
+            {active.length >= 2 && (
+              <section className="flex flex-col gap-4 rounded-3xl bg-[#ffffff] p-6 shadow-[0_22px_44px_-36px_rgba(20,40,30,0.45)] ring-1 ring-[#111814]/6 dark:bg-[#0f1714] dark:shadow-none dark:ring-[#eef1ec]/10 sm:flex-row sm:items-center sm:p-7">
+                <img src="/3d/nav-icon-scale.webp" alt="" aria-hidden="true" width="80" height="80" loading="lazy" className="h-16 w-16 flex-shrink-0 sm:h-20 sm:w-20" />
+                <div className="flex-1">
+                  <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">
+                    {active.length} goals, one monthly budget?
+                  </h2>
+                  <p className="mt-1 text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
+                    Send these goals to the Financial Goal Planner. It splits whatever you can save each month across them, weighted by
+                    how important and how soon each one is.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={planAll}
+                  className="inline-flex h-11 flex-shrink-0 items-center gap-2 self-start rounded-full bg-[#111814] px-5 text-[13.5px] font-bold text-white transition hover:-translate-y-px dark:bg-[#eef1ec] dark:text-[#0b1210] sm:self-center"
+                >
+                  Plan the split <ArrowRight size={16} />
+                </button>
+              </section>
+            )}
+
+            {/* reached */}
+            {completed.length > 0 && (
+              <section>
+                <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">Reached 🎉</h2>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  {completed.map(({ goal }, i) => (
+                    <GoalCard key={goal.id} goal={goal} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
+                  ))}
+                </div>
+              </section>
+            )}
             </div>
-            <button
-              type="button"
-              onClick={planAll}
-              className="inline-flex h-11 flex-shrink-0 items-center gap-2 self-start rounded-full bg-[#111814] px-5 text-[13.5px] font-bold text-white transition hover:-translate-y-px dark:bg-[#eef1ec] dark:text-[#0b1210] sm:self-center"
-            >
-              Plan the split <ArrowRight size={16} />
-            </button>
-          </section>
+            <div className="lg:col-start-3 lg:row-start-2">
+              <StreakCard streak={streak} badges={badges} />
+            </div>
+            <div className="lg:col-start-3 lg:row-start-3">
+              <ActivityCard items={activity} onOpen={(g) => setDetailId(g.id)} />
+            </div>
+          </div>
         )}
 
         {/* templates */}
@@ -311,16 +345,10 @@ export default function GoalsPage() {
           </div>
         </section>
 
-        {/* reached */}
-        {completed.length > 0 && (
-          <section className="mt-12">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">Reached 🎉</h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {completed.map(({ goal }, i) => (
-                <GoalCard key={goal.id} goal={goal} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
-              ))}
-            </div>
-          </section>
+        {!empty && (
+          <div className="mt-10">
+            <BackupCard onMessage={setToast} />
+          </div>
         )}
 
         {empty && (
@@ -349,7 +377,7 @@ export default function GoalsPage() {
 
       {createOpen && <CreateGoalModal open onClose={closeCreate} template={template} goal={editGoal} />}
       {addGoal && <AddContributionModal key={addGoal.id} open goal={addGoal} onClose={closeAdd} onAdded={onAdded} />}
-      <GoalDetailSheet goal={detailGoal} onClose={closeDetail} onAddMoney={(g) => openAdd(g, true)} onEdit={openEdit} />
+      <GoalDetailSheet key={detailId || "none"} goal={detailGoal} onClose={closeDetail} onAddMoney={(g) => openAdd(g, true)} onEdit={openEdit} />
 
       {party > 0 && <Confetti key={party} />}
       {toast && (

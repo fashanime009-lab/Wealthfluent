@@ -118,3 +118,94 @@ export function goalLine(goal, s, fmt) {
 export function monthsUntilDate(date, now = Date.now()) {
   return date ? (new Date(date).getTime() - now) / MONTH : null;
 }
+
+// ---------------------------------------------------------------- page-wide
+
+const isStart = (c) => c.note === "Starting amount";
+
+function monthStart(now) {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+}
+
+// This month's share for every dated goal: what was left at the start of
+// the month, spread over the months that were left then. Logged = what has
+// gone in since the 1st.
+export function monthPlan(goals, now = Date.now()) {
+  const m0 = monthStart(now);
+  return goals
+    .filter((g) => !g.completed && g.targetDate)
+    .map((g) => {
+      const s = goalStats(g, now);
+      const logged = (g.contributions || [])
+        .filter((c) => !isStart(c) && new Date(c.date).getTime() >= m0)
+        .reduce((t, c) => t + (Number(c.amount) || 0), 0);
+      const remainingThen = s.remaining + Math.max(0, logged);
+      const monthsThen = (new Date(g.targetDate).getTime() - m0) / MONTH;
+      if (monthsThen <= 0 || remainingThen <= 0) return null;
+      const share = remainingThen / Math.max(monthsThen, 1);
+      return { goal: g, share, logged: Math.max(0, logged), left: Math.max(0, share - Math.max(0, logged)) };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.left - a.left);
+}
+
+// Months in a row (up to this month, or last month if nothing yet this
+// month) with at least one deposit to any goal.
+export function savingStreak(goals, now = Date.now()) {
+  const months = new Set(
+    goals
+      .flatMap((g) => g.contributions || [])
+      .filter((c) => !isStart(c) && Number(c.amount) > 0)
+      .map((c) => {
+        const d = new Date(c.date);
+        return d.getFullYear() * 12 + d.getMonth();
+      })
+  );
+  const d = new Date(now);
+  let k = d.getFullYear() * 12 + d.getMonth();
+  if (!months.has(k)) k -= 1;
+  let n = 0;
+  while (months.has(k)) {
+    n += 1;
+    k -= 1;
+  }
+  return { months: n, thisMonth: months.has(d.getFullYear() * 12 + d.getMonth()) };
+}
+
+export function milestones(goals, streak) {
+  const deposits = goals.flatMap((g) => (g.contributions || []).filter((c) => !isStart(c) && Number(c.amount) > 0));
+  const best = Math.max(0, ...goals.map((g) => goalStats(g).pct));
+  return [
+    { id: "first", emoji: "🌱", label: "First goal", done: goals.length > 0 },
+    { id: "log", emoji: "✍️", label: "First deposit", done: deposits.length > 0 },
+    { id: "half", emoji: "⛰️", label: "Halfway on a goal", done: best >= 50 },
+    { id: "streak3", emoji: "🔥", label: "3-month streak", done: streak.months >= 3 },
+    { id: "reached", emoji: "🏆", label: "Goal reached", done: goals.some((g) => g.completed) },
+    { id: "streak12", emoji: "💎", label: "12-month streak", done: streak.months >= 12 },
+  ];
+}
+
+export function recentActivity(goals, n = 6) {
+  return goals
+    .flatMap((g) => (g.contributions || []).map((c) => ({ ...c, goal: g })))
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, n);
+}
+
+export function relativeDay(date, now = Date.now()) {
+  const days = Math.floor((now - new Date(date).getTime()) / DAY);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} days ago`;
+  return monthLabel(date);
+}
+
+// Finish date if they saved `perMonth` from now on.
+export function finishAt(goal, perMonth, now = Date.now()) {
+  const s = goalStats(goal, now);
+  if (s.remaining <= 0) return { months: 0, date: new Date(now) };
+  if (!perMonth || perMonth <= 0) return null;
+  const months = s.remaining / perMonth;
+  return { months, date: new Date(now + months * MONTH) };
+}
