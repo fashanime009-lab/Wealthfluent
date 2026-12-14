@@ -1,9 +1,10 @@
+import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { goalEmoji, goalLine, goalStats, monthLabel, STATUS, TONE_PILL } from "./goalMath";
 
-export default function GoalCard({ goal, onAddMoney, onOpen, index = 0 }) {
+export default function GoalCard({ goal, trip = null, onAddMoney, onOpen, index = 0 }) {
   const { settings } = useSettings();
   const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
   const s = goalStats(goal);
@@ -83,6 +84,14 @@ export default function GoalCard({ goal, onAddMoney, onOpen, index = 0 }) {
           >
             <Plus size={15} /> Add money
           </button>
+          {trip && (
+            <Link
+              to={`/trips?trip=${encodeURIComponent(trip.id)}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-[#111814] ring-1 ring-[#111814]/12 transition hover:ring-[#111814]/30 dark:text-[#eef1ec] dark:ring-[#eef1ec]/15"
+            >
+              {trip.emoji} Open trip
+            </Link>
+          )}
         </div>
       )}
     </article>

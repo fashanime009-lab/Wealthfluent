@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Lock, Plus } from "lucide-react";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema } from "@/components/seo/schema";
@@ -13,6 +13,9 @@ import GoalDetailSheet from "@/components/goals/GoalDetailSheet";
 import { GOAL_TEMPLATES, goalEmoji, goalStats, milestones, monthPlan, recentActivity, savingStreak } from "@/components/goals/goalMath";
 import { ActivityCard, BackupCard, MonthPlan, StreakCard } from "@/components/goals/GoalPanels";
 import { getPersonalGoals } from "@/services/personalGoals";
+import { getTrips, TRIPS_EVENT } from "@/services/trips";
+import PlansSwitcher from "@/components/goals/PlansSwitcher";
+import TripsStrip from "@/components/goals/TripsStrip";
 
 // Soonest problems first: past date, behind, then by target date.
 const ORDER = { overdue: 0, behind: 1, ontrack: 2, new: 3, nodate: 4, done: 5 };
@@ -44,7 +47,8 @@ export default function GoalsPage() {
   const navigate = useNavigate();
 
   const [goals, setGoals] = useState([]);
-  const [createOpen, setCreateOpen] = useState(false);
+  // /goals?new=1 (from the navbar menu) opens "New goal" straight away.
+  const [createOpen, setCreateOpen] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
   const [template, setTemplate] = useState(null);
   const [editGoal, setEditGoal] = useState(null);
   const [addGoalId, setAddGoalId] = useState(null);
@@ -59,6 +63,25 @@ export default function GoalsPage() {
     window.addEventListener("finaiw:personal-goals-updated", refresh);
     return () => window.removeEventListener("finaiw:personal-goals-updated", refresh);
   }, []);
+
+  // Goals saved for a trip open that trip.
+  const [trips, setTrips] = useState([]);
+  useEffect(() => {
+    const refresh = () => setTrips(getTrips());
+    refresh();
+    window.addEventListener(TRIPS_EVENT, refresh);
+    return () => window.removeEventListener(TRIPS_EVENT, refresh);
+  }, []);
+  const tripFor = (goal) => trips.find((t) => t.goalId === goal.id) || null;
+
+  const [params, setParams] = useSearchParams();
+  // Also when the link is followed while already on this page.
+  useEffect(() => {
+    if (params.get("new") !== "1") return;
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCreateOpen(true);
+  }, [params, setParams]);
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -179,6 +202,7 @@ export default function GoalsPage() {
       />
 
       <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-12">
+        <PlansSwitcher />
         {/* header */}
         <div className="relative overflow-hidden rounded-[32px] bg-[radial-gradient(520px_320px_at_85%_10%,#0d5a40_0%,#052e22_70%)] px-6 py-9 text-[#eef1ec] sm:px-10 sm:py-12">
           <img
@@ -255,7 +279,7 @@ export default function GoalsPage() {
                 <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">In progress</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {active.map(({ goal }, i) => (
-                    <GoalCard key={goal.id} goal={goal} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
+                    <GoalCard key={goal.id} goal={goal} trip={tripFor(goal)} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
                   ))}
                   <button
                     type="button"
@@ -300,7 +324,7 @@ export default function GoalsPage() {
                 <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">Reached 🎉</h2>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {completed.map(({ goal }, i) => (
-                    <GoalCard key={goal.id} goal={goal} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
+                    <GoalCard key={goal.id} goal={goal} trip={tripFor(goal)} index={i} onAddMoney={(g) => openAdd(g)} onOpen={(g) => setDetailId(g.id)} />
                   ))}
                 </div>
               </section>
@@ -312,6 +336,12 @@ export default function GoalsPage() {
             <div className="lg:col-start-3 lg:row-start-3">
               <ActivityCard items={activity} onOpen={(g) => setDetailId(g.id)} />
             </div>
+          </div>
+        )}
+
+        {!empty && (
+          <div className="mt-12">
+            <TripsStrip />
           </div>
         )}
 
@@ -369,9 +399,13 @@ export default function GoalsPage() {
           </section>
         )}
 
+        {empty && (
+          <div className="mt-12">
+            <TripsStrip />
+          </div>
+        )}
+
         <p className="mt-12 text-center text-[13px] text-[#111814]/50 dark:text-[#eef1ec]/45">
-          Planning a trip? <Link to="/trips" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Trips</Link> plans it, tracks spending and splits costs with friends.
-          <br />
           Need a number first? Try the <Link to="/goal-sip" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Goal SIP calculator</Link> or the{" "}
           <Link to="/financial-goal-planner" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Financial Goal Planner</Link>.
         </p>

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { ChevronDown, Menu, X, Search, Settings as SettingsIcon } from "lucide-react";
 import Logo from "./Logo";
 
@@ -21,12 +21,16 @@ const navItems = [
   { id: "learn", label: "Learn", to: "/learn" },
   { id: "blog", label: "Blog", to: "/blog" },
   { id: "tools", label: "Tools", to: "/tools" },
+  // Goals covers Trips too (one product, two sides).
+  { id: "goals", label: "Goals", to: "/goals", also: ["/trips"] },
 ];
 
 const iconBtn =
   "hidden h-10 w-10 place-items-center rounded-xl text-[#111814]/60 transition hover:bg-[#111814]/[0.06] hover:text-[#111814] dark:text-[#eef1ec]/55 dark:hover:bg-[#eef1ec]/10 dark:hover:text-[#eef1ec] lg:grid";
 
 export default function Navbar() {
+  const { pathname } = useLocation();
+  const activeFor = (item, isActive) => isActive || (item.also || []).some((p) => pathname.startsWith(p));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState(null);
   const [scrolled, setScrolled] = useState(false);
@@ -154,7 +158,7 @@ export default function Navbar() {
               <nav
                 ref={navRef}
                 aria-label="Main"
-                className="relative ml-8 hidden items-center lg:flex"
+                className="relative ml-5 hidden items-center lg:flex xl:ml-8"
                 onPointerEnter={warm}
                 onFocus={warm}
               >
@@ -184,8 +188,8 @@ export default function Navbar() {
                     aria-expanded={open === item.id}
                     aria-haspopup="true"
                     className={({ isActive }) =>
-                      `relative z-[1] flex h-9 items-center gap-1 rounded-xl px-3.5 text-[13.5px] font-semibold transition ${
-                        isActive || open === item.id
+                      `relative z-[1] flex h-9 items-center gap-1 rounded-xl px-3 text-[13.5px] xl:px-3.5 font-semibold transition ${
+                        activeFor(item, isActive) || open === item.id
                           ? "text-[#111814] dark:text-[#eef1ec]"
                           : "text-[#111814]/60 hover:text-[#111814] dark:text-[#eef1ec]/55 dark:hover:text-[#eef1ec]"
                       }`
@@ -200,7 +204,7 @@ export default function Navbar() {
                           aria-hidden="true"
                           className={`opacity-50 transition-transform duration-300 ${open === item.id ? "rotate-180" : ""}`}
                         />
-                        {isActive && (
+                        {activeFor(item, isActive) && (
                           <span
                             aria-hidden="true"
                             className="absolute -bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[#047857] dark:bg-[#34d399]"
@@ -228,7 +232,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   to="/verdict"
-                  className="nav-shine relative ml-2 hidden h-10 items-center overflow-hidden rounded-xl bg-[#047857] px-4 text-[13px] font-semibold text-white shadow-[0_10px_20px_-12px_rgba(4,120,87,0.9)] transition hover:-translate-y-px hover:bg-[#065f46] lg:inline-flex"
+                  className="nav-shine relative ml-2 hidden h-10 items-center overflow-hidden whitespace-nowrap rounded-xl bg-[#047857] px-4 text-[13px] font-semibold text-white shadow-[0_10px_20px_-12px_rgba(4,120,87,0.9)] transition hover:-translate-y-px hover:bg-[#065f46] lg:inline-flex"
                 >
                   Get your verdict
                 </Link>
@@ -292,7 +296,7 @@ export default function Navbar() {
                       to={item.to}
                       onClick={closeAll}
                       className={({ isActive }) =>
-                        `flex-1 px-4 py-3.5 text-[15px] font-semibold ${isActive ? "text-[#047857] dark:text-[#34d399]" : "text-[#111814] dark:text-[#eef1ec]"}`
+                        `flex-1 px-4 py-3.5 text-[15px] font-semibold ${activeFor(item, isActive) ? "text-[#047857] dark:text-[#34d399]" : "text-[#111814] dark:text-[#eef1ec]"}`
                       }
                     >
                       {item.label}

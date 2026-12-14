@@ -9,6 +9,7 @@ import { getTrips, TRIPS_EVENT } from "@/services/trips";
 import { dateRange, statusText, tripStatus, tripSummary } from "@/components/trips/tripMath";
 import { Avatar, TripSheet } from "@/components/trips/TripSheets";
 import TripView from "@/components/trips/TripView";
+import PlansSwitcher from "@/components/goals/PlansSwitcher";
 
 const FAQ = [
   {
@@ -43,7 +44,8 @@ export default function TripsPage() {
   const openId = params.get("trip");
 
   const [trips, setTrips] = useState([]);
-  const [creating, setCreating] = useState(false);
+  // /trips?new=1 (from Goals or the navbar) opens "New trip" straight away.
+  const [creating, setCreating] = useState(() => new URLSearchParams(window.location.search).get("new") === "1");
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
@@ -60,6 +62,14 @@ export default function TripsPage() {
   }, [toast]);
 
   const open = trips.find((t) => t.id === openId) || null;
+
+  // Also when the link is followed while already on this page.
+  useEffect(() => {
+    if (params.get("new") !== "1") return;
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCreating(true);
+  }, [params, setParams]);
   const openTrip = (id) => {
     setParams(id ? { trip: id } : {});
     window.scrollTo({ top: 0 });
@@ -87,6 +97,7 @@ export default function TripsPage() {
       />
 
       <div className="mx-auto max-w-[1240px] px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-12">
+        {!open && <PlansSwitcher />}
         {open ? (
           <TripView key={open.id} trip={open} onBack={() => openTrip(null)} onToast={setToast} />
         ) : (
@@ -216,7 +227,7 @@ export default function TripsPage() {
             </section>
 
             <p className="mt-12 text-center text-[13px] text-[#111814]/50 dark:text-[#eef1ec]/45">
-              Saving up for a trip? Track it in <Link to="/goals" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Goals</Link>.
+              Saving up for a trip? Open it and tap “Save for this trip” to track it in <Link to="/goals" className="font-semibold text-[#047857] underline-offset-4 hover:underline dark:text-[#34d399]">Goals</Link>.
             </p>
           </>
         )}
