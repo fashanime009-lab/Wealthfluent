@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { registerSection } from "@/components/calculators/text/textStyleStore";
 import { Plus } from "lucide-react";
 
 // Pages used to separate the FAQ from the section above with a hairline
@@ -13,9 +14,11 @@ function spacing(className) {
 
 export default function VerdictFAQ({ items, className = "" }) {
   const [open, setOpen] = useState(0);
+  // Listed in the guide-style "On this page" menu (DEMO), never as a tab.
+  useEffect(() => registerSection("common-questions", "Common questions", "faq"), []);
 
   return (
-    <section className={spacing(className)}>
+    <section id="common-questions" className={`scroll-mt-36 ${spacing(className)}`}>
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="font-display text-[22px] font-extrabold tracking-[-0.015em] text-[#111814] dark:text-[#eef1ec] sm:text-[25px]">
           Common questions

@@ -597,3 +597,26 @@ body,
   overflow-x: auto;
 }
 .dark .calc-prose > p.font-mono-tech { background: rgba(52, 211, 153, 0.07); box-shadow: inset 3px 0 0 #34d399; color: #c9f2df; }
+
+/* DEMO text styles (see CalcSection). Magazine: drop cap on the opening
+   paragraph and formulas as a pull quote. Guide: formulas as a plain code
+   block. */
+.mag-prose > p:first-child::first-letter {
+  float: left;
+  font-family: ui-serif, Georgia, "Times New Roman", serif;
+  font-size: 4.1em;
+  line-height: 0.82;
+  font-weight: 700;
+  margin: 0.08em 0.12em 0 0;
+  color: #047857;
+}
+.dark .mag-prose > p:first-child::first-letter { color: #34d399; }
+.mag-prose > p.font-mono-tech {
+  background: transparent;
+  box-shadow: inset 4px 0 0 #f2c14e;
+  border-radius: 0;
+  padding: 6px 0 6px 22px;
+  font-size: 16px;
+  color: #111814;
+}
+.dark .mag-prose > p.font-mono-tech { background: transparent; color: #eef1ec; }
