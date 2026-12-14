@@ -543,8 +543,7 @@ export const LESSONS = [
     readTime: "7 min",
     summary: "India's three big retirement vehicles, and how their lock-ins and tax treatment actually differ.",
     seoDescription: "NPS vs PPF vs EPF compared: how India's three retirement schemes differ on contributions, lock-in periods, returns and tax treatment.",
-    body: (currency) => {
-      const { inr, fmt } = currencyHelpers(currency);
+    body: () => {
       return [
         "EPF (Employees' Provident Fund) is the mandatory retirement scheme for salaried employees, with both employer and employee contributing a fixed percentage of basic salary. It earns a government-declared interest rate, is fully employer-linked, and is largely illiquid until retirement or specific permitted withdrawals (home purchase, medical emergencies, unemployment).",
         "PPF (Public Provident Fund) is open to anyone, salaried or not, with a 15-year lock-in (extendable in 5-year blocks) and a government-declared interest rate that resets quarterly. It's one of the few instruments in India that's fully tax-exempt at all three stages: contribution, interest earned, and withdrawal — genuinely rare, and worth using even by people who also have EPF.",
