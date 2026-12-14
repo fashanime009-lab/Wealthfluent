@@ -4,8 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 // design folder). Each one shows real numbers from the page it sits on, so
 // it explains something rather than decorating.
 //
-// - Plays once, when scrolled into view, and stops on its final frame
-//   (or, with `loop`, keeps playing: for seamless loops like the nav scale).
+// - Plays once, when scrolled into view, and stops on its final frame.
 // - Safari gets the HEVC .mov and every other browser the VP9 .webm; both
 //   have a transparent background. Chosen in code, not with <source> order:
 //   Chrome on a Mac can play HEVC but drops its transparency, and newer
@@ -39,7 +38,7 @@ function subscribe(onChange) {
   return () => queries.forEach((q) => q.removeEventListener("change", onChange));
 }
 
-export default function Animated3D({ name, label, className = "", aspect = "1000 / 840", fade = EDGE_FADE, loop = false }) {
+export default function Animated3D({ name, label, className = "", aspect = "1000 / 840", fade = EDGE_FADE }) {
   const mode = useSyncExternalStore(subscribe, readMode, () => null);
   const poster = `/3d/${name}-poster.webp`;
   const videoRef = useRef(null);
@@ -65,11 +64,8 @@ export default function Animated3D({ name, label, className = "", aspect = "1000
 
   return (
     <div
-      // An empty label means it's decoration (e.g. inside a link that
-      // already says where it goes).
-      role={label ? "img" : undefined}
-      aria-label={label || undefined}
-      aria-hidden={label ? undefined : true}
+      role="img"
+      aria-label={label}
       className={`hidden lg:block ${className}`}
       // The renders include a soft ground/wall shadow that otherwise ends in
       // a hard rectangle at the frame edge; fade the edges out.
@@ -82,7 +78,6 @@ export default function Animated3D({ name, label, className = "", aspect = "1000
           ref={videoRef}
           className="h-full w-full"
           muted
-          loop={loop}
           playsInline
           preload="auto"
           aria-hidden="true"
