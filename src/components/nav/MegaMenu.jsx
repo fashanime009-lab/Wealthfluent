@@ -28,6 +28,8 @@ import { LESSONS, getTodaysLesson } from "@/data/lessons";
 import { LESSON_CATEGORY_COLORS } from "@/data/lessonCategoryColors";
 import { BLOG_POSTS } from "@/blog/posts";
 import { formatPostDate } from "@/blog/formatDate";
+import { plansSummary } from "@/services/plansSummary";
+import { dateRange, statusText } from "@/components/trips/tripMath";
 
 // The navbar's dropdown contents, one per top-level item. Loaded on first
 // hover (see Navbar.jsx), because it pulls in the lesson and blog data,
@@ -376,12 +378,75 @@ function ToolsMenu({ onNavigate }) {
   );
 }
 
+// Goals and Trips: one product, two sides. Live counts come from this
+// browser's own saved data (nothing is fetched).
+function PlanCard({ to, img, emoji, eyebrow, title, line, cta, newTo, onNavigate, glow }) {
+  return (
+    <div className="relative flex min-h-[230px] flex-col justify-end overflow-hidden rounded-2xl p-5" style={{ background: `radial-gradient(360px 240px at 75% 15%, ${glow} 0%, #0f201a 62%, #0d1a15 100%)` }}>
+      {img ? (
+        <img src={img} alt="" aria-hidden="true" loading="lazy" className="absolute right-4 top-4 h-24 w-24 drop-shadow-[0_14px_14px_rgba(0,0,0,0.4)]" />
+      ) : (
+        <span aria-hidden="true" className="absolute right-5 top-4 text-[72px] leading-none">
+          {emoji}
+        </span>
+      )}
+      <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#34d399]">{eyebrow}</span>
+      <p className="font-display mt-1 text-[18px] font-bold leading-snug text-[#eef1ec]">{title}</p>
+      <p className="mt-1 text-[12.5px] text-[#eef1ec]/65">{line}</p>
+      <div className="mt-4 flex gap-2">
+        <Link to={to} onClick={onNavigate} className="inline-flex h-9 items-center gap-1 rounded-full bg-[#eef1ec] px-4 text-[12.5px] font-bold text-[#0d1a15] transition hover:bg-white">
+          {cta} <ArrowRight size={13} />
+        </Link>
+        <Link to={newTo} onClick={onNavigate} className="inline-flex h-9 items-center rounded-full px-3.5 text-[12.5px] font-bold text-[#eef1ec] ring-1 ring-[#eef1ec]/25 transition hover:ring-[#eef1ec]/50">
+          + New
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function GoalsMenu({ onNavigate }) {
+  const { settings } = useSettings();
+  const s = plansSummary();
+  const fmt = (v) => formatCurrency(v, settings.currency, true);
+  const goalLine = s.goals
+    ? `${s.activeGoals} active${s.reached ? ` · ${s.reached} reached` : ""} · ${fmt(s.saved)} saved`
+    : "Name it, set a target and a date, log what you save.";
+  const tripLine = s.nextTrip
+    ? `${s.nextTrip.emoji} ${s.nextTrip.name} · ${statusText(s.nextTrip)}${s.nextTrip.startDate ? ` · ${dateRange(s.nextTrip)}` : ""}`
+    : "Plan the days, log spending, split it with friends, get a PDF.";
+  return (
+    <div className="grid grid-cols-[1fr_1fr_220px] gap-4">
+      <PlanCard to="/goals" newTo="/goals?new=1" img="/3d/nav-icon-target.webp" eyebrow="Goals" title={s.goals ? "Your goals" : "Save for what matters"} line={goalLine} cta={s.goals ? "Open goals" : "Start a goal"} onNavigate={onNavigate} glow="#1b4a39" />
+      <PlanCard to="/trips" newTo="/trips?new=1" emoji="🧳" eyebrow="Trips" title={s.trips ? "Your trips" : "Plan it, track it, split it"} line={tripLine} cta={s.trips ? "Open trips" : "Plan a trip"} onNavigate={onNavigate} glow="#5a4410" />
+      <div>
+        <p className={`${heading} px-2.5`}>Plan the numbers</p>
+        <ul className="mt-1.5">
+          {[
+            { to: "/financial-goal-planner", title: "Financial Goal Planner", Icon: Target, color: "#7c3aed" },
+            { to: "/goal-sip", title: "Goal SIP calculator", Icon: TrendingUp, color: "#047857" },
+            { to: "/emergency-fund-calculator", title: "Emergency fund calculator", Icon: ShieldCheck, color: "#0f766e" },
+          ].map(({ to, title, Icon, color }) => (
+            <li key={to}>
+              <Link to={to} onClick={onNavigate} className={rowLink}>
+                <IconBadge Icon={Icon} color={color} />
+                <span className="pt-1.5 text-[13px] font-semibold leading-snug text-[#111814] dark:text-[#eef1ec]">{title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 const MENUS = {
   calculators: CalculatorsMenu,
   verdict: VerdictMenu,
   learn: LearnMenu,
   blog: BlogMenu,
   tools: ToolsMenu,
+  goals: GoalsMenu,
 };
 
 // The desktop panel's content for one top-level item.
@@ -415,6 +480,15 @@ export function MobileSection({ id, onNavigate }) {
     return [item(`/learn/${getTodaysLesson().slug}`, `Today: ${getTodaysLesson().title}`, "#e9a823"), item("/learn", `All ${LESSONS.length} lessons →`)];
   if (id === "blog")
     return [...BLOG_POSTS.slice(0, 3).map((p) => item(`/blog/${p.slug}`, p.frontmatter.h1, "#7c3aed")), item("/blog", "All articles →")];
+  if (id === "goals") {
+    const s = plansSummary();
+    return [
+      item("/goals", s.activeGoals ? `My goals · ${s.activeGoals} active` : "My goals", "#047857"),
+      item("/trips", s.liveTrips ? `Trips · ${s.liveTrips} planned` : "Trips: plan, track, split", "#d97706"),
+      item("/goals?new=1", "+ New goal"),
+      item("/trips?new=1", "+ New trip"),
+    ];
+  }
   if (id === "tools") return [...TOOLS.map((t) => item(t.to, t.title, "#7c3aed")), ...GUIDES.map((g) => item(g.to, g.title, "#0f766e")), item("/tools", "All tools →")];
   return null;
 }

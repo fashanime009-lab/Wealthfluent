@@ -92,6 +92,7 @@ const sitemapSections = [
       { name: "Financial Health Checkup", path: "/financial-health-checkup", description: "A composite financial health score out of 100" },
       { name: "Debt Payoff Strategy Planner", path: "/debt-payoff-planner", description: "Snowball vs avalanche, simulated month by month" },
       { name: "Goals", path: "/goals", description: "Track your savings goals" },
+      { name: "Trips", path: "/trips", description: "Plan trips, track spending and split costs with friends" },
       { name: "Financial Profile", path: "/financial-profile", description: "Update your financial profile" },
       { name: "Insights", path: "/insights", description: "Personalized financial insights" },
     ],

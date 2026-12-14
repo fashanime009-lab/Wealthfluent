@@ -41,6 +41,7 @@ const NetWorthPercentilePage = lazy(() => import("./pages/NetWorthPercentilePage
 const IncomePercentilePage = lazy(() => import("./pages/IncomePercentilePage"));
 const GoalPlannerPage = lazy(() => import("./pages/GoalPlannerPage"));
 const GoalsPage = lazy(() => import("./pages/GoalsPage"));
+const TripsPage = lazy(() => import("./pages/TripsPage"));
 const FinancialProfilePage = lazy(() => import("./pages/FinancialProfilePage"));
 const FinancialGoalPlannerPage = lazy(() => import("./pages/FinancialGoalPlannerPage"));
 const InvestmentRiskAnalyzerPage = lazy(() => import("./pages/InvestmentRiskAnalyzerPage"));
@@ -118,6 +119,7 @@ export default function App() {
             <Route path="/income-percentile" element={<IncomePercentilePage />} />
             <Route path="/goal-planner" element={<GoalPlannerPage />} />
             <Route path="/goals" element={<GoalsPage />} />
+            <Route path="/trips" element={<TripsPage />} />
             <Route path="/financial-profile" element={<FinancialProfilePage />} />
             <Route path="/financial-goal-planner" element={<FinancialGoalPlannerPage />} />
             <Route path="/investment-risk-analyzer" element={<InvestmentRiskAnalyzerPage />} />
