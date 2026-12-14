@@ -1,73 +1,90 @@
-import { Plus, CheckCircle2, Trash2 } from "lucide-react";
-import ProgressRing from "@/components/ui/ProgressRing";
+import { Plus } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
+import { goalEmoji, goalLine, goalStats, monthLabel, STATUS, TONE_PILL } from "./goalMath";
 
-export default function GoalCard({ goal, onAddMoney, onComplete, onDelete }) {
+export default function GoalCard({ goal, onAddMoney, onOpen, index = 0 }) {
   const { settings } = useSettings();
-  const currency = settings.currency;
-
-  const progress = goal.targetAmount > 0 ? Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100)) : 0;
-  const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
+  const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
+  const s = goalStats(goal);
+  const status = STATUS[s.status];
+  const done = s.status === "done";
 
   return (
-    <div className="border border-[#111814]/12 bg-[#ffffff] p-6 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-      <div className="flex items-start gap-5">
-        <ProgressRing value={progress} size={72} strokeWidth={6} color={goal.completed ? "#047857" : "#047857"}>
-          <span className="font-mono-tech text-[14px] font-medium tabular-nums text-[#111814] dark:text-[#eef1ec]">{progress}%</span>
-        </ProgressRing>
+    <article
+      style={{ "--i": index }}
+      className={`goal-card group relative flex flex-col rounded-3xl p-5 transition duration-300 hover:-translate-y-1 sm:p-6 ${
+        done
+          ? "bg-[radial-gradient(320px_200px_at_85%_0%,#0d5a40_0%,#052e22_80%)] text-[#eef1ec] shadow-[0_24px_44px_-30px_rgba(5,46,34,0.9)]"
+          : "bg-[#ffffff] shadow-[0_22px_44px_-36px_rgba(20,40,30,0.45)] ring-1 ring-[#111814]/6 hover:shadow-[0_26px_44px_-28px_rgba(20,40,30,0.5)] dark:bg-[#0f1714] dark:shadow-none dark:ring-[#eef1ec]/10"
+      }`}
+    >
+      {/* the whole card opens the goal; the Add button sits above it */}
+      <button type="button" onClick={() => onOpen(goal)} className="absolute inset-0 rounded-3xl" aria-label={`Open ${goal.title}`} />
 
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[15.5px] font-bold text-[#111814] dark:text-[#eef1ec]">{goal.title}</h3>
-          {goal.targetDate && (
-            <p className="mt-1 text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-              Target: {new Date(goal.targetDate).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
-            </p>
-          )}
-          <div className="mt-3 flex items-baseline gap-1.5">
-            <span className="font-mono-tech text-[16px] font-medium tabular-nums text-[#111814] dark:text-[#eef1ec]">
-              {formatCurrency(goal.currentAmount, currency, settings.compactNumbers)}
-            </span>
-            <span className="text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-              of {formatCurrency(goal.targetAmount, currency, settings.compactNumbers)}
-            </span>
-          </div>
-          {!goal.completed && remaining > 0 && (
-            <p className="mt-0.5 text-[11.5px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-              {formatCurrency(remaining, currency)} to go
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-5 grid grid-cols-3 gap-2">
-        {!goal.completed ? (
-          <>
-            <button
-              onClick={() => onAddMoney(goal)}
-              className="col-span-1 flex items-center justify-center gap-1.5 bg-[#047857] py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#065f46]"
-            >
-              <Plus size={14} /> Add
-            </button>
-            <button
-              onClick={() => onComplete(goal)}
-              className="col-span-1 flex items-center justify-center gap-1.5 border border-[#111814]/15 py-2.5 text-[12px] font-semibold text-[#111814]/70 transition hover:bg-[#111814]/5 dark:border-[#eef1ec]/15 dark:text-[#eef1ec]/70 dark:hover:bg-[#eef1ec]/5"
-            >
-              <CheckCircle2 size={14} /> Done
-            </button>
-          </>
-        ) : (
-          <span className="col-span-2 flex items-center justify-center gap-1.5 py-2.5 text-[12px] font-semibold text-[#047857] dark:text-[#34d399]">
-            <CheckCircle2 size={14} /> Completed
-          </span>
-        )}
-        <button
-          onClick={() => onDelete(goal)}
-          className="col-span-1 flex items-center justify-center gap-1.5 border border-[#9a3412]/30 py-2.5 text-[12px] font-semibold text-[#9a3412] transition hover:bg-[#9a3412]/10 dark:border-[#d9552e]/30 dark:text-[#d9552e] dark:hover:bg-[#d9552e]/10"
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className={`grid h-12 w-12 flex-shrink-0 place-items-center rounded-2xl text-[24px] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-6 group-hover:scale-110 ${
+            done ? "bg-[#eef1ec]/10" : "bg-[#f4f7f2] dark:bg-[#ffffff]/[0.05]"
+          }`}
         >
-          <Trash2 size={14} />
-        </button>
+          {goalEmoji(goal)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className={`truncate text-[16px] font-bold ${done ? "text-[#eef1ec]" : "text-[#111814] dark:text-[#eef1ec]"}`}>{goal.title}</h3>
+          <p className={`mt-0.5 text-[12px] ${done ? "text-[#eef1ec]/60" : "text-[#111814]/50 dark:text-[#eef1ec]/45"}`}>
+            {goal.targetDate ? `by ${monthLabel(goal.targetDate)}` : "no target date"}
+          </p>
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-[11.5px] font-bold ${done ? "bg-[#34d399]/15 text-[#34d399]" : TONE_PILL[status.tone]}`}>
+          {done ? "Reached 🎉" : status.label}
+        </span>
       </div>
-    </div>
+
+      <div className="mt-5 flex items-baseline justify-between gap-2">
+        <p className={`font-mono-tech text-[26px] font-semibold leading-none tabular-nums ${done ? "text-[#34d399]" : "text-[#111814] dark:text-[#eef1ec]"}`}>
+          {fmt(s.saved)}
+        </p>
+        <p className={`font-mono-tech text-[13px] tabular-nums ${done ? "text-[#eef1ec]/55" : "text-[#111814]/45 dark:text-[#eef1ec]/40"}`}>
+          of {fmt(s.target)}
+        </p>
+      </div>
+
+      <div className={`relative mt-3 h-2.5 rounded-full ${done ? "bg-[#eef1ec]/12" : "bg-[#111814]/8 dark:bg-[#eef1ec]/10"}`}>
+        <div
+          className={`goal-bar h-full rounded-full ${done ? "bg-[#34d399]" : s.status === "behind" || s.status === "overdue" ? "bg-[#d6a52a]" : "bg-[#047857] dark:bg-[#34d399]"}`}
+          style={{ width: `${Math.max(s.pct > 0 ? 3 : 0, s.pct)}%` }}
+        />
+        {[25, 50, 75].map((m) => (
+          <span
+            key={m}
+            aria-hidden="true"
+            className={`absolute top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full ${s.pct >= m ? "bg-[#ffffff]/80" : done ? "bg-[#eef1ec]/30" : "bg-[#111814]/20 dark:bg-[#eef1ec]/25"}`}
+            style={{ left: `${m}%` }}
+          />
+        ))}
+      </div>
+      <div className={`mt-2 flex justify-between text-[11.5px] font-semibold ${done ? "text-[#eef1ec]/60" : "text-[#111814]/50 dark:text-[#eef1ec]/45"}`}>
+        <span>{Math.floor(s.pct)}%</span>
+        {!done && s.nextMilestone && s.nextMilestone < 100 && <span>next: {s.nextMilestone}%</span>}
+      </div>
+
+      <p className={`mt-3 min-h-[2.5em] text-[13px] leading-5 ${done ? "text-[#eef1ec]/75" : "text-[#111814]/65 dark:text-[#eef1ec]/60"}`}>
+        {goalLine(goal, s, fmt)}
+      </p>
+
+      {!done && (
+        <div className="relative mt-4 flex gap-2">
+          <button
+            type="button"
+            onClick={() => onAddMoney(goal)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#047857] px-4 text-[13px] font-bold text-white shadow-[0_8px_16px_-8px_rgba(4,120,87,0.9)] transition hover:bg-[#065f46] dark:bg-[#34d399] dark:text-[#0b1210]"
+          >
+            <Plus size={15} /> Add money
+          </button>
+        </div>
+      )}
+    </article>
   );
 }

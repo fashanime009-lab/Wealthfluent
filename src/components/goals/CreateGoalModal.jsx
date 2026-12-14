@@ -1,115 +1,188 @@
 import { useId, useState } from "react";
-import Modal from "@/components/ui/Modal";
-import { createPersonalGoal, GOAL_CATEGORIES } from "@/services/personalGoals";
+import { createPersonalGoal, updatePersonalGoal } from "@/services/personalGoals";
+import { useSettings } from "@/context/SettingsContext";
+import { formatCurrency } from "@/utils/currency";
+import { currencies } from "@/data/currencies";
+import { GOAL_TEMPLATES, monthsText, monthsUntilDate } from "./goalMath";
+import Sheet, { fieldClass, fieldLabel, fieldInput, primaryBtn } from "./Sheet";
 
-const inputClass =
-  "mt-1.5 w-full border border-[#111814]/15 bg-transparent px-4 py-3 text-[14px] text-[#111814] outline-none focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:focus:border-[#34d399]";
-const labelClass = "text-[12px] font-semibold text-[#111814]/60 dark:text-[#eef1ec]/55";
+const EMOJIS = [...new Set([...GOAL_TEMPLATES.map((t) => t.emoji), "💰", "📈", "🛍️", "🎁", "🐶", "💻", "🎯"])];
 
-export default function CreateGoalModal({ open, onClose, onCreated }) {
+function inMonths(n) {
+  const d = new Date();
+  d.setMonth(d.getMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// Create a goal (optionally from a template) or edit an existing one.
+export default function CreateGoalModal({ open, onClose, template = null, goal = null, onCreated }) {
   const id = useId();
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState(GOAL_CATEGORIES[0].id);
-  const [targetAmount, setTargetAmount] = useState("");
-  const [startingAmount, setStartingAmount] = useState("");
-  const [targetDate, setTargetDate] = useState("");
+  const { settings } = useSettings();
+  const symbol = (currencies.find((c) => c.code === settings.currency) || currencies[0]).symbol;
+  const editing = !!goal;
 
-  const reset = () => {
-    setTitle("");
-    setCategory(GOAL_CATEGORIES[0].id);
-    setTargetAmount("");
-    setStartingAmount("");
-    setTargetDate("");
-  };
+  // The parent mounts this fresh each time it opens, so the starting
+  // values come straight from the goal or template.
+  const [title, setTitle] = useState(goal?.title ?? template?.title ?? "");
+  const [emoji, setEmoji] = useState(goal?.emoji ?? template?.emoji ?? "🎯");
+  // Not asked for (it only confused people): taken from the template, else "other".
+  const category = goal?.category ?? template?.category ?? "other";
+  const [targetAmount, setTargetAmount] = useState(goal?.targetAmount ? String(goal.targetAmount) : "");
+  const [startingAmount, setStartingAmount] = useState("");
+  const [targetDate, setTargetDate] = useState(() => goal?.targetDate ?? (goal ? "" : inMonths(12)));
+
+  const target = Number(targetAmount) || 0;
+  const start = editing ? goal.currentAmount : Number(startingAmount) || 0;
+  const months = monthsUntilDate(targetDate);
+  const perMonth = target > start && months > 0 ? (target - start) / Math.max(months, 1) : null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim() || !targetAmount) return;
-
-    const goal = createPersonalGoal({
+    if (!title.trim() || !target) return;
+    if (editing) {
+      updatePersonalGoal(goal.id, {
+        title: title.trim(),
+        emoji,
+        category,
+        targetAmount: target,
+        targetDate: targetDate || null,
+        completed: goal.currentAmount >= target ? goal.completed : false,
+      });
+      onClose();
+      return;
+    }
+    const created = createPersonalGoal({
       title: title.trim(),
+      emoji,
       category,
-      targetAmount: Number(targetAmount),
+      targetAmount: target,
       startingAmount: Number(startingAmount) || 0,
       targetDate: targetDate || null,
     });
-
-    reset();
-    onCreated?.(goal);
+    onCreated?.(created);
     onClose();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Create a goal">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor={`${id}-title`} className={labelClass}>What are you saving for?</label>
+    <Sheet open={open} onClose={onClose} eyebrow={editing ? "Edit goal" : "New goal"} title={editing ? goal.title : template ? template.title : "What are you saving for?"}>
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Icon">
+          {EMOJIS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              role="radio"
+              aria-checked={emoji === e}
+              onClick={() => setEmoji(e)}
+              className={`grid h-10 w-10 place-items-center rounded-xl text-[20px] transition ${
+                emoji === e
+                  ? "bg-[#047857]/12 ring-2 ring-[#047857] dark:bg-[#34d399]/12 dark:ring-[#34d399]"
+                  : "bg-[#f4f7f2] hover:scale-105 dark:bg-[#ffffff]/[0.05]"
+              }`}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+
+        <label className={fieldClass}>
+          <span className={fieldLabel}>Goal name</span>
           <input
             id={`${id}-title`}
             type="text"
             required
+            autoFocus={!template && !editing}
+            maxLength={60}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Trip to Japan, Emergency Fund"
-            className={inputClass}
+            placeholder="e.g. Trip to Japan"
+            className={fieldInput}
           />
-        </div>
-
-        <div>
-          <label htmlFor={`${id}-category`} className={labelClass}>Category</label>
-          <select id={`${id}-category`} value={category} onChange={(e) => setCategory(e.target.value)} className={inputClass}>
-            {GOAL_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
-          </select>
-        </div>
+        </label>
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label htmlFor={`${id}-target`} className={labelClass}>Target amount</label>
+          <label className={fieldClass}>
+            <span className={fieldLabel}>Target ({symbol})</span>
             <input
-              id={`${id}-target`}
               type="number"
+              inputMode="decimal"
               required
               min="1"
+              autoFocus={!!template && !editing}
               value={targetAmount}
               onChange={(e) => setTargetAmount(e.target.value)}
               placeholder="500000"
-              className={`${inputClass} font-mono-tech`}
+              className={`${fieldInput} font-mono-tech tabular-nums`}
             />
-          </div>
-          <div>
-            <label htmlFor={`${id}-saved`} className={labelClass}>Already saved (optional)</label>
-            <input
-              id={`${id}-saved`}
-              type="number"
-              min="0"
-              value={startingAmount}
-              onChange={(e) => setStartingAmount(e.target.value)}
-              placeholder="0"
-              className={`${inputClass} font-mono-tech`}
-            />
+          </label>
+          {editing ? (
+            <div className={`${fieldClass} opacity-70`}>
+              <span className={fieldLabel}>Saved so far</span>
+              <p className={`${fieldInput} font-mono-tech tabular-nums`}>{formatCurrency(goal.currentAmount, settings.currency)}</p>
+            </div>
+          ) : (
+            <label className={fieldClass}>
+              <span className={fieldLabel}>Already saved</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                value={startingAmount}
+                onChange={(e) => setStartingAmount(e.target.value)}
+                placeholder="0"
+                className={`${fieldInput} font-mono-tech tabular-nums`}
+              />
+            </label>
+          )}
+        </div>
+
+        <div className={fieldClass}>
+          <label htmlFor={`${id}-date`} className={fieldLabel}>
+            Reach it by
+          </label>
+          <input id={`${id}-date`} type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className={fieldInput} />
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[
+              ["6 mo", 6],
+              ["1 yr", 12],
+              ["2 yrs", 24],
+              ["5 yrs", 60],
+            ].map(([label, n]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setTargetDate(inMonths(n))}
+                className="rounded-full bg-[#ffffff] px-3 py-1 text-[12px] font-bold text-[#111814]/70 ring-1 ring-[#111814]/10 transition hover:text-[#047857] hover:ring-[#047857]/40 dark:bg-[#eef1ec]/8 dark:text-[#eef1ec]/70 dark:ring-[#eef1ec]/10"
+              >
+                {label}
+              </button>
+            ))}
+            {targetDate && (
+              <button type="button" onClick={() => setTargetDate("")} className="px-2 py-1 text-[12px] font-semibold text-[#111814]/45 hover:text-[#111814] dark:text-[#eef1ec]/45">
+                No date
+              </button>
+            )}
           </div>
         </div>
 
-        <div>
-          <label htmlFor={`${id}-date`} className={labelClass}>Target date (optional)</label>
-          <input
-            id={`${id}-date`}
-            type="date"
-            value={targetDate}
-            onChange={(e) => setTargetDate(e.target.value)}
-            className={inputClass}
-          />
+        <div className="rounded-2xl bg-[#052e22] px-4 py-3.5 text-[13.5px] leading-6 text-[#eef1ec]/80">
+          {perMonth ? (
+            <>
+              That's{" "}
+              <strong className="font-mono-tech text-[15px] text-[#34d399]">{formatCurrency(perMonth, settings.currency)}</strong> a month for{" "}
+              {monthsText(months)}.
+            </>
+          ) : target && start >= target ? (
+            "You already have enough for this one."
+          ) : (
+            "Add a target and a date to see what it takes each month."
+          )}
         </div>
 
-        <button
-          type="submit"
-          className="w-full bg-[#047857] py-3.5 text-[14px] font-semibold text-white transition hover:bg-[#065f46]"
-        >
-          Create goal
+        <button type="submit" className={`${primaryBtn} mt-2 w-full`}>
+          {editing ? "Save changes" : "Create goal"}
         </button>
       </form>
-    </Modal>
+    </Sheet>
   );
 }

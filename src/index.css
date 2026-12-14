@@ -656,6 +656,29 @@ body,
   .settings-gear, .settings-pop { animation: none; }
 }
 
+/* Goals page */
+.goal-fade { animation: goal-fade 0.25s ease-out both; }
+@keyframes goal-fade { from { opacity: 0; } }
+.goal-sheet { animation: goal-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes goal-up { from { transform: translateY(40px); opacity: 0; } }
+@media (min-width: 640px) {
+  .goal-sheet { animation-name: goal-left; }
+  @keyframes goal-left { from { transform: translateX(48px); opacity: 0; } }
+}
+.goal-card { animation: goal-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes goal-rise { from { transform: translateY(14px); opacity: 0; } }
+.goal-bar { transform-origin: left; animation: goal-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both; }
+@keyframes goal-grow { from { transform: scaleX(0); } }
+.goal-line { stroke-dasharray: 1600; animation: goal-draw 1.2s ease-out both; }
+@keyframes goal-draw { from { stroke-dashoffset: 1600; } to { stroke-dashoffset: 0; } }
+.goal-hero-3d { animation: goal-bob 5s ease-in-out infinite; }
+@keyframes goal-bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+.goal-toast { animation: goal-toast 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes goal-toast { from { transform: translateY(20px) scale(0.95); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .goal-fade, .goal-sheet, .goal-card, .goal-bar, .goal-line, .goal-hero-3d, .goal-toast { animation: none; }
+}
+
 /* Home status card, right after the profile is saved */
 .status-banner { animation: settings-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both; }
 .status-saved { animation: status-glow 2.4s ease-out 0.2s both; }
