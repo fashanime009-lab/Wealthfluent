@@ -1,13 +1,14 @@
-export default function SettingsSection({ title, description, children }) {
+export default function SettingsSection({ id, title, description, children }) {
   return (
-    <section className="border border-[#111814]/12 bg-[#ffffff] dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-      <div className="border-b border-[#111814]/10 px-6 py-5 dark:border-[#eef1ec]/10 sm:px-8">
-        <h2 className="font-display text-[17px] font-bold text-[#111814] dark:text-[#eef1ec]">{title}</h2>
-        {description && (
-          <p className="mt-1 text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">{description}</p>
-        )}
+    <section
+      id={id}
+      className="scroll-mt-28 overflow-hidden rounded-3xl bg-[#ffffff] shadow-[0_22px_44px_-36px_rgba(20,40,30,0.45)] ring-1 ring-[#111814]/6 dark:bg-[#0f1714] dark:shadow-none dark:ring-[#eef1ec]/10"
+    >
+      <div className="px-6 pt-6 sm:px-8 sm:pt-7">
+        <h2 className="font-display text-[19px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">{title}</h2>
+        {description && <p className="mt-1 text-[13px] text-[#111814]/55 dark:text-[#eef1ec]/50">{description}</p>}
       </div>
-      <div>{children}</div>
+      <div className="pb-1">{children}</div>
     </section>
   );
 }
