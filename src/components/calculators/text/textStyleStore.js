@@ -1,16 +1,16 @@
 import { useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 
-// DEMO: three ways to lay out the written half of calculator/verdict pages
-// ("guide", "tabs", "magazine"), switchable with ?style= on preview hosts
-// so the owner can compare them on real pages before one is kept.
+// DEMO: three playful ways to present the written half of calculator and
+// verdict pages ("chat", "stories", "quest"), switchable with ?style= on
+// preview hosts so the owner can compare them on real pages.
 export const TEXT_STYLES = [
-  { id: "guide", label: "Guide" },
-  { id: "tabs", label: "Tabs" },
-  { id: "magazine", label: "Magazine" },
+  { id: "chat", label: "Chat" },
+  { id: "stories", label: "Stories" },
+  { id: "quest", label: "Quest" },
 ];
 const KEY = "finaiw-text-style-demo";
-const DEFAULT = "guide";
+const DEFAULT = "chat";
 
 function readStyle() {
   const fromUrl = new URLSearchParams(window.location.search).get("style");
@@ -80,4 +80,35 @@ export function slugify(title) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 60);
+}
+
+// Quest style: which sections the reader has finished.
+let read = new Set();
+let readSnap = read;
+const readSubs = new Set();
+export function markRead(id) {
+  if (read.has(id)) return;
+  read = new Set(read).add(id);
+  readSnap = read;
+  readSubs.forEach((f) => f());
+}
+export function useRead() {
+  return useSyncExternalStore(
+    (f) => {
+      readSubs.add(f);
+      return () => readSubs.delete(f);
+    },
+    () => readSnap,
+    () => readSnap
+  );
+}
+
+// Headless browsers (the prerenderer) and reduced-motion users get every
+// piece of text shown at once, with no reveal animations.
+export function noMotion() {
+  return (
+    typeof window === "undefined" ||
+    navigator.webdriver ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }

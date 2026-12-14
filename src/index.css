@@ -598,25 +598,20 @@ body,
 }
 .dark .calc-prose > p.font-mono-tech { background: rgba(52, 211, 153, 0.07); box-shadow: inset 3px 0 0 #34d399; color: #c9f2df; }
 
-/* DEMO text styles (see CalcSection). Magazine: drop cap on the opening
-   paragraph and formulas as a pull quote. Guide: formulas as a plain code
-   block. */
-.mag-prose > p:first-child::first-letter {
-  float: left;
-  font-family: ui-serif, Georgia, "Times New Roman", serif;
-  font-size: 4.1em;
-  line-height: 0.82;
-  font-weight: 700;
-  margin: 0.08em 0.12em 0 0;
-  color: #047857;
-}
-.dark .mag-prose > p:first-child::first-letter { color: #34d399; }
-.mag-prose > p.font-mono-tech {
-  background: transparent;
-  box-shadow: inset 4px 0 0 #f2c14e;
-  border-radius: 0;
-  padding: 6px 0 6px 22px;
-  font-size: 16px;
-  color: #111814;
-}
-.dark .mag-prose > p.font-mono-tech { background: transparent; color: #eef1ec; }
+/* DEMO text styles (see CalcSection): chat, stories, quest. */
+.chat-bubble > p:first-child,
+.stories-slide > p:first-child { font-size: inherit; line-height: inherit; color: inherit; }
+.chat-in { animation: chat-pop 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; transform-origin: bottom left; }
+@keyframes chat-pop { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+.chat-dots i { width: 7px; height: 7px; border-radius: 9999px; background: currentColor; opacity: 0.35; animation: chat-dot 0.9s infinite ease-in-out; }
+.chat-dots i:nth-child(2) { animation-delay: 0.15s; }
+.chat-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chat-dot { 0%, 80%, 100% { transform: translateY(0); opacity: 0.3; } 40% { transform: translateY(-4px); opacity: 0.8; } }
+.stories-in { animation: stories-in 0.35s ease-out both; }
+@keyframes stories-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.stories-slide > p.font-mono-tech { background: rgba(255, 255, 255, 0.6); }
+.quest-dash { background: repeating-linear-gradient(to bottom, rgba(17, 24, 20, 0.18) 0 8px, transparent 8px 16px); }
+.dark .quest-dash { background: repeating-linear-gradient(to bottom, rgba(238, 241, 236, 0.18) 0 8px, transparent 8px 16px); }
+.quest-confetti { position: absolute; top: -12px; width: 8px; height: 13px; border-radius: 2px; animation: quest-fall 2.4s cubic-bezier(0.25, 0.6, 0.4, 1) forwards; }
+@keyframes quest-fall { to { transform: translate(var(--dx), 105vh) rotate(var(--rot)); opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .chat-in, .stories-in { animation: none; } }
