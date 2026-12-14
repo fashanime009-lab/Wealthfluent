@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Compass, X } from "lucide-react";
+import { X } from "lucide-react";
 
 // The guide panel only exists once opened, so it loads then (warmed on hover/focus).
 const loadSiteGuide = () => import("./SiteGuide");
@@ -13,10 +13,9 @@ const HINT_SEEN_KEY = "finaiw-guide-hint-seen";
 export default function SiteGuideLauncher() {
   const [open, setOpen] = useState(false);
   const [showHint, setShowHint] = useState(false);
-  // The cookie banner (see CookieConsent.jsx) occupies the bottom of the
-  // screen until a choice is made. Sitting at the same bottom-right spot
-  // would overlap it, so this button lifts itself up while that banner is
-  // still showing.
+  // The cookie banner (see CookieConsent.jsx) is a card in the bottom-left
+  // corner until a choice is made; on a phone it spans the whole width, so
+  // there this button steps out of the way until the banner is gone.
   const [cookieBannerVisible, setCookieBannerVisible] = useState(
     () => typeof window !== "undefined" && !getItem(COOKIE_CONSENT_KEY)
   );
@@ -85,7 +84,7 @@ export default function SiteGuideLauncher() {
     <div
       role="region"
       aria-label="Site guide"
-      className={`fixed right-5 z-[110] transition-[bottom,transform,opacity] duration-300 motion-reduce:transition-none ${cookieBannerVisible ? "bottom-28 sm:bottom-24" : "bottom-5"} ${hidden ? "pointer-events-none translate-y-24 opacity-0" : ""}`}
+      className={`fixed right-5 z-[110] transition-[bottom,transform,opacity] duration-300 motion-reduce:transition-none bottom-5 ${cookieBannerVisible ? "max-sm:pointer-events-none max-sm:translate-y-24 max-sm:opacity-0" : ""} ${hidden ? "pointer-events-none translate-y-24 opacity-0" : ""}`}
     >
       {open && (
         <div className="mb-3 w-[92vw] max-w-[380px]">
@@ -96,17 +95,23 @@ export default function SiteGuideLauncher() {
       )}
 
       {!open && showHint && (
-        <div data-runtime-only="site-guide-hint" className="absolute bottom-full right-0 mb-3 w-[220px] border border-[#eef1ec]/15 bg-[#0e1512] p-3.5">
+        <div
+          data-runtime-only="site-guide-hint"
+          className="guide-hint absolute bottom-full right-0 mb-4 w-[236px] rounded-2xl bg-[#0e1512] p-3.5 pr-8 shadow-[0_20px_40px_-16px_rgba(0,0,0,0.6)] ring-1 ring-[#eef1ec]/10"
+        >
           <button
             onClick={dismissHint}
             aria-label="Dismiss"
-            className="absolute right-2.5 top-2.5 text-[#eef1ec]/50 hover:text-[#eef1ec]"
+            className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-full text-[#eef1ec]/50 hover:bg-[#eef1ec]/10 hover:text-[#eef1ec]"
           >
             <X size={13} />
           </button>
-          <p className="pr-4 text-[12.5px] leading-5 text-[#eef1ec]/85">
-            New here? Tap for a 30-second guide to what's on this site.
+          <p className="text-[13px] font-bold text-[#eef1ec]">New here? 👋</p>
+          <p className="mt-0.5 text-[12.5px] leading-5 text-[#eef1ec]/75">
+            Tap for a 30-second guide to what's on this site.
           </p>
+          {/* the bubble's tail, pointing at the button */}
+          <span aria-hidden="true" className="absolute -bottom-1.5 right-6 h-3 w-3 rotate-45 bg-[#0e1512]" />
         </div>
       )}
 
@@ -119,10 +124,26 @@ export default function SiteGuideLauncher() {
           setTucked(false);
         }}
         aria-label={open ? "Close site guide" : "Open site guide"}
-        className="flex h-13 w-13 items-center justify-center rounded-full bg-[#047857] text-white transition hover:bg-[#065f46] dark:bg-[#34d399] dark:text-[#052e22] dark:hover:bg-[#6ee7b7]"
-        style={{ height: 52, width: 52 }}
+        className={`guide-btn group relative grid place-items-center rounded-full bg-gradient-to-b from-[#0d6b4c] to-[#04452f] text-white shadow-[0_14px_28px_-10px_rgba(4,70,47,0.8),inset_0_1px_0_rgba(255,255,255,0.25)] ring-1 ring-[#ffffff]/10 transition hover:-translate-y-0.5 dark:from-[#1a7a58] dark:to-[#0b3d2c] ${
+          showHint && !open ? "guide-pulse" : ""
+        }`}
+        style={{ height: 56, width: 56 }}
       >
-        {open ? <X size={20} /> : <Compass size={20} />}
+        <img
+          src="/3d/nav-icon-compass.webp"
+          alt=""
+          aria-hidden="true"
+          width="40"
+          height="40"
+          className={`h-10 w-10 drop-shadow-[0_4px_4px_rgba(0,0,0,0.35)] transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-[20deg] group-hover:scale-110 ${
+            open ? "rotate-180 scale-50 opacity-0" : ""
+          }`}
+        />
+        <X
+          size={22}
+          aria-hidden="true"
+          className={`absolute transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${open ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-50 opacity-0"}`}
+        />
       </button>
     </div>
   );
