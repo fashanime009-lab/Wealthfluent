@@ -569,3 +569,31 @@ body,
 .nw-pin { animation: nw-pin 0.55s cubic-bezier(0.34, 1.5, 0.5, 1) 2.7s both; }
 @keyframes nw-pin { from { opacity: 0; transform: translateY(-22px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .nw-chip, .nw-pin { animation: none; } }
+
+/* Written sections on calculator and verdict pages (CalcSection). Each one
+   numbers itself in page order: the counter restarts in whatever element
+   holds the sections. Prose rules sit in the components layer so a
+   utility class on an individual element still wins. */
+:where(:has(> .calc-numbered)) { counter-reset: calc-sec; }
+.calc-numbered { counter-increment: calc-sec; }
+.calc-numbered .calc-num::before { content: counter(calc-sec, decimal-leading-zero); }
+@layer components {
+  .calc-prose > p:first-child { font-size: 16.5px; line-height: 1.75; color: rgba(17, 24, 20, 0.84); }
+  .dark .calc-prose > p:first-child { color: rgba(238, 241, 236, 0.84); }
+  .calc-prose strong { font-weight: 650; }
+  .calc-prose ul, .calc-prose ol { padding-left: 1.25rem; }
+  .calc-prose li::marker { color: #047857; font-weight: 700; }
+  .dark .calc-prose li::marker { color: #34d399; }
+}
+/* Formula boxes (a mono paragraph with a border, on many calculator pages):
+   unlayered so it overrides the page's own border/padding utilities. */
+.calc-prose > p.font-mono-tech {
+  border: 0;
+  border-radius: 14px;
+  background: #f0f5ee;
+  box-shadow: inset 3px 0 0 #047857;
+  padding: 14px 18px;
+  color: #0b3d2c;
+  overflow-x: auto;
+}
+.dark .calc-prose > p.font-mono-tech { background: rgba(52, 211, 153, 0.07); box-shadow: inset 3px 0 0 #34d399; color: #c9f2df; }

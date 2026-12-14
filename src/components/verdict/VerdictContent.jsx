@@ -1,6 +1,6 @@
-import { Link } from "react-router-dom";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
+import RelatedCards from "@/components/calculators/RelatedCards";
 import VerdictFAQ from "./VerdictFAQ";
 
 /**
@@ -74,23 +74,7 @@ export default function VerdictContent({ content, className = "mt-16 max-w-2xl s
         </CalcSection>
       ))}
 
-      {content.related?.length > 0 && (
-        <CalcSection title="Keep going">
-          <ul className="space-y-3">
-            {content.related.map((item) => (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  className="font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
-                >
-                  {item.label}
-                </Link>
-                {item.note && <span className="text-[#111814]/60 dark:text-[#eef1ec]/55"> — {item.note}</span>}
-              </li>
-            ))}
-          </ul>
-        </CalcSection>
-      )}
+      {content.related?.length > 0 && <RelatedCards title="Keep going" items={content.related} />}
 
       <VerdictFAQ items={content.faqs} className="border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10" />
     </div>
