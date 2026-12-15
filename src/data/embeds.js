@@ -68,6 +68,22 @@ export const EMBEDS = [
     guideTitle: "Top 1% income in Canada",
     height: 440,
   },
+  {
+    id: "top-1-percent-income-usa",
+    title: "Top 1% income: US",
+    blurb: "Places an income on the IRS's ladder, from the top 50% to the top 0.01% of tax returns.",
+    guidePath: "/top-1-percent-income-usa",
+    guideTitle: "Top 1% income in the US",
+    height: 660,
+  },
+  {
+    id: "top-1-percent-income-uk",
+    title: "Top 1% income: UK",
+    blurb: "Places an income among UK taxpayers, from the top 50% to the top 1%, with HMRC data.",
+    guidePath: "/top-1-percent-income-uk",
+    guideTitle: "Top 1% income in the UK",
+    height: 660,
+  },
 ];
 
 export const EMBED_ORIGIN = "https://www.finaiw.com";

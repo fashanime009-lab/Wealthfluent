@@ -48,6 +48,18 @@ const guides = [
     cta: "Read guide",
   },
   {
+    title: "Top 1% Income in the US",
+    desc: "The IRS's 2023 income cutoffs from the top 50% to the top 0.01%, with a quick check of where your AGI ranks.",
+    path: "/top-1-percent-income-usa",
+    cta: "Read guide",
+  },
+  {
+    title: "Top 1% Income in the UK",
+    desc: "HMRC's 2023 to 2024 income needed for the top 50%, 10%, 5% and 1% of taxpayers, with a quick check of your income.",
+    path: "/top-1-percent-income-uk",
+    cta: "Read guide",
+  },
+  {
     title: "Top 1% Income in Canada",
     desc: "Statistics Canada's 2023 cutoffs for the top 1%, 0.1% and 0.01%, with a quick check of where your income sits.",
     path: "/top-1-percent-income-canada",
