@@ -35,13 +35,16 @@ function Donut({ cats, total }) {
 
 function Page({ children, n, of, trip }) {
   return (
-    <section className="report-page mx-auto mb-8 flex w-full max-w-[794px] flex-col bg-white text-[#111814] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.45)]" style={{ minHeight: 1123 }}>
+    <section className="report-page mx-auto mb-8 flex w-full max-w-[794px] flex-col bg-[#ffffff] text-[#111814] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.45)]" style={{ minHeight: 1123 }}>
       <div className="flex-1">{children}</div>
       <footer className="flex items-center justify-between border-t border-[#e5e7eb] px-10 py-4 text-[10.5px] text-[#6b7280]">
         <span>
           <strong className="text-[#111814]">FIN</strong>
           <strong className="text-[#047857]">AIW</strong> Trips · {trip.name}
         </span>
+        <a href="https://www.finaiw.com/trips" className="font-semibold text-[#047857] no-underline">
+          Plan and split your next trip free · finaiw.com/trips
+        </a>
         <span>
           Page {n} of {of}
         </span>
@@ -361,8 +364,19 @@ export default function TripReport({ trip, onClose }) {
                   </tr>
                 </tfoot>
               </table>
-              <p className="mt-8 text-[10.5px] leading-relaxed text-[#9ca3af]">
-                Made with FINAIW Trips (finaiw.com/trips) on {generated}. Amounts as entered; everything was calculated in the browser and nothing was uploaded.
+              <a
+                href="https://www.finaiw.com/trips"
+                className="mt-10 flex items-center justify-between gap-6 rounded-2xl bg-[#052e22] px-7 py-5 text-[#eef1ec] no-underline"
+              >
+                <span>
+                  <span className="block text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#34d399]">Next trip?</span>
+                  <span className="mt-1 block text-[15px] font-bold">Plan the days, log spending and split it fairly, free.</span>
+                  <span className="mt-0.5 block text-[11.5px] text-[#eef1ec]/65">No sign-up. Works for solo trips and groups. Makes a report like this one.</span>
+                </span>
+                <span className="flex-none rounded-full bg-[#34d399] px-4 py-2 text-[12px] font-bold text-[#052e22]">finaiw.com/trips</span>
+              </a>
+              <p className="mt-6 text-[10.5px] leading-relaxed text-[#9ca3af]">
+                Made with FINAIW Trips on {generated}. Amounts as entered; everything was calculated in the browser and nothing was uploaded.
               </p>
             </div>
           </Page>

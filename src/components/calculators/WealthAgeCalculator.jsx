@@ -6,6 +6,9 @@ import { defaultFor } from "@/data/calculatorDefaults";
 import CalcField from "@/components/calculators/CalcField";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
 import { calculateWealthAge } from "@/services/calculators/wealthAge";
+import { SITE_URL } from "@/components/seo/Seo";
+import ShareResult from "@/components/share/ShareResult";
+import { drawStatShareCard } from "@/components/share/drawStatShareCard";
 
 /**
  * The Wealth Age Calculator itself: inputs on the left, results on the
@@ -171,6 +174,37 @@ export default function WealthAgeCalculator({ stacked = false }) {
             </div>
           </div>
         </div>
+
+        {/* Share: the financial age, real age and score only, never the money amounts. */}
+        {(() => {
+          const gap = formData.age - results.wealthAge;
+          const line =
+            gap > 0
+              ? `${gap} ${gap === 1 ? "year" : "years"} ahead of my real age of ${formData.age}. Wealth score ${results.wealthScore}/100.`
+              : gap < 0
+                ? `My real age is ${formData.age}. Wealth score ${results.wealthScore}/100, and working on it.`
+                : `Right on track for my age. Wealth score ${results.wealthScore}/100.`;
+          return (
+            <ShareResult
+              title="Share your wealth age"
+              privacyNote="The card and link share your financial age, real age and score only, never your income, savings or debts."
+              shareUrl={`${SITE_URL}/wealth-age-calculator`}
+              shareText={`My financial age is ${results.wealthAge} (I'm ${formData.age}). What's yours?`}
+              drawCard={(ctx, size) =>
+                drawStatShareCard(ctx, size, {
+                  eyebrow: "Wealth age",
+                  big: String(results.wealthAge),
+                  bigSub: "my financial age",
+                  line,
+                  source: `${results.personality}. A motivational score from savings rate, net worth and investments.`,
+                  cta: "What's your financial age? Free, 2 minutes, no signup",
+                })
+              }
+              fileName="finaiw-wealth-age.png"
+              analyticsContext="wealth_age"
+            />
+          );
+        })()}
 
         {/* Insight cards */}
         <CalcBenefitGrid

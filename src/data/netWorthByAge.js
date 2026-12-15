@@ -9,6 +9,9 @@ export const NET_WORTH_BY_AGE = {
   // 29 October 2024, Table 1 (constant 2023 dollars).
   // https://www150.statcan.gc.ca/n1/daily-quotidien/241029/t001a-eng.htm
   canada: {
+    slug: "canada",
+    path: "/net-worth-by-age-canada",
+    flag: "Canada",
     country: "Canada",
     people: "Canadian family",
     unit: "family",
@@ -34,6 +37,9 @@ export const NET_WORTH_BY_AGE = {
   // family net worth by age of reference person, 2025 dollars.
   // https://www.federalreserve.gov/publications/files/scf26.pdf
   usa: {
+    slug: "usa",
+    path: "/net-worth-by-age-usa",
+    flag: "USA",
     country: "the US",
     people: "American family",
     unit: "family",
@@ -60,6 +66,9 @@ export const NET_WORTH_BY_AGE = {
   // component and age of household reference person (HRP)", ad hoc 2813,
   // published 16 May 2025, Table 1 (total wealth, rounded to £100).
   uk: {
+    slug: "uk",
+    path: "/net-worth-by-age-uk",
+    flag: "UK",
     country: "Great Britain",
     people: "British household",
     unit: "household",

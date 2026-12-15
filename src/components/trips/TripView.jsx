@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Check, Copy, FileText, Pencil, Plus, Target, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Copy, FileText, Pencil, Plus, Share2, Target, Trash2 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { deleteExpense, deleteTrip, recordSettlement, togglePlanItem, updateTrip } from "@/services/trips";
@@ -8,6 +8,8 @@ import { createPersonalGoal, getPersonalGoals } from "@/services/personalGoals";
 import { CAT, dateRange, dayList, insights, sharesOf, statusText, tripStatus, tripSummary } from "./tripMath";
 import { Avatar, ExpenseSheet, PlanItemSheet, TripSheet } from "./TripSheets";
 import TripReport from "./TripReport";
+
+const TRIPS_URL = "https://www.finaiw.com/trips";
 
 const card =
   "rounded-3xl bg-[#ffffff] p-5 shadow-[0_22px_44px_-36px_rgba(20,40,30,0.45)] ring-1 ring-[#111814]/6 dark:bg-[#0f1714] dark:shadow-none dark:ring-[#eef1ec]/10 sm:p-6";
@@ -45,6 +47,7 @@ export default function TripView({ trip, onBack, onToast }) {
     onToast("Goal created. Log savings for it on the Goals page.");
   };
 
+  const canShare = typeof navigator !== "undefined" && !!navigator.share && window.matchMedia?.("(pointer: coarse)").matches;
   const shareText = () => {
     const lines = [`${trip.emoji} ${trip.name}${trip.destination ? ` · ${trip.destination}` : ""}`, dateRange(trip), "", `Total spent: ${fmtFull(s.total)}`];
     if (group) {
@@ -54,8 +57,14 @@ export default function TripView({ trip, onBack, onToast }) {
         s.settlements.forEach((t) => lines.push(`• ${nameOf(t.from)} pays ${nameOf(t.to)} ${fmtFull(t.amount)}`));
       } else lines.push("Everyone is settled up ✅");
     }
-    lines.push("", "Made with FINAIW Trips · finaiw.com/trips");
-    navigator.clipboard?.writeText(lines.join("\n")).then(
+    lines.push("", "Planned and split with FINAIW Trips, free:", TRIPS_URL);
+    const text = lines.join("\n");
+    // Phones: the share sheet (WhatsApp, Messages...). Elsewhere: copy.
+    if (canShare) {
+      navigator.share({ title: trip.name, text }).catch(() => {});
+      return;
+    }
+    navigator.clipboard?.writeText(text).then(
       () => onToast("Summary copied. Paste it in your group chat."),
       () => onToast("Couldn't copy on this browser")
     );
@@ -140,7 +149,7 @@ export default function TripView({ trip, onBack, onToast }) {
             <FileText size={15} /> Trip report PDF
           </button>
           <button type="button" onClick={shareText} className={`${pillBtn} text-[#eef1ec] ring-1 ring-[#eef1ec]/25 hover:ring-[#eef1ec]/50`}>
-            <Copy size={15} /> Copy summary
+            {canShare ? <Share2 size={15} /> : <Copy size={15} />} {canShare ? "Share summary" : "Copy summary"}
           </button>
           <button type="button" onClick={() => setSheet({ type: "trip" })} className={`${pillBtn} text-[#eef1ec] ring-1 ring-[#eef1ec]/25 hover:ring-[#eef1ec]/50`}>
             <Pencil size={14} /> Edit
