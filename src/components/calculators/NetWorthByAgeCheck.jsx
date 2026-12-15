@@ -1,6 +1,9 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { ageWords, compareWithMedian } from "@/data/netWorthByAge";
+import { SITE_URL } from "@/components/seo/Seo";
+import ShareResult from "@/components/share/ShareResult";
+import { drawStatShareCard } from "@/components/share/drawStatShareCard";
 
 
 // "250,000", "$250 000", "£-20000" and "−20,000" all parse.
@@ -115,6 +118,29 @@ export default function NetWorthByAgeCheck({ data }) {
           </div>
         )}
       </div>
+
+      {result && result.times !== null && (
+        <div className="mt-6">
+          <ShareResult
+            title="Share how you compare"
+            privacyNote="The card and link share how many times the typical household you are, never the amount you entered."
+            shareUrl={`${SITE_URL}${data.path}`}
+            shareText={`My net worth is ${result.times.toFixed(1)}× the typical ${data.people} my age. How do you compare?`}
+            drawCard={(ctx, size) =>
+              drawStatShareCard(ctx, size, {
+                eyebrow: `Net worth by age · ${data.flag}`,
+                big: `${result.times.toFixed(1)}×`,
+                bigSub: `the typical ${data.people}`,
+                line: `That's my net worth compared with the median for my age group (${result.group.label}).`,
+                source: `Data: ${data.source}.`,
+                cta: "How do you compare for your age? Free, no signup",
+              })
+            }
+            fileName={`finaiw-net-worth-by-age-${data.slug}.png`}
+            analyticsContext={`net_worth_by_age_${data.slug}`}
+          />
+        </div>
+      )}
 
       <Link
         to="/net-worth-percentile"
