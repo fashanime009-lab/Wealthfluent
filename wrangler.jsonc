@@ -12,13 +12,19 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Every app route is prerendered (/route.html and /route/index.html),
-    // so anything else is a real 404: dist/404.html (the app's "Page not
-    // found" page, noindex) served with status 404. The old SPA fallback
-    // answered every unknown path with the home page and a 200, which
-    // Google saw as endless soft-404 duplicates.
-    "not_found_handling": "404-page",
-    // Only these paths run the Worker. Everything else is a static asset
-    // and never touches the free plan's daily Worker request quota.
+    // so anything else is a real 404. "none" hands those misses to the
+    // Worker, which answers with dist/404.html (the app's "Page not found"
+    // page, noindex) and status 404, and marks it uncacheable. (With
+    // "404-page" Cloudflare served it itself, but the /assets/* rule in
+    // _headers then stamped a missing script "immutable, 1 year", so a
+    // browser that asked for a new file a moment before a deploy finished
+    // spreading kept a blank page.) The old SPA fallback answered every
+    // unknown path with the home page and a 200, which Google saw as
+    // endless soft-404 duplicates; this keeps the real 404.
+    "not_found_handling": "none",
+    // Only these paths run the Worker first. Everything else is a static
+    // asset and never touches the free plan's daily Worker request quota;
+    // the Worker only sees a static path when no file matches it.
     "run_worker_first": ["/api/*", "/net-worth-percentile/share"]
   },
   // workers.dev and per-version preview URLs back the PR previews.

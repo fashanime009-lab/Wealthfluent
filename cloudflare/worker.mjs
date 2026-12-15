@@ -4,7 +4,8 @@
 // straight from Workers static assets without running this script at all;
 // wrangler.jsonc's run_worker_first only sends the dynamic paths below
 // here, so ordinary page views never count against the free plan's daily
-// Worker request quota.
+// Worker request quota. Requests that match no file also come here (see
+// notFound below).
 //
 // The api/ handlers are Vercel-style (req, res) files, wrapped by
 // ./vercelAdapter.mjs, so there's one copy of each.
@@ -77,5 +78,17 @@ async function route(request, env) {
     return handler(request, { ip: request.headers.get("CF-Connecting-IP") || "unknown" });
   }
 
-  return env.ASSETS.fetch(request);
+  const response = await env.ASSETS.fetch(request);
+  return response.status === 404 ? notFound(request, env) : response;
+}
+
+// No file matched: the app's "Page not found" page with a real 404 status,
+// never cached. A missing /assets/ file most often means a deploy is still
+// spreading, so the browser must ask again next time rather than keep the
+// 404 for a year under the /assets/* "immutable" rule.
+async function notFound(request, env) {
+  const page = await env.ASSETS.fetch(new URL("/404", request.url));
+  const headers = new Headers(page.ok ? page.headers : { "Content-Type": "text/plain; charset=utf-8" });
+  headers.set("Cache-Control", "no-store");
+  return new Response(page.ok ? page.body : "Not found", { status: 404, headers });
 }
