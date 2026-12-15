@@ -39,6 +39,7 @@ export const BLOG_IMAGE_DIMENSIONS = {
   "median-net-worth-by-age-usa-2025.webp": { width: 1200, height: 700 },
   "median-wealth-by-age-uk-2022.webp": { width: 1200, height: 700 },
   "median-net-worth-by-age-australia-2020.webp": { width: 1200, height: 700 },
+  "top-1-percent-india-thresholds.webp": { width: 1200, height: 700 },
 };
 
 export function dimensionsFor(src) {

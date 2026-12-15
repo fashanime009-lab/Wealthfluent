@@ -42,6 +42,12 @@ const guides = [
     cta: "Read guide",
   },
   {
+    title: "Am I in the Top 1% in India?",
+    desc: "The income and net worth it takes to reach India's top 10%, 1% and 0.1% per adult, with a quick check of where you stand.",
+    path: "/am-i-in-the-top-1-percent-india",
+    cta: "Read guide",
+  },
+  {
     title: "Top 1% Income in Canada",
     desc: "Statistics Canada's 2023 cutoffs for the top 1%, 0.1% and 0.01%, with a quick check of where your income sits.",
     path: "/top-1-percent-income-canada",

@@ -73,6 +73,11 @@ const sitemapSections = [
         description: "A 5-point financial check for your age, with the Wealth Age Calculator",
       },
       {
+        name: "Am I in the Top 1% in India? What It Takes in Income and Wealth",
+        path: "/am-i-in-the-top-1-percent-india",
+        description: "India's top 10%, 1% and 0.1% income and wealth cutoffs, with a quick check",
+      },
+      {
         name: "How Much Do You Need to Earn to Be in Canada's Top 1%?",
         path: "/top-1-percent-income-canada",
         description: "Canada's top 1%, 0.1% and 0.01% income cutoffs, with a quick income check",
