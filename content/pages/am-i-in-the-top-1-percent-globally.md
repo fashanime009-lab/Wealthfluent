@@ -71,7 +71,7 @@ That's why the climb looks so strange. Modest savings by Western standards alrea
 
 Living in a rich country doesn't make the typical person rich. In the United States, the **average** wealth per adult is about $696,000, but the **median**, the adult exactly in the middle, is about $69,000. A small number of very wealthy people pull the average far above what most people own.
 
-That's why we use the median, and why comparing yourself with "the average" can make you feel poorer than you are. For country-level benchmarks by age, see [net worth by age](/blog/net-worth-by-age).
+That's why we use the median, and why comparing yourself with "the average" can make you feel poorer than you are. For country-level benchmarks by age, see [net worth by age](/blog/net-worth-by-age). For India, see [what it takes to be in India's top 1%](/am-i-in-the-top-1-percent-india).
 
 ## How people actually reach $1 million
 
