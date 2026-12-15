@@ -167,7 +167,6 @@ const EXTRA_PRERENDER_ROUTES = [
   "/news",
   "/quizzes",
   "/settings",
-  "/goals",
   "/insights",
   "/financial-profile",
   "/journeys/home-buying",
