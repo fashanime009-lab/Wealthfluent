@@ -90,6 +90,37 @@ export const NET_WORTH_BY_AGE = {
       { id: "75-plus", label: "75+", median: 373_100 },
     ],
   },
+
+  // Australian Bureau of Statistics, Household Income and Wealth, Australia,
+  // 2019-20 (released 28 April 2022), data cube 10 "Age of reference
+  // person", Table 10.2, median net worth ($'000, 2019-20 dollars). The
+  // latest ABS survey with wealth.
+  // https://www.abs.gov.au/statistics/economy/finance/household-income-and-wealth-australia/2019-20
+  australia: {
+    slug: "australia",
+    path: "/net-worth-by-age-australia",
+    flag: "Australia",
+    country: "Australia",
+    people: "Australian household",
+    unit: "household",
+    earner: "head of the household",
+    ageIntro: "headed by someone",
+    currency: "AUD",
+    locale: "en-AU",
+    surveyYear: "2019–20",
+    source: "the ABS Survey of Income and Housing 2019–20",
+    all: 579_200,
+    allLabel: "All Australian households",
+    groups: [
+      { id: "15-24", label: "15–24", median: 34_600 },
+      { id: "25-34", label: "25–34", median: 175_700 },
+      { id: "35-44", label: "35–44", median: 401_000 },
+      { id: "45-54", label: "45–54", median: 799_600 },
+      { id: "55-64", label: "55–64", median: 999_900 },
+      { id: "65-74", label: "65–74", median: 926_700 },
+      { id: "75-plus", label: "75+", median: 725_100 },
+    ],
+  },
 };
 
 /**

@@ -97,6 +97,11 @@ const sitemapSections = [
         path: "/net-worth-by-age-uk",
         description: "ONS median household wealth by age, with property and pensions",
       },
+      {
+        name: "Net Worth by Age in Australia: What's Typical, and Where Do You Stand?",
+        path: "/net-worth-by-age-australia",
+        description: "ABS median household net worth by age, with home and super",
+      },
       { name: "Financial Goal Planner", path: "/financial-goal-planner", description: "Optimizes your budget across every goal at once" },
       { name: "Investment Risk Analyzer", path: "/investment-risk-analyzer", description: "Risk profile reconciled against your real finances" },
       { name: "Financial Health Checkup", path: "/financial-health-checkup", description: "A composite financial health score out of 100" },

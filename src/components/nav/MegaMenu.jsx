@@ -64,6 +64,7 @@ const GUIDES = [
   { to: "/net-worth-by-age-usa", title: "Net worth by age in the US" },
   { to: "/net-worth-by-age-uk", title: "Net worth by age in the UK" },
   { to: "/net-worth-by-age-canada", title: "Net worth by age in Canada" },
+  { to: "/net-worth-by-age-australia", title: "Net worth by age in Australia" },
   { to: "/top-1-percent-income-canada", title: "Top 1% income in Canada" },
 ];
 

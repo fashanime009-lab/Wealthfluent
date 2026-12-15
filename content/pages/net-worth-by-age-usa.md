@@ -67,7 +67,7 @@ One common rule of thumb, from Fidelity, is to have about one times your salary 
 
 - **Below the median for your age?** Look at the trend, not the snapshot. A net worth that rises every year matters more than where it sits today, especially before 45.
 - **Above it?** The median is the middle, not the finish line. Check whether your savings rate and investments keep you on track for the retirement you want.
-- **Comparing with other countries?** See [net worth by age in the UK](/net-worth-by-age-uk) and [in Canada](/net-worth-by-age-canada), or [where your net worth ranks worldwide](/net-worth-percentile).
+- **Comparing with other countries?** See [net worth by age in the UK](/net-worth-by-age-uk) [in Canada](/net-worth-by-age-canada) and [in Australia](/net-worth-by-age-australia), or [where your net worth ranks worldwide](/net-worth-percentile).
 
 ## Frequently asked questions
 

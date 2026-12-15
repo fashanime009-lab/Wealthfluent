@@ -71,6 +71,12 @@ const guides = [
     path: "/net-worth-by-age-uk",
     cta: "Read guide",
   },
+  {
+    title: "Net Worth by Age in Australia",
+    desc: "ABS median household net worth by age, where it sits (home, super, investment property), and where you stand.",
+    path: "/net-worth-by-age-australia",
+    cta: "Read guide",
+  },
 ];
 
 const highlights = [

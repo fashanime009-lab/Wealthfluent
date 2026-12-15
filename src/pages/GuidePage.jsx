@@ -22,6 +22,7 @@ const EMBEDDABLE_TOOLS = {
   "canada net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.canada} />,
   "us net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.usa} />,
   "uk net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.uk} />,
+  "australia net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.australia} />,
 };
 
 const EMBED_LINE = /^\[Embed: ([^\]]+)\]\s*$/m;

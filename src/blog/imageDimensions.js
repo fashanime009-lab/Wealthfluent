@@ -38,6 +38,7 @@ export const BLOG_IMAGE_DIMENSIONS = {
   "canada-net-worth-home-and-pension.webp": { width: 1000, height: 1500, maxWidth: 520 },
   "median-net-worth-by-age-usa-2025.webp": { width: 1200, height: 700 },
   "median-wealth-by-age-uk-2022.webp": { width: 1200, height: 700 },
+  "median-net-worth-by-age-australia-2020.webp": { width: 1200, height: 700 },
 };
 
 export function dimensionsFor(src) {
