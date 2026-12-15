@@ -11,6 +11,18 @@ import { SettingsProvider } from "./context/SettingsContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { clearPrerenderedSeoTags } from "./utils/prerender";
 
+// A page part (a lazy-loaded chunk) that fails to load, usually during the
+// seconds a new deploy is still spreading, would leave a blank page. Reload
+// once instead; the guard stops a loop if the file really is gone.
+window.addEventListener("vite:preloadError", (event) => {
+  const key = "finaiw-chunk-reload";
+  const last = Number(sessionStorage.getItem(key) || 0);
+  if (Date.now() - last < 60_000) return;
+  event.preventDefault();
+  sessionStorage.setItem(key, String(Date.now()));
+  window.location.reload();
+});
+
 // Every page ships prerendered (see scripts/prerender.mjs) and this is a full
 // client render, not hydration, so mounting replaces that static markup — first
 // with the router's Suspense fallback while the route chunk loads. If that
