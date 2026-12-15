@@ -86,7 +86,7 @@ $606,000 in 2023. The median within the group was $402,900, because a small numb
 ### Which province has the highest-earning top 1%?
 Alberta, where the top 1% averaged $644,400 in 2023, followed by Ontario at $623,200.
 
-Related: [Net worth by age in Canada](/net-worth-by-age-canada) · [Am I in the top 1% in India?](/am-i-in-the-top-1-percent-india)
+Related: [Net worth by age in Canada](/net-worth-by-age-canada) · [Am I in the top 1% in India?](/am-i-in-the-top-1-percent-india) · [Top 1% income in the US](/top-1-percent-income-usa) · [Top 1% income in the UK](/top-1-percent-income-uk)
 
 ## The bottom line
 

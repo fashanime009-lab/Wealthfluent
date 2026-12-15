@@ -6,6 +6,8 @@ import { NET_WORTH_BY_AGE } from "@/data/netWorthByAge";
 import NetWorthByAgeCheck from "@/components/calculators/NetWorthByAgeCheck";
 import IndiaTopOnePercentCheck from "@/components/calculators/IndiaTopOnePercentCheck";
 import CanadaTopIncomeCheck from "@/components/calculators/CanadaTopIncomeCheck";
+import TopIncomeCheck from "@/components/calculators/TopIncomeCheck";
+import { TOP_INCOME } from "@/data/topIncomeByCountry";
 import NetWorthPercentileCalculator from "@/components/calculators/NetWorthPercentileCalculator";
 
 const TOOLS = {
@@ -16,6 +18,8 @@ const TOOLS = {
   "net-worth-by-age-australia": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.australia} />,
   "top-1-percent-india": () => <IndiaTopOnePercentCheck />,
   "top-1-percent-income-canada": () => <CanadaTopIncomeCheck />,
+  "top-1-percent-income-usa": () => <TopIncomeCheck data={TOP_INCOME.usa} />,
+  "top-1-percent-income-uk": () => <TopIncomeCheck data={TOP_INCOME.uk} />,
 };
 
 // Visits from embeds show up in Analytics as utm_source=embed.

@@ -78,6 +78,16 @@ const sitemapSections = [
         description: "India's top 10%, 1% and 0.1% income and wealth cutoffs, with a quick check",
       },
       {
+        name: "How Much Do You Need to Earn to Be in the Top 1% in the US?",
+        path: "/top-1-percent-income-usa",
+        description: "IRS income cutoffs from the top 50% to the top 0.01%, with a quick income check",
+      },
+      {
+        name: "How Much Do You Need to Earn to Be in the UK's Top 1%?",
+        path: "/top-1-percent-income-uk",
+        description: "HMRC income cutoffs for the top 50%, 10%, 5% and 1% of taxpayers, with a quick income check",
+      },
+      {
         name: "How Much Do You Need to Earn to Be in Canada's Top 1%?",
         path: "/top-1-percent-income-canada",
         description: "Canada's top 1%, 0.1% and 0.01% income cutoffs, with a quick income check",

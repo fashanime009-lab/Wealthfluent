@@ -8,6 +8,8 @@ import { joinReviewers, parseAuthor, parseReviewers } from "@/blog/people";
 import PostMarkdown from "@/blog/PostMarkdown";
 import WealthAgeCalculator from "@/components/calculators/WealthAgeCalculator";
 import CanadaTopIncomeCheck from "@/components/calculators/CanadaTopIncomeCheck";
+import TopIncomeCheck from "@/components/calculators/TopIncomeCheck";
+import { TOP_INCOME } from "@/data/topIncomeByCountry";
 import IndiaTopOnePercentCheck from "@/components/calculators/IndiaTopOnePercentCheck";
 import NetWorthPercentileCalculator from "@/components/calculators/NetWorthPercentileCalculator";
 import NetWorthByAgeCheck from "@/components/calculators/NetWorthByAgeCheck";
@@ -20,6 +22,8 @@ import { embedForGuide } from "@/data/embeds";
 const EMBEDDABLE_TOOLS = {
   "wealth age calculator": () => <WealthAgeCalculator stacked />,
   "canada top-income check": () => <CanadaTopIncomeCheck />,
+  "us top-income check": () => <TopIncomeCheck data={TOP_INCOME.usa} />,
+  "uk top-income check": () => <TopIncomeCheck data={TOP_INCOME.uk} />,
   "india top 1% check": () => <IndiaTopOnePercentCheck />,
   "net worth percentile": () => <NetWorthPercentileCalculator compact />,
   "canada net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.canada} />,
