@@ -59,6 +59,18 @@ const guides = [
     path: "/net-worth-by-age-canada",
     cta: "Read guide",
   },
+  {
+    title: "Net Worth by Age in the US",
+    desc: "The Federal Reserve's 2025 median and average net worth for each age group, with a quick check of where you stand.",
+    path: "/net-worth-by-age-usa",
+    cta: "Read guide",
+  },
+  {
+    title: "Net Worth by Age in the UK",
+    desc: "ONS median household wealth by age, where it sits (property, pensions, savings), and where you stand.",
+    path: "/net-worth-by-age-uk",
+    cta: "Read guide",
+  },
 ];
 
 const highlights = [

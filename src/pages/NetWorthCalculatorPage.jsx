@@ -356,9 +356,17 @@ savingsCertificate: 0,
                 <Link to="/blog/net-worth-by-age" className={calcLinkClass}>
                   net worth by age
                 </Link>{" "}
-                for the US, UK and global figures, or{" "}
+                for global figures, or by country in{" "}
+                <Link to="/net-worth-by-age-usa" className={calcLinkClass}>
+                  the US
+                </Link>
+                ,{" "}
+                <Link to="/net-worth-by-age-uk" className={calcLinkClass}>
+                  the UK
+                </Link>{" "}
+                and{" "}
                 <Link to="/net-worth-by-age-canada" className={calcLinkClass}>
-                  net worth by age in Canada
+                  Canada
                 </Link>
                 . And the{" "}
                 <Link to="/how-am-i-doing-financially-for-my-age" className={calcLinkClass}>

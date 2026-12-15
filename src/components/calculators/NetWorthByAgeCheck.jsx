@@ -1,14 +1,11 @@
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
-import { CANADA_NET_WORTH_BY_AGE, compareWithCanadianMedian } from "@/data/canadaNetWorthByAge";
+import { ageWords, compareWithMedian } from "@/data/netWorthByAge";
 
-// Always Canadian dollars: the medians are Statistics Canada's, so the
-// site's currency setting doesn't apply here.
-const cad = (n) => new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(n);
 
-// "250,000", "$250 000", "-20000" and "−20,000" all parse.
+// "250,000", "$250 000", "£-20000" and "−20,000" all parse.
 function parseAmount(raw) {
-  const cleaned = raw.replace(/[\s,$]/g, "").replace(/−/g, "-");
+  const cleaned = raw.replace(/[\s,$£]/g, "").replace(/−/g, "-");
   if (cleaned === "" || cleaned === "-") return null;
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : NaN;
@@ -19,19 +16,23 @@ const fieldClass =
 const labelClass = "text-[13px] font-medium text-[#111814]/70 dark:text-[#eef1ec]/70";
 
 /**
- * Compares a family's net worth with Statistics Canada's median for its
- * age group. Embedded in /net-worth-by-age-canada.
+ * Compares a net worth with the official median for its age group in one
+ * country (data from src/data/netWorthByAge.js). Always in that country's
+ * currency, so the site's currency setting doesn't apply here. Embedded in
+ * the /net-worth-by-age-* guides.
  */
-export default function CanadaNetWorthByAgeCheck() {
+export default function NetWorthByAgeCheck({ data }) {
+  const money = (n) => new Intl.NumberFormat(data.locale, { style: "currency", currency: data.currency, maximumFractionDigits: 0 }).format(n);
+  const symbol = money(0).replace(/[\d\s.,]/g, "");
   const id = useId();
   const [groupId, setGroupId] = useState("");
   const [raw, setRaw] = useState("");
   const amount = parseAmount(raw);
-  const result = groupId && amount !== null ? compareWithCanadianMedian(groupId, amount) : null;
-  const { SURVEY_YEAR, allFamilies, groups } = CANADA_NET_WORTH_BY_AGE;
+  const result = groupId && amount !== null ? compareWithMedian(data, groupId, amount) : null;
+  const { groups } = data;
 
   let message = null;
-  if (!groupId && amount === null) message = "Pick your age group and enter your net worth to compare with the typical Canadian family your age.";
+  if (!groupId && amount === null) message = `Pick your age group and enter your net worth to compare with the typical ${data.people} your age.`;
   else if (!groupId) message = "Now pick your age group.";
   else if (amount === null) message = "Enter your net worth: everything you own minus everything you owe.";
   else if (!result) message = "Enter your net worth as a number, for example 250,000 or -20,000.";
@@ -41,7 +42,7 @@ export default function CanadaNetWorthByAgeCheck() {
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="grid gap-2">
           <label htmlFor={`${id}-age`} className={labelClass}>
-            Age of the main income earner
+            Age of the {data.earner}
           </label>
           <select id={`${id}-age`} value={groupId} onChange={(e) => setGroupId(e.target.value)} className={`${fieldClass} bg-[#ffffff] dark:bg-[#0b1210]`}>
             <option value="">Choose your age group</option>
@@ -54,11 +55,11 @@ export default function CanadaNetWorthByAgeCheck() {
         </div>
         <div className="grid gap-2">
           <label htmlFor={`${id}-nw`} className={labelClass}>
-            Your net worth (CAD)
+            Your net worth ({data.currency})
           </label>
           <div className="flex items-center border border-[#111814]/15 focus-within:border-[#047857] dark:border-[#eef1ec]/15 dark:focus-within:border-[#34d399]">
             <span className="pl-3 font-mono-tech text-[15px] text-[#111814]/55 dark:text-[#eef1ec]/50" aria-hidden="true">
-              $
+              {symbol}
             </span>
             <input
               id={`${id}-nw`}
@@ -89,18 +90,18 @@ export default function CanadaNetWorthByAgeCheck() {
               {result.position === "at"
                 ? "Right at the median"
                 : result.position === "above"
-                  ? `${cad(result.difference)} above the median`
-                  : `${cad(result.difference)} below the median`}
+                  ? `${money(result.difference)} above the median`
+                  : `${money(result.difference)} below the median`}
             </p>
             <p className="text-[14px] leading-6 text-[#111814]/75 dark:text-[#eef1ec]/75">
-              The typical Canadian family whose main earner is {result.group.label === "65+" ? "65 or older" : result.group.label === "Under 35" ? "under 35" : `aged ${result.group.label}`} has a net worth of{" "}
-              <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">{cad(result.group.median)}</strong>.
+              The typical {data.people} {data.ageIntro} {ageWords(result.group.label)} has a net worth of{" "}
+              <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">{money(result.group.median)}</strong>.
             </p>
             {result.times !== null ? (
               <p className="text-[14px] leading-6 text-[#111814]/75 dark:text-[#eef1ec]/75">
                 That makes yours{" "}
                 <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">{result.times.toFixed(1)}×</strong> the
-                typical Canadian family your age.
+                typical {data.people} your age.
               </p>
             ) : (
               <p className="text-[14px] leading-6 text-[#111814]/75 dark:text-[#eef1ec]/75">
@@ -109,7 +110,7 @@ export default function CanadaNetWorthByAgeCheck() {
               </p>
             )}
             <p className="text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-              All Canadian families: median {cad(allFamilies)}.
+              {data.allLabel}: median {money(data.all)}.
             </p>
           </div>
         )}
@@ -123,8 +124,7 @@ export default function CanadaNetWorthByAgeCheck() {
       </Link>
 
       <p id={`${id}-note`} className="mt-5 border-t border-[#111814]/10 pt-4 text-[12px] leading-5 text-[#111814]/60 dark:border-[#eef1ec]/10 dark:text-[#eef1ec]/50">
-        Based on Statistics Canada's Survey of Financial Security {SURVEY_YEAR}. Net worth = everything you own minus
-        everything you owe.
+        Based on {data.source}. Net worth = everything you own minus everything you owe.
       </p>
     </div>
   );
