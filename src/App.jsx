@@ -71,6 +71,8 @@ const EmergencyFundCalculatorPage = lazy(() => import("./pages/EmergencyFundCalc
 const HomeAffordabilityCalculatorPage = lazy(() => import("./pages/HomeAffordabilityCalculatorPage"));
 const LinksPage = lazy(() => import("./pages/LinksPage"));
 const GuidePage = lazy(() => import("./pages/GuidePage"));
+const EmbedGalleryPage = lazy(() => import("./pages/EmbedGalleryPage"));
+const EmbedFramePage = lazy(() => import("./pages/EmbedFramePage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 export default function App() {
@@ -155,12 +157,15 @@ export default function App() {
             <Route path="/net-worth-by-age-usa" element={<GuidePage />} />
             <Route path="/net-worth-by-age-uk" element={<GuidePage />} />
             <Route path="/net-worth-by-age-australia" element={<GuidePage />} />
+            <Route path="/embed" element={<EmbedGalleryPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
           {/* Outside Layout on purpose: a full-bleed "link in bio" poster page,
               not a page someone browses alongside the rest of the site — no
               navbar, footer, cookie banner or guide launcher. */}
           <Route path="/links" element={<LinksPage />} />
+          {/* Tools other sites show in an iframe: just the tool, no chrome. */}
+          <Route path="/embed/:id" element={<EmbedFramePage />} />
           <Route path="/journeys/home-buying" element={<HomeBuyingJourney />} />
         </Routes>
       </Suspense>

@@ -33,6 +33,11 @@ export function ThemeProvider({ children }) {
   // utils/autoDetect.js). Distinct from "system", which instead follows
   // the OS's own light/dark setting, whatever that happens to be.
   const [theme, setThemeState] = useState(() => {
+    // Embedded tools (/embed/:id, shown on other sites) use the host's
+    // choice from ?theme=dark, light otherwise.
+    if (typeof window !== "undefined" && window.location.pathname.startsWith("/embed/")) {
+      return new URLSearchParams(window.location.search).get("theme") === "dark" ? "dark" : "light";
+    }
     return getItem(STORAGE_KEY) || "auto";
   });
 
