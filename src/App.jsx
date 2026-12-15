@@ -153,6 +153,7 @@ export default function App() {
             <Route path="/net-worth-by-age-canada" element={<GuidePage />} />
             <Route path="/net-worth-by-age-usa" element={<GuidePage />} />
             <Route path="/net-worth-by-age-uk" element={<GuidePage />} />
+            <Route path="/net-worth-by-age-australia" element={<GuidePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
           {/* Outside Layout on purpose: a full-bleed "link in bio" poster page,

@@ -73,7 +73,7 @@ Most British household wealth isn't cash. It's a home and a pension, and both ta
 
 - **Below the median for your age?** Look at the trend, not the snapshot. A net worth that grows each year matters more than where it stands today, especially before 45.
 - **Remember your pension.** The ONS totals include private pensions. Add up what your workplace and personal pensions are worth today before you compare.
-- **Comparing with other countries?** See [net worth by age in the US](/net-worth-by-age-usa) and [in Canada](/net-worth-by-age-canada), or [where your net worth ranks worldwide](/net-worth-percentile).
+- **Comparing with other countries?** See [net worth by age in the US](/net-worth-by-age-usa) [in Canada](/net-worth-by-age-canada) and [in Australia](/net-worth-by-age-australia), or [where your net worth ranks worldwide](/net-worth-percentile).
 
 ## Frequently asked questions
 

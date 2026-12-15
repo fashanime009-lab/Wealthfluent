@@ -80,6 +80,8 @@ Wealth surveys differ by country, so these numbers aren't directly comparable wi
 
 **United Kingdom.** The Office for National Statistics (Wealth and Assets Survey, April 2020 to March 2022) found a median household wealth of **£293,700** in Great Britain. Households headed by 25 to 34-year-olds had a median of **£109,800**, 35 to 44-year-olds **£209,600**, and the peak was **£502,500** at 65 to 74. UK figures include private pension wealth, which is a big reason they look high. See [net worth by age in the UK](/net-worth-by-age-uk) for every age group and where the wealth sits.
 
+**Australia.** The Australian Bureau of Statistics (Survey of Income and Housing, 2019–20, its latest wealth survey) found a median household net worth of **A$579,200**. Households headed by 25 to 34-year-olds had a median of **A$175,700**, 35 to 44-year-olds **A$401,000**, and the peak was **A$999,900** at 55 to 64. Australian figures include superannuation. See [net worth by age in Australia](/net-worth-by-age-australia) for every age group.
+
 **Canada:** see [net worth by age in Canada](/net-worth-by-age-canada) for the full 2023 Statistics Canada breakdown.
 
 **Around the world.** UBS's Global Wealth Report 2026 (end-2025 data) gives median wealth **per adult**, not per household, in US dollars:

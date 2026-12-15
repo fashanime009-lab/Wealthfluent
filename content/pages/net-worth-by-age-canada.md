@@ -86,7 +86,7 @@ British Columbia and Ontario lead mostly because of home values. A high net wort
 ## How to read your own result
 
 - **Below the median for your age?** Look at the trend, not the snapshot. A net worth that grows every year matters more than where you stand today, especially under 45.
-- **Comparing across countries?** Surveys differ. See [net worth by age in the US](/net-worth-by-age-usa) and [in the UK](/net-worth-by-age-uk), or see [what it takes to be in the global top 1%](/am-i-in-the-top-1-percent-globally).
+- **Comparing across countries?** Surveys differ. See [net worth by age in the US](/net-worth-by-age-usa), [in the UK](/net-worth-by-age-uk) and [in Australia](/net-worth-by-age-australia), or see [what it takes to be in the global top 1%](/am-i-in-the-top-1-percent-globally).
 - **Want a fuller checkup?** Net worth is one of five numbers worth checking. Take the [5-point financial check for your age](/how-am-i-doing-financially-for-my-age).
 
 ## Frequently asked questions
