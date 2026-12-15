@@ -24,7 +24,8 @@ export const ROUTE_DEFS = [
   { path: "/contact", changefreq: "monthly", priority: "0.7" },
   { path: "/help", changefreq: "monthly", priority: "0.7" },
   { path: "/feedback", changefreq: "monthly", priority: "0.6" },
-  // /settings, /goals, /financial-profile, /insights intentionally
+  { path: "/goals", changefreq: "monthly", priority: "0.8" },
+  // /settings, /financial-profile, /insights intentionally
   // excluded — these are app-state / personal pages that robots.txt
   // already disallows crawling (generic or user-specific content with
   // no SEO value). Listing them here too sent Google a contradictory

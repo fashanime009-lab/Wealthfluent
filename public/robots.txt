@@ -8,7 +8,6 @@ Allow: /
 # identical to another canonical URL.
 Disallow: /settings
 Disallow: /financial-profile
-Disallow: /goals
 Disallow: /insights
 
 # Not ready yet — feature is built but untested, intentionally not
