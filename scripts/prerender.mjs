@@ -65,6 +65,7 @@ import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
 import { findRuntimeOnlyContent, readAllowedScriptSrcs } from "./lib/runtimeOnlyContent.mjs";
 import { getIndexableRoutes as getSitemapRoutes, getDisallowedPrefixes } from "./lib/routes.mjs";
+import { EMBEDS } from "../src/data/embeds.js";
 
 // Runs the locally installed Chrome (GitHub Actions' ubuntu runners have it).
 async function launchBrowser() {
@@ -170,6 +171,9 @@ const EXTRA_PRERENDER_ROUTES = [
   "/insights",
   "/financial-profile",
   "/journeys/home-buying",
+  // Embeddable tools: other sites load these in an iframe. Noindex, and
+  // not in the sitemap; they must exist as files or Cloudflare 404s them.
+  ...EMBEDS.map((embed) => `/embed/${embed.id}`),
 ];
 
 // Rendered from a path no route matches (the app's NotFoundPage, which

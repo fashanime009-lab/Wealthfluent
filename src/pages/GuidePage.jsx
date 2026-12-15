@@ -12,6 +12,7 @@ import IndiaTopOnePercentCheck from "@/components/calculators/IndiaTopOnePercent
 import NetWorthPercentileCalculator from "@/components/calculators/NetWorthPercentileCalculator";
 import NetWorthByAgeCheck from "@/components/calculators/NetWorthByAgeCheck";
 import { NET_WORTH_BY_AGE } from "@/data/netWorthByAge";
+import { embedForGuide } from "@/data/embeds";
 
 // Tools a guide can embed, keyed by the name in its Markdown marker line,
 // e.g. "[Embed: Wealth Age Calculator]" (matched case-insensitively). These
@@ -63,6 +64,7 @@ export default function GuidePage() {
   const beforeEmbed = marker ? body.slice(0, marker.index) : body;
   const afterEmbed = marker ? body.slice(marker.index + marker[0].length) : null;
   const Tool = marker ? EMBEDDABLE_TOOLS[marker[1].trim().toLowerCase()] : null;
+  const embed = embedForGuide(url);
 
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
@@ -138,6 +140,14 @@ export default function GuidePage() {
         {afterEmbed !== null && Tool && (
           <div className="my-10">
             <Tool />
+            {embed && (
+              <p className="mt-2.5 text-right text-[12.5px] text-[#111814]/55 dark:text-[#eef1ec]/50">
+                Have a blog or website?{" "}
+                <Link to={`/embed#${embed.id}`} className="font-semibold text-[#047857] hover:underline dark:text-[#34d399]">
+                  Add this tool to your site, free
+                </Link>
+              </p>
+            )}
           </div>
         )}
 

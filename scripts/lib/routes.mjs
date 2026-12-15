@@ -25,6 +25,7 @@ export const ROUTE_DEFS = [
   { path: "/help", changefreq: "monthly", priority: "0.7" },
   { path: "/feedback", changefreq: "monthly", priority: "0.6" },
   { path: "/goals", changefreq: "monthly", priority: "0.8" },
+  { path: "/embed", changefreq: "monthly", priority: "0.6" },
   // /settings, /financial-profile, /insights intentionally
   // excluded — these are app-state / personal pages that robots.txt
   // already disallows crawling (generic or user-specific content with

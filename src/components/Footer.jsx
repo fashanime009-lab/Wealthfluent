@@ -35,6 +35,7 @@ const footerColumns = [
       { label: "Help", to: "/help" },
       { label: "Feedback", to: "/feedback" },
       { label: "Sitemap", to: "/sitemap" },
+      { label: "Embed our tools", to: "/embed" },
     ],
   },
   {

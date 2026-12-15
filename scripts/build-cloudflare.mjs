@@ -1,7 +1,7 @@
 // Finishes dist/ for Cloudflare after the regular build (npm run build):
 // adds the 404 page check, the static-asset _headers/_redirects files and
 // the pre-rendered share cards.
-import { appendFileSync, cpSync, existsSync, readdirSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -60,4 +60,35 @@ if (count !== 1001) {
   console.error(`❌ Expected 1001 share cards in dist/og/net-worth, found ${count}.`);
   process.exit(1);
 }
-console.log(`✅ dist/ ready for Cloudflare (404.html, _headers, _redirects + ${slashRoutes.length} trailing-slash 301s, 1001 share cards)`);
+// Embedded tools (/embed/:id) run inside other people's sites, so they
+// must never load AdSense (ads on a site that isn't ours, inside an iframe,
+// break AdSense policy) or Analytics (no consent banner there). Strip both
+// from those pages' HTML, and fail the build if any is left.
+const embedDir = path.join(DIST, "embed");
+const embedFiles = existsSync(embedDir)
+  ? readdirSync(embedDir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? [path.join(embedDir, entry.name, "index.html")].filter(existsSync)
+        : entry.name.endsWith(".html") && entry.name !== "index.html" // the /embed gallery itself keeps its tags
+          ? [path.join(embedDir, entry.name)]
+          : []
+    )
+  : [];
+for (const file of embedFiles) {
+  const html = readFileSync(file, "utf8")
+    .replace(/<!--[\s\S]*?-->\s*/g, "")
+    .replace(/<script[^>]*googletagmanager\.com\/gtag[^>]*><\/script>\s*/g, "")
+    .replace(/<script[^>]*adsbygoogle[^>]*><\/script>\s*/g, "")
+    .replace(/<script>(?:(?!<\/script>)[\s\S])*?gtag\('consent', 'default'[\s\S]*?<\/script>\s*/g, "");
+  if (/googletagmanager|adsbygoogle|googlesyndication|gtag\(/.test(html)) {
+    console.error(`❌ ${path.relative(DIST, file)} still loads Analytics or AdSense after stripping.`);
+    process.exit(1);
+  }
+  writeFileSync(file, html);
+}
+if (embedFiles.length === 0) {
+  console.error("❌ No embed pages in dist/embed: scripts/prerender.mjs should have written them.");
+  process.exit(1);
+}
+
+console.log(`✅ dist/ ready for Cloudflare (404.html, _headers, _redirects + ${slashRoutes.length} trailing-slash 301s, 1001 share cards, ${embedFiles.length} ad-free embed pages)`);

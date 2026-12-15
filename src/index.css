@@ -78,6 +78,12 @@ body {
   background: #020617;
 }
 
+/* Embedded tools (/embed/:id) sit on the host page's own background. */
+html.finaiw-embed,
+html.finaiw-embed body {
+  background: transparent;
+}
+
 /* clip, not hidden: hidden turns these into scroll containers, which
    silently breaks the navbar's position: sticky. */
 html,
