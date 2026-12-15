@@ -36,6 +36,8 @@ export const BLOG_IMAGE_DIMENSIONS = {
   "global-wealth-pyramid.webp": { width: 1200, height: 800 },
   "median-net-worth-by-age-canada-2023.webp": { width: 1200, height: 700 },
   "canada-net-worth-home-and-pension.webp": { width: 1000, height: 1500, maxWidth: 520 },
+  "median-net-worth-by-age-usa-2025.webp": { width: 1200, height: 700 },
+  "median-wealth-by-age-uk-2022.webp": { width: 1200, height: 700 },
 };
 
 export function dimensionsFor(src) {

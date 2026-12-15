@@ -4,7 +4,7 @@ seoTitle: "Average Net Worth by Age: How Do You Compare?"
 h1: "Net Worth by Age: What's Normal, and Are You Behind?"
 metaDescription: "New 2025 Fed data on median and average net worth by age, plus UK and global figures, why averages mislead, and how to check where you stand."
 datePublished: 2026-11-12
-dateModified: 2026-11-12
+dateModified: 2026-12-15
 author: "FINAIW Team"
 reviewedBy: ["Nishit B, Founder", "Shilp G, Co-founder"]
 readTime: "8 min read"
@@ -40,7 +40,7 @@ Want your number in two minutes? Use the [FINAIW Net Worth Calculator](/networth
 
 ## Net worth by age: the newest US data
 
-These figures come from the Federal Reserve's 2025 Survey of Consumer Finances, released on 9 October 2026. It's the most detailed wealth survey in the world, run every three years. Figures are per family, in 2025 US dollars.
+These figures come from the Federal Reserve's 2025 Survey of Consumer Finances, released on 9 October 2026. It's the most detailed wealth survey in the world, run every three years. Figures are per family, in 2025 US dollars. For a quick check against your own age group, see [net worth by age in the US](/net-worth-by-age-usa).
 
 | Age of head of family | Median net worth | Average (mean) net worth | Average ÷ median |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ That's exactly what happens in national wealth data. A small number of very weal
 
 Wealth surveys differ by country, so these numbers aren't directly comparable with the US table. Still, they give you a sense of what "typical" looks like where you live.
 
-**United Kingdom.** The Office for National Statistics (Wealth and Assets Survey, April 2018 to March 2020) found a median household wealth of **£302,500**. Households headed by 25 to 34-year-olds had a median of **almost £77,000**. For 35 to 44-year-olds it was **nearly £200,000**, and for those aged 55 to State Pension age, **£553,400**. UK figures include private pension wealth, which is a big reason they look high.
+**United Kingdom.** The Office for National Statistics (Wealth and Assets Survey, April 2020 to March 2022) found a median household wealth of **£293,700** in Great Britain. Households headed by 25 to 34-year-olds had a median of **£109,800**, 35 to 44-year-olds **£209,600**, and the peak was **£502,500** at 65 to 74. UK figures include private pension wealth, which is a big reason they look high. See [net worth by age in the UK](/net-worth-by-age-uk) for every age group and where the wealth sits.
 
 **Canada:** see [net worth by age in Canada](/net-worth-by-age-canada) for the full 2023 Statistics Canada breakdown.
 
@@ -145,6 +145,6 @@ Net worth by age is a useful mirror, as long as you look into the right one. Ign
 
 **Find your number with the [FINAIW Net Worth Calculator →](/networth-calculator)**, then see [where you rank globally →](/net-worth-percentile).
 
-*Sources: Federal Reserve, "Changes in U.S. Family Finances from 2022 to 2025" (October 2026); Office for National Statistics, Total wealth in Great Britain, April 2018 to March 2020; UBS Global Wealth Report 2026 and 2023; Fidelity, "How much do I need to retire?"*
+*Sources: Federal Reserve, "Changes in U.S. Family Finances from 2022 to 2025" (October 2026); Office for National Statistics, Household total wealth in Great Britain, April 2020 to March 2022; UBS Global Wealth Report 2026 and 2023; Fidelity, "How much do I need to retire?"*
 
 *Disclaimer: This article is for education only and is not financial advice. Survey figures describe groups, not individuals, and differ by country and method. Please speak to a licensed adviser in your country for personal advice.*

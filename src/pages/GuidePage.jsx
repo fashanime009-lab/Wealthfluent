@@ -9,7 +9,8 @@ import PostMarkdown from "@/blog/PostMarkdown";
 import WealthAgeCalculator from "@/components/calculators/WealthAgeCalculator";
 import CanadaTopIncomeCheck from "@/components/calculators/CanadaTopIncomeCheck";
 import NetWorthPercentileCalculator from "@/components/calculators/NetWorthPercentileCalculator";
-import CanadaNetWorthByAgeCheck from "@/components/calculators/CanadaNetWorthByAgeCheck";
+import NetWorthByAgeCheck from "@/components/calculators/NetWorthByAgeCheck";
+import { NET_WORTH_BY_AGE } from "@/data/netWorthByAge";
 
 // Tools a guide can embed, keyed by the name in its Markdown marker line,
 // e.g. "[Embed: Wealth Age Calculator]" (matched case-insensitively). These
@@ -18,7 +19,9 @@ const EMBEDDABLE_TOOLS = {
   "wealth age calculator": () => <WealthAgeCalculator stacked />,
   "canada top-income check": () => <CanadaTopIncomeCheck />,
   "net worth percentile": () => <NetWorthPercentileCalculator compact />,
-  "canada net worth by age check": () => <CanadaNetWorthByAgeCheck />,
+  "canada net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.canada} />,
+  "us net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.usa} />,
+  "uk net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.uk} />,
 };
 
 const EMBED_LINE = /^\[Embed: ([^\]]+)\]\s*$/m;

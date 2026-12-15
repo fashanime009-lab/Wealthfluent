@@ -87,6 +87,16 @@ const sitemapSections = [
         path: "/net-worth-by-age-canada",
         description: "Statistics Canada's 2023 median net worth by age and province",
       },
+      {
+        name: "Net Worth by Age in the US: What's Typical, and Where Do You Stand?",
+        path: "/net-worth-by-age-usa",
+        description: "The Federal Reserve's 2025 median and average net worth by age",
+      },
+      {
+        name: "Net Worth by Age in the UK: What's Typical, and Where Do You Stand?",
+        path: "/net-worth-by-age-uk",
+        description: "ONS median household wealth by age, with property and pensions",
+      },
       { name: "Financial Goal Planner", path: "/financial-goal-planner", description: "Optimizes your budget across every goal at once" },
       { name: "Investment Risk Analyzer", path: "/investment-risk-analyzer", description: "Risk profile reconciled against your real finances" },
       { name: "Financial Health Checkup", path: "/financial-health-checkup", description: "A composite financial health score out of 100" },
