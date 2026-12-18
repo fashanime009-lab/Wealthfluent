@@ -8,8 +8,10 @@
 //                                     .indexnow-urls.txt
 //   node scripts/indexnow.mjs submit  after deploy: sends that list
 //
-// "Changed" means a new URL or a different <lastmod> (lastmod comes from
-// git, see scripts/lib/lastmod.mjs). The key is public by design: IndexNow
+// "Changed" means a new URL, or a <lastmod> later than the live one
+// (lastmod comes from git, see scripts/lib/lastmod.mjs). A lastmod that
+// moves back, e.g. after fixing how dates are worked out, isn't new
+// content, so it isn't submitted. The key is public by design: IndexNow
 // checks it against public/74a03053cac53c55e829f2b29d85c0f8.txt to prove we own the site.
 // Never fails the deploy; problems are reported as workflow warnings.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -42,7 +44,11 @@ async function diff() {
     warn(`couldn't fetch live sitemap (${e.message}); submitting nothing`);
     return writeFileSync(LIST, "");
   }
-  const changed = [...built].filter(([url, mod]) => live.get(url) !== mod).map(([url]) => url);
+  // YYYY-MM-DD dates compare correctly as strings. A page with no lastmod
+  // on either side counts as changed only if it's new.
+  const changed = [...built]
+    .filter(([url, mod]) => !live.has(url) || (mod && mod > live.get(url)))
+    .map(([url]) => url);
   writeFileSync(LIST, changed.join("\n"));
   console.log(`IndexNow: ${changed.length} new or changed page(s)`);
   for (const u of changed) console.log("  " + u);
