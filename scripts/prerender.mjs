@@ -36,7 +36,9 @@
  *   1. window.__PRERENDER__ is set before any page script runs, so
  *      timed UI (cookie banner, first-visit hint) and live ad requests
  *      skip themselves instead of racing the capture — see
- *      src/utils/prerender.js.
+ *      src/utils/prerender.js. Requests to ad-network hosts are also
+ *      aborted outright (isAdNetworkRequest()), so AdSense's loader and
+ *      Auto Ads never get to inject anything.
  *   2. stripInjectedContent() removes what third-party code injects
  *      regardless (ad slots/iframes, ad-network scripts and their side
  *      effects).
@@ -322,6 +324,30 @@ function stripInjectedContent(allowedScriptSrcs) {
     .forEach((el) => el.remove());
 }
 
+// Hosts the AdSense loader and the ads it serves talk to. Matched as the
+// hostname itself or any subdomain of it (googleads.g.doubleclick.net,
+// ep1.adtrafficquality.google, tpc.googlesyndication.com, ...).
+const AD_NETWORK_HOSTS = [
+  "googlesyndication.com",
+  "doubleclick.net",
+  "googleadservices.com",
+  "adtrafficquality.google",
+  "adservice.google.com",
+];
+
+function isAdNetworkRequest(url) {
+  let hostname;
+  try {
+    ({ hostname } = new URL(url));
+  } catch {
+    return false;
+  }
+  return (
+    hostname.startsWith("googleads.") ||
+    AD_NETWORK_HOSTS.some((host) => hostname === host || hostname.endsWith(`.${host}`))
+  );
+}
+
 function waitForServer(url, timeoutMs = 20000) {
   const start = Date.now();
   return new Promise((resolve, reject) => {
@@ -386,6 +412,23 @@ async function main() {
     // build machine. Visitors still get their own currency once the page
     // loads, since detection reruns in their browser.
     await page.emulateTimezone("Asia/Kolkata");
+    // Ad-network requests never leave the build machine. adsbygoogle.js
+    // still loads unconditionally (index.html), and once it runs it can
+    // inject an iframe at any moment — including between
+    // stripInjectedContent() and page.content(), or as a frame (e.g. an
+    // adtrafficquality.google one) that stripInjectedContent() has no
+    // selector for. That race made a random route fail the
+    // runtime-only check on roughly every other build. Blocking the
+    // requests stops the ad code from running at all, so the snapshot is
+    // deterministic. The <script> tag itself stays in the HTML (it comes
+    // from the template, not a request), and the check still runs, so a
+    // leak from any other source still fails the build.
+    await page.setRequestInterception(true);
+    page.on("request", (request) => {
+      if (request.isInterceptResolutionHandled()) return;
+      if (isAdNetworkRequest(request.url())) request.abort("blockedbyclient");
+      else request.continue();
+    });
 
     for (const route of routes) {
       try {
