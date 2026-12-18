@@ -78,14 +78,15 @@ export default function RetirementCalculatorPage() {
   return (
     <>
       <Seo
-        title="Retirement Calculator: How Much Will You Have?"
-        description="Free retirement calculator: see how much your monthly investment grows to by the time you retire, and how much of it is returns vs your own savings."
+        title="Retirement Calculator: How Big Will Your Corpus Be? (Free)"
+        appendSiteName={false}
+        description="Enter your monthly investment, expected return and years to retirement. See your retirement corpus, how much is pure returns, and what it buys after inflation."
         path="/retirement-calculator"
         keywords="retirement calculator, retirement planning, retirement corpus, pension planning"
         jsonLd={[
           calculatorSchema({
             name: "Retirement Calculator",
-            description: "Free retirement calculator: see how much your monthly investment grows to by the time you retire, and how much of it is returns vs your own savings.",
+            description: "Enter your monthly investment, expected return and years to retirement. See your retirement corpus, how much is pure returns, and what it buys after inflation.",
             path: "/retirement-calculator",
           }),
           faqSchema(FAQ_ITEMS.map((f) => ({ question: f.q, answer: f.a }))),
@@ -107,7 +108,7 @@ export default function RetirementCalculatorPage() {
           <CalcHeader
             category="Retirement planning"
             title="Retirement Calculator"
-            description="Estimate retirement corpus growth and future wealth accumulation through long-term investments and compounding."
+            description="See how big your retirement corpus will be: enter what you invest each month, your expected return and the years until you retire."
           />
 
           <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">

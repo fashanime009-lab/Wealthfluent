@@ -223,8 +223,18 @@ export const LESSONS = [
     category: "Foundations",
     readTime: "8 min",
     summary: "A simple, durable framework for where your money should go each month.",
-    seoTitle: "What Is Budgeting? Simple Guide + 50/30/20 Rule",
-    seoDescription: "What is budgeting and how do you start? A simple guide: split take-home pay with the 50/30/20 rule, track spending, and build a budget that lasts.",
+    // Search-facing overrides: a full <title> (no " | FINAIW" suffix), a
+    // question-style H1 and an answer-first paragraph under the byline. The
+    // breadcrumb and the Learn index keep `title`.
+    seoTitle: "What Is Budgeting? A Simple 15-Minute Guide (50/30/20 Rule)",
+    seoTitleIsFull: true,
+    seoDescription: "Budgeting means deciding where your money goes before you spend it. Learn the 50/30/20 rule, track one month of spending, and build a budget you'll keep.",
+    h1: "What Is Budgeting? A Simple Guide to Budgeting Basics",
+    answerFirst: {
+      lead: "Budgeting is a plan for your money.",
+      text: "Before the month starts, you decide how much of your take-home pay goes to needs, wants and savings, then check that your spending sticks to it. The simplest starting split is the 50/30/20 rule: 50% on needs, 30% on wants and 20% on savings.",
+    },
+    dateModified: "2026-12-18",
     body: (currency) => {
       const { inr, fmt } = currencyHelpers(currency);
       return [

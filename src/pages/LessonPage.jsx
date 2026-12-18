@@ -129,14 +129,17 @@ function LessonContent({ slug }) {
           // Lessons whose title plus " — Learn | FINAIW" would pass Google's
           // ~60-character display limit set their own shorter seoTitle.
           title={lesson.seoTitle || `${lesson.title} — Learn`}
+          appendSiteName={!lesson.seoTitleIsFull}
           description={lesson.seoDescription || lesson.summary}
           path={`/learn/${lesson.slug}`}
           type="article"
+          publishedTime={lesson.dateModified && "2026-09-11"}
+          modifiedTime={lesson.dateModified}
           image={`${SITE_URL}${coverPath(lesson.slug, "jpg")}`}
           keywords={`${lesson.title}, personal finance, ${lesson.category}, financial literacy`}
           jsonLd={[
             articleSchema({
-              title: lesson.title,
+              title: lesson.h1 || lesson.title,
               description: lesson.seoDescription || lesson.summary,
               path: `/learn/${lesson.slug}`,
               // All 30 lessons shipped together in one batch (see
@@ -144,6 +147,7 @@ function LessonContent({ slug }) {
               // authored on individual dates, so one real shared date is
               // more honest here than inventing 30 distinct ones.
               publishedTime: "2026-09-11",
+              modifiedTime: lesson.dateModified,
               image: `${SITE_URL}${coverPath(lesson.slug, "jpg")}`,
               id: `${SITE_URL}/learn/${lesson.slug}#article`,
             }),
@@ -181,7 +185,7 @@ function LessonContent({ slug }) {
           {lesson.category}
         </span>
         <h1 className="font-display mt-2 text-[32px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[38px]">
-          {lesson.title}
+          {lesson.h1 || lesson.title}
         </h1>
         <div className="mt-3 flex items-center gap-3">
           <p className="font-mono-tech text-[12.5px] tabular-nums text-[#111814]/60 dark:text-[#eef1ec]/50">
@@ -199,6 +203,13 @@ function LessonContent({ slug }) {
           </Link>
           , {LESSON_REVIEWER.credential}
         </p>
+
+        {lesson.answerFirst && (
+          <p className="mt-6 text-[17px] leading-8 text-[#111814]/85 dark:text-[#eef1ec]/85">
+            <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">{lesson.answerFirst.lead}</strong>{" "}
+            {lesson.answerFirst.text}
+          </p>
+        )}
 
         <img
           src={coverPath(lesson.slug, "webp")}
