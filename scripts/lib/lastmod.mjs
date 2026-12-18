@@ -84,7 +84,10 @@ export function addLastmod(routes, repoRoot) {
     const p = route.path;
     let lastmod;
     if (p.startsWith("/learn/") && lessonSlugs.has(p.slice(7))) {
-      lastmod = latest(lessonRangeDate(repoRoot, p.slice(7)), lastCommitDate(repoRoot, [sources["/learn/:slug"]]));
+      // Only the lesson's own entry in lessons.js counts. A change to the
+      // shared LessonPage template (layout, schema plumbing) isn't a change
+      // to every lesson's content, so it shouldn't re-date all of them.
+      lastmod = lessonRangeDate(repoRoot, p.slice(7));
     } else if (p === "/learn") {
       lastmod = lastCommitDate(repoRoot, [sources["/learn"], "src/data/lessons.js"]);
     } else if (p === "/blog") {
