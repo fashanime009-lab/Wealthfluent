@@ -5,27 +5,28 @@ seoTitle: "How Am I Doing Financially for My Age? 5-Point Check"
 h1: "How Am I Doing Financially for My Age? Take the 5-Point Check"
 metaDescription: "Check your finances against your age in 2 minutes: net worth, retirement savings, savings rate, emergency fund and debt, with 2025 benchmarks."
 datePublished: 2026-11-13
-dateModified: 2026-11-13
+dateModified: 2026-12-20
 author: "FINAIW Team"
 reviewedBy: ["Nishit B, Founder", "Shilp G, Co-founder"]
 readTime: "6 min read"
 keywords: ["how am i doing financially for my age", "how am i doing financially for my age calculator", "am i on track financially for my age", "financial checkup by age", "where should i be financially at 30", "where should i be financially at 40"]
 heroImage: "/images/pages/financial-checkup-by-age-hero.webp"
 heroAlt: "How am I doing financially for my age? A 5-point check"
-embedTool: "wealth-age-calculator"
+embedTool: "5-point-money-check + wealth-age-calculator"
+toolFirst: true
 ---
 
 ![How am I doing financially for my age? A 5-point check](/images/pages/financial-checkup-by-age-hero.webp)
 
+**Take the free 5-point check below:** six quick questions, scored against honest benchmarks for your age. You'll get a score out of 5 and exactly what to fix first.
+
+[Embed: 5-point money check]
+
 You're scrolling late at night. Someone your age just announced they've paid off their home loan. Another is "retiring at 40". And you're quietly wondering whether you're doing fine, or whether you missed something everyone else seems to know.
 
-Here's the short answer: **most people are doing better than they fear, and worse than they could with a few small changes.** The way to find out which applies to you is not to compare yourself with one friend's highlight reel. It's to check five numbers against honest benchmarks for your age. It takes about two minutes.
+Here's the short answer: **most people are doing better than they fear, and worse than they could with a few small changes.** The way to find out which applies to you is not to compare yourself with one friend's highlight reel. It's to check five numbers against honest benchmarks for your age, which is what the check above does.
 
-**Start with the calculator below.** Enter your age, income, savings, investments and debt, and you'll get your "financial age": how old your money habits make you, compared with your real age.
-
-[Embed: Wealth Age Calculator]
-
-Then use the five checks below to see exactly where you're ahead and where you're behind.
+Want a second angle? The [Wealth Age Calculator](/wealth-age-calculator) turns your savings rate and net worth into a "financial age": how old your money habits make you, compared with your real age.
 
 ## The 5-point financial check by age
 

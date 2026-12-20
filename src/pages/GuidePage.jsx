@@ -7,6 +7,7 @@ import { extractFaqItems } from "@/blog/markdownSections";
 import { joinReviewers, parseAuthor, parseReviewers } from "@/blog/people";
 import PostMarkdown from "@/blog/PostMarkdown";
 import WealthAgeCalculator from "@/components/calculators/WealthAgeCalculator";
+import FinancialCheckup from "@/components/calculators/FinancialCheckup";
 import CanadaTopIncomeCheck from "@/components/calculators/CanadaTopIncomeCheck";
 import TopIncomeCheck from "@/components/calculators/TopIncomeCheck";
 import { TOP_INCOME } from "@/data/topIncomeByCountry";
@@ -21,6 +22,7 @@ import { embedForGuide } from "@/data/embeds";
 // are the same components the calculator pages use, not copies.
 const EMBEDDABLE_TOOLS = {
   "wealth age calculator": () => <WealthAgeCalculator stacked />,
+  "5-point money check": () => <FinancialCheckup />,
   "canada top-income check": () => <CanadaTopIncomeCheck />,
   "us top-income check": () => <TopIncomeCheck data={TOP_INCOME.usa} />,
   "uk top-income check": () => <TopIncomeCheck data={TOP_INCOME.uk} />,
@@ -69,6 +71,18 @@ export default function GuidePage() {
   const afterEmbed = marker ? body.slice(marker.index + marker[0].length) : null;
   const Tool = marker ? EMBEDDABLE_TOOLS[marker[1].trim().toLowerCase()] : null;
   const embed = embedForGuide(url);
+  // `toolFirst: true` puts the intro and the tool above the hero image, for
+  // pages people land on to use the tool (e.g. from an ad).
+  const hero = frontmatter.heroImage && (
+    <img
+      src={frontmatter.heroImage}
+      alt={frontmatter.heroAlt || frontmatter.h1}
+      width={1200}
+      height={630}
+      className="mt-8 w-full border border-[#111814]/10 dark:border-[#eef1ec]/10"
+    />
+  );
+  const toolFirst = Boolean(frontmatter.toolFirst && Tool && afterEmbed !== null);
 
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
@@ -127,15 +141,7 @@ export default function GuidePage() {
           {formatPostDate(frontmatter.dateModified)} · {frontmatter.readTime}
         </p>
 
-        {frontmatter.heroImage && (
-          <img
-            src={frontmatter.heroImage}
-            alt={frontmatter.heroAlt || frontmatter.h1}
-            width={1200}
-            height={630}
-            className="mt-8 w-full border border-[#111814]/10 dark:border-[#eef1ec]/10"
-          />
-        )}
+        {!toolFirst && hero}
 
         <div className="prose-blog mt-9 space-y-5 text-[15px] leading-7 text-[#111814]/80 dark:text-[#eef1ec]/80">
           <PostMarkdown>{beforeEmbed}</PostMarkdown>
@@ -154,6 +160,8 @@ export default function GuidePage() {
             )}
           </div>
         )}
+
+        {toolFirst && hero && <div className="mb-9">{hero}</div>}
 
         {afterEmbed !== null && (
           <div className="prose-blog space-y-5 text-[15px] leading-7 text-[#111814]/80 dark:text-[#eef1ec]/80">
