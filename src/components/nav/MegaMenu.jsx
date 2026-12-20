@@ -58,18 +58,36 @@ const TOOLS = [
   { to: "/financial-health-checkup", title: "Financial Health Checkup", Icon: HeartPulse },
   { to: "/debt-payoff-planner", title: "Debt Payoff Planner", Icon: PiggyBank },
 ];
+// The two guides for everyone, then one row per topic with a button per
+// country, so a new country is one more button rather than one more line.
 const GUIDES = [
   { to: "/how-am-i-doing-financially-for-my-age", title: "How am I doing for my age?" },
   { to: "/am-i-in-the-top-1-percent-globally", title: "Am I in the top 1% globally?" },
-  { to: "/net-worth-by-age-usa", title: "Net worth by age in the US" },
-  { to: "/net-worth-by-age-uk", title: "Net worth by age in the UK" },
-  { to: "/net-worth-by-age-canada", title: "Net worth by age in Canada" },
-  { to: "/net-worth-by-age-australia", title: "Net worth by age in Australia" },
-  { to: "/am-i-in-the-top-1-percent-india", title: "Am I in the top 1% in India?" },
-  { to: "/top-1-percent-income-usa", title: "Top 1% income in the US" },
-  { to: "/top-1-percent-income-uk", title: "Top 1% income in the UK" },
-  { to: "/top-1-percent-income-canada", title: "Top 1% income in Canada" },
 ];
+const COUNTRY_NAMES = { US: "the US", UK: "the UK", CA: "Canada", AU: "Australia", IN: "India" };
+const COUNTRY_GUIDES = [
+  {
+    topic: "Net worth by age",
+    links: [
+      { c: "US", to: "/net-worth-by-age-usa" },
+      { c: "UK", to: "/net-worth-by-age-uk" },
+      { c: "CA", to: "/net-worth-by-age-canada" },
+      { c: "AU", to: "/net-worth-by-age-australia" },
+    ],
+  },
+  {
+    topic: "Top 1% income",
+    links: [
+      { c: "US", to: "/top-1-percent-income-usa" },
+      { c: "UK", to: "/top-1-percent-income-uk" },
+      { c: "CA", to: "/top-1-percent-income-canada" },
+      { c: "IN", to: "/am-i-in-the-top-1-percent-india", title: "Am I in the top 1% in India?" },
+    ],
+  },
+];
+// The visitor's country, as far as their currency setting says.
+const CURRENCY_COUNTRY = { USD: "US", GBP: "UK", CAD: "CA", AUD: "AU", INR: "IN" };
+const guideTitle = (topic, l) => l.title || `${topic} in ${COUNTRY_NAMES[l.c]}`;
 
 const heading = "text-[11px] font-bold uppercase tracking-[0.08em] text-[#111814]/45 dark:text-[#eef1ec]/40";
 const rowLink =
@@ -335,6 +353,8 @@ function BlogMenu({ onNavigate }) {
 }
 
 function ToolsMenu({ onNavigate }) {
+  const { settings } = useSettings();
+  const myCountry = CURRENCY_COUNTRY[settings.currency];
   return (
     <div className="grid grid-cols-[1fr_270px] gap-6">
       <div className="grid grid-cols-2 gap-6">
@@ -360,6 +380,36 @@ function ToolsMenu({ onNavigate }) {
                   <IconBadge Icon={Compass} color="#0f766e" />
                   <span className="pt-1.5 text-[13.5px] font-semibold text-[#111814] dark:text-[#eef1ec]">{title}</span>
                 </Link>
+              </li>
+            ))}
+          </ul>
+          <p className={`${heading} mt-4 px-2.5`}>By country</p>
+          <ul className="mt-2 space-y-3 px-2.5">
+            {COUNTRY_GUIDES.map(({ topic, links }) => (
+              <li key={topic}>
+                <p className="text-[13.5px] font-semibold text-[#111814] dark:text-[#eef1ec]">{topic}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {links.map((l) => {
+                    const { c, to } = l;
+                    const mine = c === myCountry;
+                    return (
+                      <Link
+                        key={to}
+                        to={to}
+                        onClick={onNavigate}
+                        title={guideTitle(topic, l)}
+                        aria-label={guideTitle(topic, l)}
+                        className={`rounded-full px-2.5 py-1 font-mono-tech text-[12px] font-semibold transition ${
+                          mine
+                            ? "bg-[#047857] text-white shadow-[0_6px_14px_-8px_rgba(4,120,87,0.9)] hover:bg-[#065f46] dark:bg-[#34d399] dark:text-[#052e22]"
+                            : "border border-[#111814]/12 text-[#111814]/75 hover:border-[#0f766e] hover:text-[#0f766e] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]/75 dark:hover:border-[#34d399] dark:hover:text-[#34d399]"
+                        }`}
+                      >
+                        {c}
+                      </Link>
+                    );
+                  })}
+                </div>
               </li>
             ))}
           </ul>
@@ -463,6 +513,8 @@ export default function MegaMenuContent({ id, onNavigate }) {
 
 // The mobile sheet's sections reuse the same lists, kept short.
 export function MobileSection({ id, onNavigate }) {
+  const { settings } = useSettings();
+  const myCountry = CURRENCY_COUNTRY[settings.currency];
   const item = (to, label, color) => (
     <Link
       key={label}
@@ -495,7 +547,10 @@ export function MobileSection({ id, onNavigate }) {
       item("/trips?new=1", "+ New trip"),
     ];
   }
-  if (id === "tools") return [...TOOLS.map((t) => item(t.to, t.title, "#7c3aed")), ...GUIDES.map((g) => item(g.to, g.title, "#0f766e")), item("/tools", "All tools →")];
+  if (id === "tools") {
+    const mine = COUNTRY_GUIDES.flatMap(({ topic, links }) => links.filter((l) => l.c === myCountry).map((l) => item(l.to, guideTitle(topic, l), "#0f766e")));
+    return [...TOOLS.map((t) => item(t.to, t.title, "#7c3aed")), ...GUIDES.map((g) => item(g.to, g.title, "#0f766e")), ...mine, item("/tools", "All tools and guides →")];
+  }
   return null;
 }
 
