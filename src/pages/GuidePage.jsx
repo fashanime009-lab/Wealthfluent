@@ -26,6 +26,7 @@ const EMBEDDABLE_TOOLS = {
   "canada top-income check": () => <CanadaTopIncomeCheck />,
   "us top-income check": () => <TopIncomeCheck data={TOP_INCOME.usa} />,
   "uk top-income check": () => <TopIncomeCheck data={TOP_INCOME.uk} />,
+  "australia top-income check": () => <TopIncomeCheck data={TOP_INCOME.australia} />,
   "india top 1% check": () => <IndiaTopOnePercentCheck />,
   "net worth percentile": () => <NetWorthPercentileCalculator compact />,
   "canada net worth by age check": () => <NetWorthByAgeCheck data={NET_WORTH_BY_AGE.canada} />,

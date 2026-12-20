@@ -20,6 +20,7 @@ const TOOLS = {
   "top-1-percent-income-canada": () => <CanadaTopIncomeCheck />,
   "top-1-percent-income-usa": () => <TopIncomeCheck data={TOP_INCOME.usa} />,
   "top-1-percent-income-uk": () => <TopIncomeCheck data={TOP_INCOME.uk} />,
+  "top-1-percent-income-australia": () => <TopIncomeCheck data={TOP_INCOME.australia} />,
 };
 
 // Visits from embeds show up in Analytics as utm_source=embed.

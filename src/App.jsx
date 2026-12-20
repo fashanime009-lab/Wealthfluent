@@ -153,6 +153,7 @@ export default function App() {
             <Route path="/top-1-percent-income-canada" element={<GuidePage />} />
             <Route path="/top-1-percent-income-usa" element={<GuidePage />} />
             <Route path="/top-1-percent-income-uk" element={<GuidePage />} />
+            <Route path="/top-1-percent-income-australia" element={<GuidePage />} />
             <Route path="/am-i-in-the-top-1-percent-globally" element={<GuidePage />} />
             <Route path="/am-i-in-the-top-1-percent-india" element={<GuidePage />} />
             <Route path="/net-worth-by-age-canada" element={<GuidePage />} />

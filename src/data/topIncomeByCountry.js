@@ -69,6 +69,38 @@ export const TOP_INCOME = {
       { label: "Top 50%", cutoff: 29_700 },
     ],
   },
+
+  // ATO, Taxation Statistics 2023–24, Individuals Table 16 (data.gov.au,
+  // released 2026): "Percentile distribution of taxable individuals, by
+  // taxable income". 13,239,911 taxable individuals. A group's cutoff is
+  // the lowest taxable income in its first percentile (percentile 100 for
+  // the top 1%, 99 for the top 2%, 96 for the top 5% and so on). The ATO
+  // doesn't split the top percentile, so the ladder stops at the top 1%.
+  // https://data.gov.au/data/dataset/taxation-statistics-2023-24/resource/abb69db8-b053-4cd2-84d1-64ac75d02cb1
+  australia: {
+    path: "/top-1-percent-income-australia",
+    currency: "AUD",
+    locale: "en-AU",
+    symbol: "$",
+    year: "2023–24",
+    place: "Australia",
+    possessive: "Australia's",
+    group: "taxpayers",
+    shareGroup: "of Australian taxpayers by income",
+    incomeLabel: "Your yearly taxable income",
+    placeholder: "e.g. 95,000",
+    hint: "Taxable income is your total income minus deductions, as on your tax return. Couples are counted separately.",
+    medianNoun: "the median taxpayer's taxable income",
+    source: "ATO Taxation Statistics 2023–24, taxable income of taxable individuals.",
+    bands: [
+      { label: "Top 1%", cutoff: 429_531 },
+      { label: "Top 2%", cutoff: 306_054 },
+      { label: "Top 5%", cutoff: 208_281 },
+      { label: "Top 10%", cutoff: 162_972 },
+      { label: "Top 25%", cutoff: 110_370 },
+      { label: "Top 50%", cutoff: 71_796 },
+    ],
+  },
 };
 
 /** The median: the lowest band's cutoff. */
