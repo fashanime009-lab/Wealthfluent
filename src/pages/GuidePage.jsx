@@ -161,7 +161,7 @@ export default function GuidePage() {
           </div>
         )}
 
-        {toolFirst && hero && <div className="mb-9">{hero}</div>}
+        {toolFirst && hero && <div className="mb-9 overflow-hidden rounded-2xl [&_img]:block">{hero}</div>}
 
         {afterEmbed !== null && (
           <div className="prose-blog space-y-5 text-[15px] leading-7 text-[#111814]/80 dark:text-[#eef1ec]/80">

@@ -6,6 +6,7 @@ import { formatCurrency } from "@/utils/currency";
 import { trackEvent } from "@/lib/analytics";
 import { SITE_URL } from "@/components/seo/Seo";
 import ShareResult from "@/components/share/ShareResult";
+import CalcResultPanel from "@/components/calculators/CalcResultPanel";
 import { drawStatShareCard } from "@/components/share/drawStatShareCard";
 import { parseAmount, scoreCheckup } from "@/services/calculators/financialCheckup";
 
@@ -13,7 +14,8 @@ const PAGE = "/how-am-i-doing-financially-for-my-age";
 const green = "text-[#047857] dark:text-[#34d399]";
 const ink = "text-[#111814] dark:text-[#eef1ec]";
 const muted = "text-[#111814]/65 dark:text-[#eef1ec]/60";
-const line = "border-[#111814]/12 dark:border-[#eef1ec]/12";
+const line = "border-[#111814]/10 dark:border-[#eef1ec]/10";
+const card = `rounded-2xl border ${line} bg-[#ffffff] dark:bg-[#0f1714]`;
 
 function currencySymbol(code) {
   try {
@@ -60,10 +62,10 @@ function Choice({ name, value, onChange, options }) {
             aria-checked={on}
             name={name}
             onClick={() => onChange(o.value)}
-            className={`flex min-h-12 items-center justify-between border px-4 py-3 text-left text-[15px] transition ${
+            className={`flex min-h-[52px] items-center justify-between rounded-xl border px-4 py-3 text-left text-[15px] transition ${
               on
-                ? "border-[#047857] bg-[#047857]/8 font-semibold text-[#111814] dark:border-[#34d399] dark:bg-[#34d399]/10 dark:text-[#eef1ec]"
-                : `${line} ${ink} hover:border-[#111814]/35 dark:hover:border-[#eef1ec]/35`
+                ? "border-[#047857] bg-[#047857]/[0.08] font-semibold text-[#111814] dark:border-[#34d399] dark:bg-[#34d399]/10 dark:text-[#eef1ec]"
+                : `${line} bg-[#f6f7f3] ${ink} hover:-translate-y-px hover:border-[#047857]/40 dark:bg-[#0b1210] dark:hover:border-[#34d399]/40`
             }`}
           >
             {o.label}
@@ -88,7 +90,7 @@ function Amount({ id, label, hint, symbol, value, onChange, placeholder, suffix,
       <label htmlFor={id} className={`text-[13.5px] font-medium ${ink}`}>
         {label}
       </label>
-      <div className="mt-2 flex items-center border border-[#111814]/18 bg-[#ffffff] focus-within:border-[#047857] dark:border-[#eef1ec]/18 dark:bg-[#0b1210] dark:focus-within:border-[#34d399]">
+      <div className="mt-2 flex items-center rounded-xl border border-[#111814]/10 bg-[#f6f7f3] ring-[#047857]/40 transition focus-within:border-transparent focus-within:ring-2 dark:border-[#eef1ec]/10 dark:bg-[#0b1210] dark:ring-[#34d399]/40">
         {symbol && (
           <span className="pl-3.5 font-mono-tech text-[16px] text-[#111814]/50 dark:text-[#eef1ec]/45" aria-hidden="true">
             {symbol}
@@ -104,7 +106,7 @@ function Amount({ id, label, hint, symbol, value, onChange, placeholder, suffix,
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-describedby={hint ? `${id}-hint` : undefined}
-          className={`h-12 w-full bg-transparent px-2.5 font-mono-tech text-[16px] tabular-nums outline-none ${ink}`}
+          className={`h-[52px] w-full bg-transparent px-2.5 font-mono-tech text-[17px] font-semibold tabular-nums outline-none placeholder:font-normal placeholder:text-[#111814]/30 dark:placeholder:text-[#eef1ec]/30 ${ink}`}
         />
         {suffix && <span className={`pr-3.5 text-[13px] ${muted}`}>{suffix}</span>}
       </div>
@@ -227,22 +229,27 @@ export default function FinancialCheckup() {
     <section
       ref={boxRef}
       aria-label="5-point financial check"
-      className={`border ${line} bg-[#ffffff] dark:bg-[#0b1210]`}
+      className={`${card} scroll-mt-24 shadow-[0_24px_48px_-30px_rgba(20,40,30,0.35)]`}
       onKeyDown={onKey}
     >
       {/* Header: what this is, and where you are in it */}
-      <div className={`border-b ${line} px-5 pb-4 pt-5 sm:px-7`}>
-        <div className="flex items-baseline justify-between gap-3">
-          <p className={`text-[12px] font-bold uppercase tracking-[0.12em] ${green}`}>Free 5-point money check</p>
+      <div className="px-5 pb-2 pt-5 sm:px-7 sm:pt-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img src="/3d/nav-icon-scale.webp" alt="" width="40" height="40" className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+            <span className="whitespace-nowrap rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold text-[#047857] dark:bg-[#34d399]/10 dark:text-[#34d399]">
+              5-point money check
+            </span>
+          </div>
           <p className={`shrink-0 whitespace-nowrap font-mono-tech text-[12px] tabular-nums ${muted}`}>
             {done ? "Your result" : current.n ? `Check ${current.n} of 5` : "2 minutes"}
           </p>
         </div>
-        <div className="mt-3 grid grid-cols-6 gap-1" aria-hidden="true">
+        <div className="mt-4 grid grid-cols-6 gap-1.5" aria-hidden="true">
           {STEPS.map((s, i) => (
             <span
               key={s.key}
-              className={`h-1 ${
+              className={`h-1.5 rounded-full transition-colors duration-300 ${
                 done || i < step ? "bg-[#047857] dark:bg-[#34d399]" : i === step ? "bg-[#047857]/45 dark:bg-[#34d399]/45" : "bg-[#111814]/10 dark:bg-[#eef1ec]/12"
               }`}
             />
@@ -251,11 +258,11 @@ export default function FinancialCheckup() {
       </div>
 
       {!done && (
-        <div className="px-5 py-6 sm:px-7">
+        <div className="px-5 pb-6 pt-4 sm:px-7 sm:pb-7">
           {step === 0 && (
             <div className="space-y-5">
               <div>
-                <h2 className={`font-display text-[22px] font-extrabold leading-tight ${ink}`}>Let&apos;s see where you stand</h2>
+                <h2 className={`font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] ${ink}`}>Let&apos;s see where you stand</h2>
                 <p className={`mt-1.5 text-[14px] leading-6 ${muted}`}>
                   Net worth, retirement savings, savings rate, emergency fund and debt. Nothing you type leaves your browser.
                 </p>
@@ -277,7 +284,7 @@ export default function FinancialCheckup() {
 
           {step === 1 && (
             <fieldset className="space-y-4">
-              <legend className={`font-display text-[22px] font-extrabold leading-tight ${ink}`}>Is your net worth higher than a year ago?</legend>
+              <legend className={`font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] ${ink}`}>Is your net worth higher than a year ago?</legend>
               <p className={`-mt-1 text-[14px] leading-6 ${muted}`}>Net worth is everything you own minus everything you owe. A rough sense is enough.</p>
               <Choice
                 name={`${id}-nw`}
@@ -295,7 +302,7 @@ export default function FinancialCheckup() {
 
           {step === 2 && (
             <div className="space-y-4">
-              <h2 className={`font-display text-[22px] font-extrabold leading-tight ${ink}`}>How much have you saved for retirement?</h2>
+              <h2 className={`font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] ${ink}`}>How much have you saved for retirement?</h2>
               <Amount
                 id={`${id}-ret`}
                 label="Retirement savings so far"
@@ -315,7 +322,7 @@ export default function FinancialCheckup() {
 
           {step === 3 && (
             <div className="space-y-4">
-              <h2 className={`font-display text-[22px] font-extrabold leading-tight ${ink}`}>How much do you save or invest each month?</h2>
+              <h2 className={`font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] ${ink}`}>How much do you save or invest each month?</h2>
               <Amount
                 id={`${id}-save`}
                 label="Saved or invested per month"
@@ -331,7 +338,7 @@ export default function FinancialCheckup() {
 
           {step === 4 && (
             <div className="space-y-4">
-              <h2 className={`font-display text-[22px] font-extrabold leading-tight ${ink}`}>Could you cover three months without income?</h2>
+              <h2 className={`font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] ${ink}`}>Could you cover three months without income?</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Amount
                   id={`${id}-exp`}
@@ -358,7 +365,7 @@ export default function FinancialCheckup() {
 
           {step === 5 && (
             <fieldset className="space-y-4">
-              <legend className={`font-display text-[22px] font-extrabold leading-tight ${ink}`}>Do you have any high-interest debt?</legend>
+              <legend className={`font-display text-[24px] font-extrabold leading-tight tracking-[-0.02em] ${ink}`}>Do you have any high-interest debt?</legend>
               <p className={`-mt-1 text-[14px] leading-6 ${muted}`}>
                 A credit card balance you don&apos;t clear each month, or a personal loan above about 15% a year. A home loan doesn&apos;t count.
               </p>
@@ -380,7 +387,7 @@ export default function FinancialCheckup() {
 
           <div className="mt-3 flex items-center justify-between gap-3">
             {step > 0 ? (
-              <button type="button" onClick={back} className={`inline-flex h-11 items-center gap-1.5 px-2 text-[14px] font-semibold ${muted} hover:text-[#111814] dark:hover:text-[#eef1ec]`}>
+              <button type="button" onClick={back} className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold ${muted} hover:bg-[#111814]/5 dark:hover:bg-[#eef1ec]/5 hover:text-[#111814] dark:hover:text-[#eef1ec]`}>
                 <ArrowLeft size={16} /> Back
               </button>
             ) : (
@@ -390,7 +397,7 @@ export default function FinancialCheckup() {
               type="button"
               onClick={next}
               disabled={!valid[step]}
-              className="inline-flex h-12 items-center gap-2 bg-[#047857] px-6 text-[15px] font-semibold text-white transition hover:bg-[#065f46] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] dark:bg-[#34d399] dark:text-[#052e22] dark:hover:bg-[#6ee7b7]"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#047857] px-6 text-[15px] font-bold text-white shadow-[0_12px_24px_-12px_rgba(4,120,87,0.8)] transition hover:-translate-y-px hover:bg-[#065f46] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#047857] dark:bg-[#34d399] dark:text-[#052e22] dark:hover:bg-[#6ee7b7]"
             >
               {step === 0 ? "Start the check" : step === STEPS.length - 1 ? "See my score" : "Next"} <ArrowRight size={17} />
             </button>
@@ -451,30 +458,31 @@ function Result({ result, age, fmt, restart, currency }) {
   const fix = fixFirst && FIX[fixFirst];
 
   return (
-    <div className="px-5 py-6 sm:px-7">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <p className={`font-display text-[64px] font-extrabold leading-none tracking-[-0.03em] ${ink}`}>
-          {score}
-          <span className={`text-[30px] ${muted}`}>/5</span>
-        </p>
-        <div className="min-w-0 flex-1 basis-56">
-          <p className={`font-display text-[22px] font-extrabold leading-tight ${green}`}>{v.title}</p>
-          <p className={`mt-1 text-[14px] leading-6 ${muted}`}>{v.text}</p>
+    <div className="space-y-5 px-4 pb-6 pt-4 sm:px-7 sm:pb-7">
+      <div className="[&>div+div]:rounded-xl">
+      <CalcResultPanel size="lg" label="Your money check score" value={`${score}/5`}>
+        <p className="font-display mt-4 text-[22px] font-extrabold tracking-[-0.01em] text-[#eef1ec]">{v.title}</p>
+        <p className="mt-1 max-w-[52ch] text-[14.5px] leading-6 text-[#eef1ec]/75">{v.text}</p>
+        <div className="mt-5 flex gap-1.5" aria-hidden="true">
+          {rows.map((r) => (
+            <span key={r.key} className={`h-2 flex-1 rounded-full ${c[r.key].pass ? "bg-[#34d399]" : "bg-[#f2c14e]/80"}`} />
+          ))}
         </div>
+      </CalcResultPanel>
       </div>
 
-      <ol className={`mt-6 divide-y border-y ${line} divide-[#111814]/10 dark:divide-[#eef1ec]/10`}>
+      <ol className={`divide-y overflow-hidden ${card} divide-[#111814]/8 dark:divide-[#eef1ec]/8`}>
         {rows.map((r, i) => {
           const pass = c[r.key].pass;
           return (
-            <li key={r.key} className="flex gap-3 py-3.5">
+            <li key={r.key} className="flex gap-3.5 px-4 py-4 sm:px-5">
               <span
-                className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${
-                  pass ? "bg-[#047857] text-white dark:bg-[#34d399] dark:text-[#052e22]" : "border-2 border-[#d97706] text-[#b45309] dark:border-[#fbbf24] dark:text-[#fbbf24]"
+                className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold ${
+                  pass ? "bg-[#047857] text-white dark:bg-[#34d399] dark:text-[#052e22]" : "bg-[#f2c14e]/25 text-[#92400e] dark:bg-[#f2c14e]/15 dark:text-[#f2c14e]"
                 }`}
                 aria-hidden="true"
               >
-                {pass ? <Check size={14} strokeWidth={3} /> : "!"}
+                {pass ? <Check size={15} strokeWidth={3} /> : "!"}
               </span>
               <div className="min-w-0">
                 <p className={`text-[15px] font-semibold ${ink}`}>
@@ -489,25 +497,31 @@ function Result({ result, age, fmt, restart, currency }) {
       </ol>
 
       {fix ? (
-        <div className="mt-6 border-l-4 border-[#047857] bg-[#047857]/6 px-4 py-4 dark:border-[#34d399] dark:bg-[#34d399]/8">
-          <p className={`text-[12px] font-bold uppercase tracking-[0.12em] ${green}`}>Fix this first</p>
-          <p className={`mt-1 font-display text-[18px] font-extrabold ${ink}`}>{fix.title}</p>
+        <div className={`${card} p-5 sm:p-6`}>
+          <p className="text-[12.5px] font-semibold uppercase tracking-wide text-[#111814]/50 dark:text-[#eef1ec]/45">Fix this first</p>
+          <p className={`font-display mt-1.5 text-[22px] font-extrabold tracking-[-0.01em] ${ink}`}>{fix.title}</p>
           <p className={`mt-1 text-[14px] leading-6 ${muted}`}>{fix.text}</p>
-          <Link to={fix.to} className={`mt-2 inline-flex items-center gap-1 text-[14px] font-semibold ${green} hover:underline`}>
-            {fix.cta} <ArrowRight size={15} />
+          <Link
+            to={fix.to}
+            className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-[#047857] px-5 text-[14px] font-bold text-white shadow-[0_12px_24px_-12px_rgba(4,120,87,0.8)] transition hover:-translate-y-px hover:bg-[#065f46] dark:bg-[#34d399] dark:text-[#052e22] dark:hover:bg-[#6ee7b7]"
+          >
+            {fix.cta} <ArrowRight size={16} />
           </Link>
         </div>
       ) : (
-        <p className={`mt-6 text-[14px] leading-6 ${muted}`}>
-          All five checks passed. Next, see how your wealth ranks with the{" "}
-          <Link to="/net-worth-percentile" className={`font-semibold ${green} hover:underline`}>
-            Net Worth Percentile calculator
-          </Link>
-          .
-        </p>
+        <div className={`${card} p-5 sm:p-6`}>
+          <p className="text-[12.5px] font-semibold uppercase tracking-wide text-[#111814]/50 dark:text-[#eef1ec]/45">Your next step</p>
+          <p className={`mt-1.5 text-[14px] leading-6 ${muted}`}>
+            All five checks passed. See how your wealth ranks with the{" "}
+            <Link to="/net-worth-percentile" className={`font-semibold ${green} hover:underline`}>
+              Net Worth Percentile calculator
+            </Link>
+            .
+          </p>
+        </div>
       )}
 
-      <div className="mt-6">
+      <div className="overflow-hidden rounded-2xl [&>div]:rounded-2xl [&>div]:dark:bg-[#0f1714] [&_a]:rounded-full [&_button]:rounded-full">
         <ShareResult
           title="Share your score"
           privacyNote="The card and link share only your score out of 5, never your numbers."
@@ -528,8 +542,8 @@ function Result({ result, age, fmt, restart, currency }) {
         />
       </div>
 
-      <div className={`mt-6 flex flex-wrap items-center justify-between gap-3 border-t ${line} pt-4`}>
-        <button type="button" onClick={restart} className={`inline-flex h-10 items-center gap-1.5 text-[14px] font-semibold ${muted} hover:text-[#111814] dark:hover:text-[#eef1ec]`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button type="button" onClick={restart} className={`inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold ${muted} hover:bg-[#111814]/5 hover:text-[#111814] dark:hover:bg-[#eef1ec]/5 dark:hover:text-[#eef1ec]`}>
           <RotateCcw size={15} /> Start again
         </button>
         <Link to="/wealth-age-calculator" className={`text-[14px] font-semibold ${green} hover:underline`}>
