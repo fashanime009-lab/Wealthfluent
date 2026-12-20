@@ -9,6 +9,10 @@ import { COOKIE_CONSENT_KEY } from "@/lib/consent";
 import { isPrerendering } from "@/utils/prerender";
 
 const HINT_SEEN_KEY = "finaiw-guide-hint-seen";
+// Landing pages where visitors arrive to use one tool (e.g. from an ad):
+// the timed "New here?" hint would sit on top of that tool on a phone.
+// The guide button itself still shows.
+const NO_HINT_PATHS = ["/how-am-i-doing-financially-for-my-age"];
 
 export default function SiteGuideLauncher() {
   const [open, setOpen] = useState(false);
@@ -25,6 +29,7 @@ export default function SiteGuideLauncher() {
     if (getItem(HINT_SEEN_KEY)) return undefined;
     // Same reason as the cookie banner: a timed hint must not race the snapshot.
     if (isPrerendering()) return undefined;
+    if (NO_HINT_PATHS.includes(window.location.pathname.replace(/\/+$/, ""))) return undefined;
     const t = setTimeout(() => setShowHint(true), 2200);
     return () => clearTimeout(t);
   }, []);
