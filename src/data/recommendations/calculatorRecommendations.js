@@ -207,7 +207,7 @@ export const CALCULATOR_RECOMMENDATIONS = {
     summary: "Where your annual income ranks among the world's adults.",
     lesson: "salary-structuring-and-tax",
     // No `calculator`: the page already links /net-worth-percentile inline.
-    guide: ["/top-1-percent-income-usa", "/top-1-percent-income-uk", "/top-1-percent-income-canada"],
+    guide: ["/top-1-percent-income-usa", "/top-1-percent-income-uk", "/top-1-percent-income-canada", "/top-1-percent-income-australia"],
   },
 
   // ── Advanced tool that other pages may link to (no block of its own) ─
@@ -235,6 +235,10 @@ export const GUIDE_LINKS = {
   "/top-1-percent-income-uk": {
     label: "What it takes to join the UK's top 1%",
     summary: "HMRC's income needed for the top 50%, 10%, 5% and 1% of taxpayers, with a quick income check.",
+  },
+  "/top-1-percent-income-australia": {
+    label: "What it takes to join Australia's top 1%",
+    summary: "The ATO's 2023–24 taxable income needed for the top 50%, 10%, 5% and 1%, with a quick income check.",
   },
   "/top-1-percent-income-canada": {
     label: "What it takes to join Canada's top 1%",

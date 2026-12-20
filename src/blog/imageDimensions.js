@@ -42,6 +42,8 @@ export const BLOG_IMAGE_DIMENSIONS = {
   "top-1-percent-india-thresholds.webp": { width: 1200, height: 700 },
   "top-1-percent-income-usa-groups.webp": { width: 1200, height: 840 },
   "top-1-percent-income-uk-groups.webp": { width: 1200, height: 700 },
+  "top-1-percent-income-australia-hero.webp": { width: 1200, height: 630 },
+  "top-1-percent-income-australia-groups.webp": { width: 1200, height: 760 },
 };
 
 export function dimensionsFor(src) {

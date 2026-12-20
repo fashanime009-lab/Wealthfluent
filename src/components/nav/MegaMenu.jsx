@@ -81,6 +81,7 @@ const COUNTRY_GUIDES = [
       { c: "US", to: "/top-1-percent-income-usa" },
       { c: "UK", to: "/top-1-percent-income-uk" },
       { c: "CA", to: "/top-1-percent-income-canada" },
+      { c: "AU", to: "/top-1-percent-income-australia" },
       { c: "IN", to: "/am-i-in-the-top-1-percent-india", title: "Am I in the top 1% in India?" },
     ],
   },

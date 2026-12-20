@@ -84,6 +84,14 @@ export const EMBEDS = [
     guideTitle: "Top 1% income in the UK",
     height: 660,
   },
+  {
+    id: "top-1-percent-income-australia",
+    title: "Top 1% income: Australia",
+    blurb: "Places a taxable income among Australian taxpayers, from the top 50% to the top 1%, with ATO data.",
+    guidePath: "/top-1-percent-income-australia",
+    guideTitle: "Top 1% income in Australia",
+    height: 660,
+  },
 ];
 
 export const EMBED_ORIGIN = "https://www.finaiw.com";

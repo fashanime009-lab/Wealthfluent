@@ -78,7 +78,7 @@ The ABS measures household wealth only every few years, and 2019–20 is the lat
 - **Below the median for your age?** Look at the trend, not the snapshot. A net worth that grows each year matters more than where it stands today, especially before 45.
 - **Remember your super.** The ABS totals include superannuation. Check your fund's latest balance and add it in before you compare.
 - **Renting?** Most of the gap between renters and owners of the same age is home equity. Renters who invest the difference steadily can close a lot of it, but it takes years.
-- **Comparing with other countries?** See [net worth by age in the US](/net-worth-by-age-usa), [in the UK](/net-worth-by-age-uk) and [in Canada](/net-worth-by-age-canada), or [where your net worth ranks worldwide](/net-worth-percentile).
+- **Comparing with other countries?** See [net worth by age in the US](/net-worth-by-age-usa), [in the UK](/net-worth-by-age-uk) and [in Canada](/net-worth-by-age-canada), or [where your net worth ranks worldwide](/net-worth-percentile). For income rather than wealth, see [what it takes to join Australia's top 1% of earners](/top-1-percent-income-australia).
 
 ## Frequently asked questions
 

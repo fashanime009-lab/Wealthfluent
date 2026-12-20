@@ -91,7 +91,7 @@ $53,801 of AGI in 2023: half of all returns were above it, half below. The avera
 ### Why are other "top 1%" figures different?
 Other studies use different units and income measures: individuals instead of tax returns, household income from surveys, or income after adding back items the tax code leaves out. The IRS figure here is the official count of what Americans actually report on their tax returns.
 
-Related: [Top 1% income in the UK](/top-1-percent-income-uk) · [Top 1% income in Canada](/top-1-percent-income-canada) · [Am I in the top 1% globally?](/am-i-in-the-top-1-percent-globally)
+Related: [Top 1% income in the UK](/top-1-percent-income-uk) · [Top 1% income in Canada](/top-1-percent-income-canada) · [Top 1% income in Australia](/top-1-percent-income-australia) · [Am I in the top 1% globally?](/am-i-in-the-top-1-percent-globally)
 
 ## The bottom line
 

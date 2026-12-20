@@ -93,6 +93,11 @@ const sitemapSections = [
         description: "Canada's top 1%, 0.1% and 0.01% income cutoffs, with a quick income check",
       },
       {
+        name: "How Much Do You Need to Earn to Be in Australia's Top 1%?",
+        path: "/top-1-percent-income-australia",
+        description: "ATO taxable income cutoffs for the top 50%, 10%, 5% and 1% of taxpayers, with a quick income check",
+      },
+      {
         name: "Am I in the Top 1% Globally? What It Takes in Net Worth",
         path: "/am-i-in-the-top-1-percent-globally",
         description: "The net worth needed for the world's top 50%, 10% and 1%",

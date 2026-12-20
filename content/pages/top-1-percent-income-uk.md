@@ -89,7 +89,7 @@ No. HMRC's percentiles cover people who paid some income tax. Adults with income
 ### What is the top 0.1% income in the UK?
 HMRC doesn't publish a top 0.1% cutoff in these tables, so we don't estimate one here.
 
-Related: [Top 1% income in the US](/top-1-percent-income-usa) · [Top 1% income in Canada](/top-1-percent-income-canada) · [Am I in the top 1% globally?](/am-i-in-the-top-1-percent-globally)
+Related: [Top 1% income in the US](/top-1-percent-income-usa) · [Top 1% income in Canada](/top-1-percent-income-canada) · [Top 1% income in Australia](/top-1-percent-income-australia) · [Am I in the top 1% globally?](/am-i-in-the-top-1-percent-globally)
 
 ## The bottom line
 
