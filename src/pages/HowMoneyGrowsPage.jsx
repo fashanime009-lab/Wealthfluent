@@ -1,14 +1,9 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import Seo from "@/components/seo/Seo";
-import { breadcrumbSchema } from "@/components/seo/schema";
-import CourseLesson, { Bars, Slider, green, ink, muted } from "@/components/learn/CourseLesson";
+import CourseLesson, { Bars, Slider, ink } from "@/components/learn/CourseLesson";
+import CourseShell from "@/components/learn/CourseShell";
+import { useState } from "react";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
-import { getCompletedSlugs, markLessonComplete } from "@/services/learningEngine";
 import { compounding, nowOrLater, risingPrices, twoFunds } from "@/services/calculators/moneyGrowth";
-
-const PATH = "/learn/how-money-grows";
 
 // Slugs are the existing lessons' own, so progress made here and on the
 // separate lesson pages is the same progress.
@@ -25,92 +20,27 @@ export default function HowMoneyGrowsPage() {
   const fmt = (v) => formatCurrency(Math.round(v), currency);
   const short = (v) => formatCurrency(round(v, 3), currency, true);
 
-  const [completed, setCompleted] = useState([]);
-  useEffect(() => {
-    const refresh = () => setCompleted(getCompletedSlugs());
-    refresh();
-    window.addEventListener("finaiw:learning-updated", refresh);
-    return () => window.removeEventListener("finaiw:learning-updated", refresh);
-  }, []);
-
-  const doneCount = LESSONS.filter((slug) => completed.includes(slug)).length;
-
-  const finish = (i) => () => {
-    markLessonComplete(LESSONS[i]);
-    const target = document.getElementById(LESSONS[i + 1] ?? "course-end");
-    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-  };
-  const shared = (i) => ({ n: i + 1, id: LESSONS[i], done: completed.includes(LESSONS[i]), onDone: finish(i), nextLabel: i < 3 ? "Got it, next" : "Finish" });
-
   return (
-    <div className="bg-[#eef1ec] bg-[radial-gradient(760px_460px_at_80%_0%,#dfeee4_0%,transparent_100%)] dark:bg-[#0b1210] dark:bg-[radial-gradient(760px_460px_at_80%_0%,#13241d_0%,transparent_100%)]">
-      {/* noindex while this is a trial: the four separate lesson pages still
-          exist and cover the same topics. Remove it, and move the route from
-          prerender.mjs's extras into routes.mjs, when those redirect here. */}
-      <Seo
-        title="How Money Grows: 4 Quick Lessons"
-        description="Compounding, time value, inflation and CAGR in four two-minute lessons. Guess first, then move the numbers and see why."
-        path={PATH}
-        noindex
-        jsonLd={breadcrumbSchema([
-          { name: "Home", path: "/" },
-          { name: "Learn", path: "/learn" },
-          { name: "How money grows", path: PATH },
-        ])}
-      />
-
-      <div className="mx-auto max-w-[720px] px-5 py-10 sm:px-8 sm:py-14">
-        <Link to="/learn" className={`text-[13px] font-semibold underline decoration-current/30 underline-offset-4 ${muted}`}>
-          All lessons
-        </Link>
-
-        <div className="mt-6 flex items-start justify-between gap-5">
-          <div>
-            <h1 className={`font-display text-[38px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-[50px] ${ink}`}>How money grows</h1>
-            <p className={`mt-4 max-w-[46ch] text-[16px] leading-7 ${muted}`}>
-              Four questions, about two minutes each. Take a guess, then move the numbers and see why.
-            </p>
-          </div>
-          <img src="/3d/nav-icon-chart.webp" alt="" width="96" height="96" className="hidden h-24 w-24 shrink-0 sm:block" />
-        </div>
-
-        <div className="mt-6 flex items-center gap-3">
-          <div className="grid flex-1 grid-cols-4 gap-1.5" aria-hidden="true">
-            {LESSONS.map((slug, i) => (
-              <span key={slug} className={`h-1.5 rounded-full transition-colors ${i < doneCount ? "bg-[#047857] dark:bg-[#34d399]" : "bg-[#111814]/10 dark:bg-[#eef1ec]/12"}`} />
-            ))}
-          </div>
-          <p className={`font-mono-tech text-[12px] tabular-nums ${muted}`}>{doneCount} of 4 done</p>
-        </div>
-
-        <div className="mt-8 space-y-6">
+    <CourseShell
+      title="How money grows"
+      seoTitle="How Money Grows: 4 Quick Lessons"
+      description="Compounding, time value, inflation and CAGR in four two-minute lessons. Guess first, then move the numbers and see why."
+      path="/learn/how-money-grows"
+      icon="/3d/nav-icon-chart.webp"
+      slugs={LESSONS}
+      recap="Start early, compare money at the same date, plan in future prices, and ask how long a return took. Next, see how your own money is doing."
+      next={{ label: "Take the 2-minute money check", to: "/how-am-i-doing-financially-for-my-age" }}
+      note="The examples assume the same return or price rise every year. Real ones move up and down, and investments can lose money."
+    >
+      {(shared) => (
+        <>
           <Compounding shared={shared(0)} currency={currency} fmt={fmt} short={short} />
           <TimeValue shared={shared(1)} currency={currency} fmt={fmt} />
           <Inflation shared={shared(2)} currency={currency} fmt={fmt} />
           <Cagr shared={shared(3)} currency={currency} fmt={fmt} />
-        </div>
-
-        <section id="course-end" className="mt-10 scroll-mt-24">
-          <h2 className={`font-display text-[26px] font-extrabold tracking-[-0.02em] ${ink}`}>
-            {doneCount === 4 ? "That's the whole course." : "When you've done all four"}
-          </h2>
-          <p className={`mt-2 text-[15.5px] leading-7 ${ink}`}>
-            Start early, compare money at the same date, plan in future prices, and ask how long a return took. Next, see how your own money is doing.
-          </p>
-          <Link
-            to="/how-am-i-doing-financially-for-my-age"
-            className={`mt-3 inline-block text-[15.5px] font-semibold underline decoration-current/30 underline-offset-4 ${green}`}
-          >
-            Take the 2-minute money check
-          </Link>
-          <p className={`mt-8 text-[13px] leading-5 ${muted}`}>
-            By FINAIW Team. The examples assume the same return or price rise every year. Real ones move up and down, and investments can lose money. This is
-            education, not personal financial advice.
-          </p>
-        </section>
-      </div>
-    </div>
+        </>
+      )}
+    </CourseShell>
   );
 }
 
