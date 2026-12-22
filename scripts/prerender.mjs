@@ -171,7 +171,8 @@ const EXTRA_PRERENDER_ROUTES = [
   "/insights",
   "/financial-profile",
   "/journeys/home-buying",
-  // Trial course page: noindex until it replaces its four lesson pages.
+  // Course pages: noindex until they replace their separate lesson pages.
+  "/learn/get-in-control",
   "/learn/how-money-grows",
   // Embeddable tools: other sites load these in an iframe. Noindex, and
   // not in the sitemap; they must exist as files or Cloudflare 404s them.
