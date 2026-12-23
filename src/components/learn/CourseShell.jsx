@@ -11,10 +11,11 @@ const COUNT_WORDS = { 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six" };
  * The page around a short course: heading, progress, the lessons and the
  * ending. `slugs` are the existing lessons' own, so progress made here and
  * on the separate lesson pages is the same progress; an entry can be a list
- * of slugs when one lesson here covers several there. `children` gets a
+ * of slugs when one lesson here covers several there. `scope` is an optional
+ * line under the heading saying who the course is for. `children` gets a
  * function returning the props every CourseLesson needs, by position.
  */
-export default function CourseShell({ title, seoTitle, description, path, icon, slugs, recap, next, note, children }) {
+export default function CourseShell({ title, seoTitle, description, path, icon, slugs, scope, recap, next, note, children }) {
   const [completed, setCompleted] = useState([]);
   useEffect(() => {
     const refresh = () => setCompleted(getCompletedSlugs());
@@ -70,6 +71,7 @@ export default function CourseShell({ title, seoTitle, description, path, icon, 
             <p className={`mt-4 max-w-[46ch] text-[16px] leading-7 ${muted}`}>
               {COUNT_WORDS[total] ?? total} questions, about two minutes each. Take a guess, then move the numbers and see why.
             </p>
+            {scope && <p className={`mt-2 max-w-[46ch] text-[14.5px] leading-6 ${ink}`}>{scope}</p>}
           </div>
           <img src={icon} alt="" width="96" height="96" className="hidden h-24 w-24 shrink-0 sm:block" />
         </div>

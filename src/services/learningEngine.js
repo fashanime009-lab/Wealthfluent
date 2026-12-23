@@ -65,6 +65,8 @@ function todayKeyFor(date) {
   return date.toISOString().slice(0, 10);
 }
 
+// "step-" entries are course steps without a lesson page of their own, so
+// they don't count towards the lesson total.
 export function getLessonsCompletedCount() {
-  return load().completedSlugs.length;
+  return load().completedSlugs.filter((slug) => !slug.startsWith("step-")).length;
 }
