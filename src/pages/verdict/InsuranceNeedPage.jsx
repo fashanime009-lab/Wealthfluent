@@ -7,20 +7,22 @@ import VerdictContent from "@/components/verdict/VerdictContent";
 import { INSURANCE_NEED } from "@/data/verdictContent";
 import { calculateInsuranceNeed } from "@/verdict/logic/insuranceNeed";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function InsuranceNeedPage() {
   const { settings } = useSettings();
   const currency = settings.currency;
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => INSURANCE_NEED(currency), [currency]);
 
-  const [annualIncome, setAnnualIncome] = useState(1200000);
+  const [annualIncome, setAnnualIncome] = useState(() => inr(1200000));
   const [incomeReplacementYears, setIncomeReplacementYears] = useState(15);
-  const [outstandingLoans, setOutstandingLoans] = useState(3000000);
-  const [futureGoalsCost, setFutureGoalsCost] = useState(2000000);
-  const [existingSavings, setExistingSavings] = useState(1000000);
-  const [existingCover, setExistingCover] = useState(1000000);
+  const [outstandingLoans, setOutstandingLoans] = useState(() => inr(3000000));
+  const [futureGoalsCost, setFutureGoalsCost] = useState(() => inr(2000000));
+  const [existingSavings, setExistingSavings] = useState(() => inr(1000000));
+  const [existingCover, setExistingCover] = useState(() => inr(1000000));
 
   const result = useMemo(
     () => calculateInsuranceNeed({ annualIncome, incomeReplacementYears, outstandingLoans, futureGoalsCost, existingSavings, existingCover }),
@@ -57,12 +59,12 @@ export default function InsuranceNeedPage() {
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-          <VerdictSlider label="Your annual income" value={annualIncome} onChange={setAnnualIncome} min={200000} max={10000000} step={50000} format={fmt} />
+          <VerdictSlider label="Your annual income" value={annualIncome} onChange={setAnnualIncome} min={inr(200000)} max={inr(10000000)} step={inr(50000)} format={fmt} />
           <VerdictSlider label="Years of income to replace" value={incomeReplacementYears} onChange={setIncomeReplacementYears} min={5} max={30} suffix=" yrs" />
-          <VerdictSlider label="Outstanding loans" value={outstandingLoans} onChange={setOutstandingLoans} min={0} max={20000000} step={100000} format={fmt} />
-          <VerdictSlider label="Future goals (education, marriage)" value={futureGoalsCost} onChange={setFutureGoalsCost} min={0} max={10000000} step={100000} format={fmt} />
-          <VerdictSlider label="Existing savings & investments" value={existingSavings} onChange={setExistingSavings} min={0} max={20000000} step={100000} format={fmt} />
-          <VerdictSlider label="Existing life cover" value={existingCover} onChange={setExistingCover} min={0} max={20000000} step={100000} format={fmt} />
+          <VerdictSlider label="Outstanding loans" value={outstandingLoans} onChange={setOutstandingLoans} min={0} max={inr(20000000)} step={inr(100000)} format={fmt} />
+          <VerdictSlider label="Future goals (education, marriage)" value={futureGoalsCost} onChange={setFutureGoalsCost} min={0} max={inr(10000000)} step={inr(100000)} format={fmt} />
+          <VerdictSlider label="Existing savings & investments" value={existingSavings} onChange={setExistingSavings} min={0} max={inr(20000000)} step={inr(100000)} format={fmt} />
+          <VerdictSlider label="Existing life cover" value={existingCover} onChange={setExistingCover} min={0} max={inr(20000000)} step={inr(100000)} format={fmt} />
         </div>
 
         <div className="space-y-6">

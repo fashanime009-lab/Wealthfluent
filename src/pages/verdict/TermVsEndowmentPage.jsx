@@ -8,16 +8,18 @@ import VerdictContent from "@/components/verdict/VerdictContent";
 import { TERM_VS_ENDOWMENT } from "@/data/verdictContent";
 import { calculateTermVsEndowment } from "@/verdict/logic/termVsEndowment";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function TermVsEndowmentPage() {
   const { settings } = useSettings();
   const currency = settings.currency;
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => TERM_VS_ENDOWMENT(currency), [currency]);
 
-  const [annualPremiumBudget, setAnnualPremiumBudget] = useState(40000);
-  const [termPremium, setTermPremium] = useState(12000);
+  const [annualPremiumBudget, setAnnualPremiumBudget] = useState(() => inr(40000));
+  const [termPremium, setTermPremium] = useState(() => inr(12000));
   const [years, setYears] = useState(20);
   const [investReturnPct, setInvestReturnPct] = useState(12);
   const [endowmentReturnPct, setEndowmentReturnPct] = useState(5.5);
@@ -62,8 +64,8 @@ export default function TermVsEndowmentPage() {
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-          <VerdictSlider label="Total annual premium budget" value={annualPremiumBudget} onChange={setAnnualPremiumBudget} min={10000} max={300000} step={1000} format={fmt} />
-          <VerdictSlider label="Term insurance premium (for real cover)" value={termPremium} onChange={setTermPremium} min={2000} max={100000} step={500} format={fmt} />
+          <VerdictSlider label="Total annual premium budget" value={annualPremiumBudget} onChange={setAnnualPremiumBudget} min={inr(10000)} max={inr(300000)} step={inr(1000)} format={fmt} />
+          <VerdictSlider label="Term insurance premium (for real cover)" value={termPremium} onChange={setTermPremium} min={inr(2000)} max={inr(100000)} step={inr(500)} format={fmt} />
           <VerdictSlider label="Policy / investment horizon" value={years} onChange={setYears} min={5} max={35} step={1} suffix=" yrs" />
           <VerdictSlider label="Expected market return (term + invest)" value={investReturnPct} onChange={setInvestReturnPct} min={4} max={20} step={0.5} suffix="%" />
           <VerdictSlider label="Expected endowment/ULIP return (net of charges)" value={endowmentReturnPct} onChange={setEndowmentReturnPct} min={3} max={9} step={0.1} suffix="%" />

@@ -1,17 +1,18 @@
 import { formatCurrency } from "../utils/currency.js";
-import { USD_CONVERSION_RATES } from "../services/calculators/globalWealthPercentile.js";
+import { costAveraging, exampleAmount } from "../utils/exampleAmounts.js";
 
 // Lesson bodies, chart titles and FAQ answers were originally written with
 // their worked examples in INR, same as every other calculator/verdict
-// example on this site. `currencyHelpers(currency)` converts each one
-// through its real USD value into the viewer's selected currency before
-// rendering — `inr(rupees)` does the conversion, `fmt` compact-formats the
-// result (see useExampleCurrency / verdictContent.js for the same pattern).
+// example on this site. `currencyHelpers(currency)` shows each one
+// in the viewer's selected currency at a round scale (utils/exampleAmounts.js)
+// — `inr(rupees)` scales it, `fmt` compact-formats the result (see
+// useExampleCurrency / verdictContent.js for the same pattern).
+// Lessons about Indian rules, products or prices set `indiaOnly: true`, which
+// keeps their figures in rupees for everyone (see LessonPage).
 // Lessons with no currency figures in their body just export a plain array
 // instead of a function — LessonPage resolves either shape.
 function currencyHelpers(currency) {
-  const rate = USD_CONVERSION_RATES[currency] ?? 1;
-  const inr = (rupees) => Math.round((rupees * USD_CONVERSION_RATES.INR) / rate);
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const fmt = (v) => formatCurrency(v, currency, true);
   return { inr, fmt };
 }
@@ -130,6 +131,7 @@ export const LESSONS = [
   },
   {
     slug: "emergency-funds",
+    indiaOnly: true,
     title: "Emergency Funds",
     category: "Foundations",
     readTime: "8 min",
@@ -329,6 +331,7 @@ export const LESSONS = [
   },
   {
     slug: "health-insurance-basics",
+    indiaOnly: true,
     title: "Health Insurance Basics",
     category: "Guide",
     readTime: "7 min",
@@ -523,6 +526,7 @@ export const LESSONS = [
   },
   {
     slug: "term-insurance-basics",
+    indiaOnly: true,
     title: "Term Insurance Basics",
     category: "Guide",
     readTime: "6 min",
@@ -548,6 +552,7 @@ export const LESSONS = [
   },
   {
     slug: "nps-vs-ppf-vs-epf",
+    indiaOnly: true,
     title: "NPS vs PPF vs EPF",
     category: "Planning",
     readTime: "7 min",
@@ -640,6 +645,7 @@ export const LESSONS = [
   },
   {
     slug: "salary-structuring-and-tax",
+    indiaOnly: true,
     title: "Salary Structuring & Tax",
     category: "Planning",
     readTime: "7 min",
@@ -672,12 +678,12 @@ export const LESSONS = [
     body: (currency) => {
       const { inr, fmt } = currencyHelpers(currency);
       return [
-        "A SIP (Systematic Investment Plan) invests a fixed amount at regular intervals, buying more units when prices are low and fewer when prices are high — a mechanism called rupee-cost averaging. A lump sum invests everything at once, fully exposed to whatever the market does immediately afterward.",
+        `A SIP (Systematic Investment Plan) invests a fixed amount at regular intervals, buying more units when prices are low and fewer when prices are high — a mechanism called ${costAveraging(currency)}. A lump sum invests everything at once, fully exposed to whatever the market does immediately afterward.`,
         "When markets are volatile or you're unsure of the near-term direction, SIPs reduce the risk of catastrophically bad timing — investing a large lump sum right before a downturn is a specific, painful scenario that SIPs largely avoid by spreading entry points across time.",
         "However, if you genuinely have a lump sum sitting idle (a bonus, an inheritance, maturity proceeds) and markets are reasonably valued, historical data across most long periods shows lump-sum investing outperforms SIP-ing the same amount in on average — simply because markets rise more often than they fall, and money invested earlier has more time compounding.",
         "A practical middle ground many people use for a large lump sum: invest a portion immediately and stagger the rest via SIP into a liquid or debt fund over 3-6 months, deploying gradually into equity. This balances the 'time in market beats timing the market' argument for immediate investing against the real discomfort of a lump sum landing right before a downturn.",
         `Most people compare the two as if they chose between them freely, but the more common situation is that only one is available. Salary arrives monthly, so a SIP is how you invest without waiting to accumulate a lump sum. ${fmt(inr(10000))} a month for 10 years at an assumed 12% a year grows to about ${fmt(inr(2300000))} from ${fmt(inr(1200000))} invested. Those returns aren't guaranteed, but the example shows why steady monthly investing matters more than the choice of method.`,
-        "The largest risk with SIPs is behavioural, not mathematical. Investors often stop their SIPs when markets fall, exactly when the same amount buys more units at lower prices. Automating the SIP from your bank account and leaving it alone through a downturn is what makes rupee-cost averaging work. A SIP doesn't guarantee a profit or protect against a loss, and it works best over long periods, ideally five years or more.",
+        `The largest risk with SIPs is behavioural, not mathematical. Investors often stop their SIPs when markets fall, exactly when the same amount buys more units at lower prices. Automating the SIP from your bank account and leaving it alone through a downturn is what makes ${costAveraging(currency)} work. A SIP doesn't guarantee a profit or protect against a loss, and it works best over long periods, ideally five years or more.`,
         "For a large windfall, a systematic transfer plan (STP) is a middle path: park the money in a liquid or debt fund and move a fixed amount into an equity fund every month over several months. Match the method to your situation. Choose SIP for regular income and a long horizon, and consider a lump sum, or a partial one, only for money you truly won't need for many years. Whichever you pick, the amount you invest and the number of years you stay invested count for far more than the entry method.",
       ];
     },
@@ -838,6 +844,7 @@ export const LESSONS = [
   },
   {
     slug: "understanding-gst",
+    indiaOnly: true,
     title: "Understanding GST",
     category: "Foundations",
     readTime: "5 min",

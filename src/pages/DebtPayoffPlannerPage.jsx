@@ -5,6 +5,7 @@ import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
 import { TOOL_TONES } from "@/data/toolTones";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import { currencies } from "@/data/currencies";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 import CalcSection from "@/components/calculators/CalcSection";
@@ -30,20 +31,20 @@ function load() {
   }
 }
 
-function emptyDebt() {
+function emptyDebt(currency) {
   return {
     id: `d_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: "",
-    balance: 100000,
+    balance: exampleAmount(100000, currency),
     rate: 18,
-    minPayment: 3000,
+    minPayment: exampleAmount(3000, currency),
   };
 }
 
-function defaultDebts() {
+function defaultDebts(currency) {
   return [
-    { id: "d_cc", name: "Credit Card", balance: 150000, rate: 36, minPayment: 5000 },
-    { id: "d_personal", name: "Personal Loan", balance: 300000, rate: 14, minPayment: 8000 },
+    { id: "d_cc", name: "Credit Card", balance: exampleAmount(150000, currency), rate: 36, minPayment: exampleAmount(5000, currency) },
+    { id: "d_personal", name: "Personal Loan", balance: exampleAmount(300000, currency), rate: 14, minPayment: exampleAmount(8000, currency) },
   ];
 }
 
@@ -52,8 +53,8 @@ export default function DebtPayoffPlannerPage() {
   const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
   const symbol = (currencies.find((c) => c.code === settings.currency) || currencies[0]).symbol;
 
-  const [debts, setDebts] = useState(() => load()?.debts || defaultDebts());
-  const [extraMonthly, setExtraMonthly] = useState(() => load()?.extraMonthly ?? 10000);
+  const [debts, setDebts] = useState(() => load()?.debts || defaultDebts(settings.currency));
+  const [extraMonthly, setExtraMonthly] = useState(() => load()?.extraMonthly ?? exampleAmount(10000, settings.currency));
   const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
@@ -61,7 +62,7 @@ export default function DebtPayoffPlannerPage() {
   }, [debts, extraMonthly]);
 
   const addDebt = () => {
-    const d = emptyDebt();
+    const d = emptyDebt(settings.currency);
     setDebts((ds) => [...ds, d]);
     setEditingId(d.id);
   };
@@ -403,9 +404,10 @@ const EXAMPLE_DEBTS = [
   { id: "personal", name: "Personal loan", balance: 300000, rate: 14, minPayment: 8000 },
 ];
 const EXAMPLE = compareDebtStrategies({ debts: EXAMPLE_DEBTS, extraMonthly: EXAMPLE_EXTRA });
-const inr = (v) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 
 function DebtGuide() {
+  const { settings } = useSettings();
+  const inr = (v) => formatCurrency(exampleAmount(v, settings.currency), settings.currency);
   const { snowball, avalanche } = EXAMPLE;
 
   return (

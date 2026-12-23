@@ -5,6 +5,7 @@ import { getFinancialProfile, saveFinancialProfile, computeFinancialHealth } fro
 import { TOOL_TONES } from "@/data/toolTones";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 import CalcSection from "@/components/calculators/CalcSection";
 import { Link } from "react-router-dom";
@@ -19,13 +20,13 @@ const FAQ_ITEMS = [
   { q: "Why does net worth need 3x income to score full marks?", a: "It's a common long-term benchmark, not a rule — being at 1x annual income in net worth by your mid-30s and 3x by retirement age are typical milestones cited in financial planning. Being below it isn't a failing grade, especially earlier in your career; it's one input among four, not the whole picture." },
 ];
 
-function defaultProfile() {
+function defaultProfile(currency) {
   return {
-    monthlyIncome: 80000,
-    monthlyExpenses: 55000,
-    totalAssets: 800000,
-    totalLiabilities: 200000,
-    emergencyFundAmount: 150000,
+    monthlyIncome: exampleAmount(80000, currency),
+    monthlyExpenses: exampleAmount(55000, currency),
+    totalAssets: exampleAmount(800000, currency),
+    totalLiabilities: exampleAmount(200000, currency),
+    emergencyFundAmount: exampleAmount(150000, currency),
   };
 }
 
@@ -57,7 +58,7 @@ export default function FinancialHealthCheckupPage() {
           totalLiabilities: saved.totalLiabilities ?? 0,
           emergencyFundAmount: saved.emergencyFundAmount ?? 0,
         }
-      : defaultProfile();
+      : defaultProfile(settings.currency);
   });
   const [saved, setSaved] = useState(false);
 
@@ -227,11 +228,12 @@ function Methodology() {
 
 // The starting numbers this page opens with, scored by the real engine so
 // the worked example below always matches what the tool shows.
-const EXAMPLE_PROFILE = defaultProfile();
+const EXAMPLE_PROFILE = defaultProfile("INR");
 const EXAMPLE_HEALTH = computeFinancialHealth(EXAMPLE_PROFILE);
-const inr = (v) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 
 function HealthGuide() {
+  const { settings } = useSettings();
+  const inr = (v) => formatCurrency(exampleAmount(v, settings.currency), settings.currency);
   const [savings, emergency, debt, netWorth] = EXAMPLE_HEALTH.breakdown;
   const level = levelFor(EXAMPLE_HEALTH.score);
 

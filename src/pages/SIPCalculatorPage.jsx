@@ -1,3 +1,4 @@
+import { costAveraging } from "@/utils/exampleAmounts";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
@@ -37,13 +38,13 @@ const sipFV = (monthly, annualReturn, years) => {
 const lumpFV = (principal, annualReturn, years) =>
   Math.round(principal * Math.pow(1 + annualReturn / 12 / 100, years * 12));
 
-const FAQ_ITEMS = [
+const faqItems = (currency) => [
   { q: "What is a good SIP amount?", a: "A good SIP amount depends on income, financial goals, and investment horizon." },
   { q: "Is SIP better than FD?", a: "SIPs offer market-linked growth potential, while fixed deposits provide stable fixed returns." },
   { q: "Is SIP better than lump sum investment?", a: "It depends on your situation. If you invest from monthly income, a SIP is the practical way to do it — there is no lump sum to compare against. If you already have a large amount available, investing it sooner has historically tended to beat spreading it out over most long periods, because markets rise more often than they fall and money invested earlier compounds for longer. A SIP (or staggering the amount over a few months) mainly reduces the risk of investing everything just before a fall. A calculator that assumes a steady return, like this one, will always favour the lump sum because the money starts earning sooner — that is a property of the assumption, not a prediction." },
   { q: "Can SIP create long-term wealth?", a: "Long-term SIP investing combined with compounding can significantly grow wealth over time." },
   { q: "What happens if I miss a SIP installment?", a: "Most mutual funds simply skip that month without penalty — your SIP continues from the next scheduled date. Repeated missed installments over several months can sometimes trigger an auto-cancellation, so check your specific fund's policy." },
-  { q: "Should I stop my SIP when markets fall?", a: "Generally no — a falling market means your fixed SIP amount buys more units at a lower price, which is the entire point of rupee-cost averaging. Stopping during a downturn is one of the most common ways investors damage their own long-term returns." },
+  { q: "Should I stop my SIP when markets fall?", a: `Generally no — a falling market means your fixed SIP amount buys more units at a lower price, which is the entire point of ${costAveraging(currency)}. Stopping during a downturn is one of the most common ways investors damage their own long-term returns.` },
 ];
 
 export default function SIPCalculatorPage() {
@@ -53,6 +54,7 @@ export default function SIPCalculatorPage() {
   const currency = settings.currency;
   const fmt = (v) => formatCurrency(v, currency);
   const { inr } = useExampleCurrency();
+  const FAQ_ITEMS = faqItems(currency);
   const [monthlyInvestment, setMonthlyInvestment] = useDefaultableField("sip", "monthly");
   const [annualReturn, setAnnualReturn] = useAssumptionField("equityReturn");
   const [years, setYears] = useDefaultableField("sip", "years");
@@ -239,7 +241,7 @@ export default function SIPCalculatorPage() {
               </p>
               <p>
                 Because the amount is fixed, your money buys more units when the price is low and fewer when it is
-                high, which averages out your purchase price over time. This is called rupee-cost averaging. It also
+                high, which averages out your purchase price over time. This is called {costAveraging(currency)}. It also
                 turns investing into a habit: you don't have to decide when to invest, because the schedule does.
               </p>
               <p>

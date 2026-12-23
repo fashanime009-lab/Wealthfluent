@@ -10,18 +10,20 @@ import VerdictContent from "@/components/verdict/VerdictContent";
 import { DEBT_VS_INVEST } from "@/data/verdictContent";
 import { calculateDebtVsInvest } from "@/verdict/logic/debtVsInvest";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function DebtVsInvestPage() {
   const { settings } = useSettings();
   const currency = settings.currency;
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => DEBT_VS_INVEST(currency), [currency]);
 
-  const [debtBalance, setDebtBalance] = useState(500000);
+  const [debtBalance, setDebtBalance] = useState(() => inr(500000));
   const [debtRate, setDebtRate] = useState(16);
-  const [minPayment, setMinPayment] = useState(15000);
-  const [extra, setExtra] = useState(10000);
+  const [minPayment, setMinPayment] = useState(() => inr(15000));
+  const [extra, setExtra] = useState(() => inr(10000));
   const [investReturnPct, setInvestReturnPct] = useState(12);
   const [years, setYears] = useState(5);
 
@@ -65,10 +67,10 @@ export default function DebtVsInvestPage() {
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-          <VerdictSlider label="Current debt balance" value={debtBalance} onChange={setDebtBalance} min={10000} max={5000000} step={10000} format={fmt} />
+          <VerdictSlider label="Current debt balance" value={debtBalance} onChange={setDebtBalance} min={inr(10000)} max={inr(5000000)} step={inr(10000)} format={fmt} />
           <VerdictSlider label="Debt interest rate" value={debtRate} onChange={setDebtRate} min={2} max={36} step={0.5} suffix="%" />
-          <VerdictSlider label="Minimum monthly payment" value={minPayment} onChange={setMinPayment} min={1000} max={100000} step={500} format={fmt} />
-          <VerdictSlider label="Extra cash available monthly" value={extra} onChange={setExtra} min={500} max={100000} step={500} format={fmt} />
+          <VerdictSlider label="Minimum monthly payment" value={minPayment} onChange={setMinPayment} min={inr(1000)} max={inr(100000)} step={inr(500)} format={fmt} />
+          <VerdictSlider label="Extra cash available monthly" value={extra} onChange={setExtra} min={inr(500)} max={inr(100000)} step={inr(500)} format={fmt} />
           <VerdictSlider label="Expected investment return" value={investReturnPct} onChange={setInvestReturnPct} min={4} max={20} suffix="%" />
           <VerdictSlider label="Time horizon" value={years} onChange={setYears} min={1} max={20} suffix=" yrs" />
         </div>
