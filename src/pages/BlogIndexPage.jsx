@@ -60,6 +60,8 @@ function FeaturedPost({ post }) {
           src={fm.heroImage}
           alt=""
           aria-hidden="true"
+          width="1200"
+          height="630"
           className="absolute inset-0 h-full w-full scale-125 object-cover opacity-90 blur-2xl"
         />
         <img

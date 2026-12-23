@@ -105,7 +105,7 @@ export default function EmbedGalleryPage() {
       <div className="mx-auto max-w-[820px] px-5 py-16 sm:px-8">
         <Seo
           title="Free Financial Calculators to Embed on Your Website"
-          description="Add free, ad-free net worth and income tools to your blog or website: net worth by age for the US, UK, Canada and Australia, India's top 1%, and a global net worth percentile. Copy, paste, done."
+          description="Add free, ad-free net worth and income tools to your website: net worth by age for four countries, India's top 1% and global percentile. Copy and paste."
           path="/embed"
           keywords="embed financial calculator, free net worth calculator widget, finance widget for website, net worth by age widget"
           jsonLd={breadcrumbSchema([

@@ -135,7 +135,7 @@ export const LESSONS = [
     readTime: "8 min",
     summary: "The unglamorous first step that makes every other financial goal possible.",
     seoTitle: "Emergency Fund: How Much to Keep and Where to Keep It",
-    seoDescription: "What an emergency fund is, how many months of expenses to keep, where to park it in India so it's safe and quick to reach, and how to build one step by step.",
+    seoDescription: "What an emergency fund is, how many months of expenses to keep, where to park it in India so it's safe and easy to reach, and how to build one.",
     body: (currency) => {
       const { inr, fmt } = currencyHelpers(currency);
       return [

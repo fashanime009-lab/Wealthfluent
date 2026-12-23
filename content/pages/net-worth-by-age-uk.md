@@ -3,7 +3,7 @@ slug: net-worth-by-age-uk
 url: /net-worth-by-age-uk
 seoTitle: "Average Net Worth by Age in the UK (ONS Data): Where Do You Stand?"
 h1: "Net Worth by Age in the UK: What's Typical, and Where Do You Stand?"
-metaDescription: "Median and average household wealth by age in the UK from the ONS Wealth and Assets Survey: 16-24 to 75+, where the wealth sits (property, pensions, savings), and a quick check of where you stand."
+metaDescription: "Median and average household wealth by age in the UK, from 16-24 to 75+, using ONS data. See how much is property and pensions, and where you stand."
 datePublished: 2026-12-15
 dateModified: 2026-12-15
 dataLastChecked: 2026-12-15

@@ -3,7 +3,7 @@ slug: how-to-choose-an-esg-fund
 url: /blog/how-to-choose-an-esg-fund
 seoTitle: "How to Choose an ESG Fund: 8 Checks Before You Invest"
 h1: "How to Choose an ESG Fund: 8 Checks Before You Invest"
-metaDescription: "An ESG label doesn't tell you what a fund owns. Check its strategy, holdings, exclusions, costs and risks before you buy, plus how to pick ESG stocks yourself."
+metaDescription: "An ESG label doesn't tell you what a fund owns. Check its strategy, holdings, exclusions, costs and risks before you buy. Plus how to pick ESG stocks."
 datePublished: 2026-12-02
 dateModified: 2026-12-02
 author: "FINAIW Team"

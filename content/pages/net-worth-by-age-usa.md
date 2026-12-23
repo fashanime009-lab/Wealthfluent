@@ -3,7 +3,7 @@ slug: net-worth-by-age-usa
 url: /net-worth-by-age-usa
 seoTitle: "Median Net Worth by Age in the US (2025 Fed Data): Where Do You Stand?"
 h1: "Net Worth by Age in the US: What's Typical, and Where Do You Stand?"
-metaDescription: "Median and average net worth by age in the US from the Fed's 2025 Survey of Consumer Finances: under 35 to 75+, what changed since 2022, and a quick check of where you stand."
+metaDescription: "Median and average net worth by age in the US, from under 35 to 75+, using the Fed's 2025 survey. See what changed since 2022 and check where you stand."
 datePublished: 2026-12-15
 dateModified: 2026-12-15
 dataLastChecked: 2026-12-15
