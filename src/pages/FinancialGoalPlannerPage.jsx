@@ -7,6 +7,7 @@ import { TOOL_TONES } from "@/data/toolTones";
 import { TONE_COLOR } from "@/components/verdict/palette";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import { currencies } from "@/data/currencies";
 import CalcSection from "@/components/calculators/CalcSection";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
@@ -30,13 +31,12 @@ const EXAMPLE_GOALS = [
   { id: "laptop", name: "New laptop", targetAmount: 120000, currentAmount: 0, months: 12, importance: 4, riskProfile: "conservative" },
 ];
 const EXAMPLE = compareStrategies(EXAMPLE_GOALS, EXAMPLE_BUDGET);
-const inr = (v) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 const exampleGoal = (strategy, id) => EXAMPLE[strategy].allocations.find((g) => g.id === id);
 
 const FAQ_ITEMS = [
   {
     q: "What does the goal planner actually optimize?",
-    a: "It splits one fixed monthly budget across all your goals so that as much as possible of what you marked important, and soon, gets funded. Each goal's importance (1 to 5) is weighted by how soon it is due, and the planner funds the goals that return the most of that weighted value per rupee first.",
+    a: "It splits one fixed monthly budget across all your goals so that as much as possible of what you marked important, and soon, gets funded. Each goal's importance (1 to 5) is weighted by how soon it is due, and the planner funds the goals that return the most of that weighted value for the money first.",
   },
   {
     q: "Why not just fund my most important goal first?",
@@ -71,11 +71,11 @@ function defaultDate(monthsAhead) {
   return d.toISOString().slice(0, 10);
 }
 
-function emptyGoal() {
+function emptyGoal(currency) {
   return {
     id: `g_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: "",
-    targetAmount: 500000,
+    targetAmount: exampleAmount(500000, currency),
     currentAmount: 0,
     targetDate: defaultDate(24),
     importance: 3,
@@ -100,7 +100,7 @@ export default function FinancialGoalPlannerPage() {
     const added = imported
       .filter((g) => !have.has(g.id))
       .map((g) => ({
-        ...emptyGoal(),
+        ...emptyGoal(settings.currency),
         name: g.title,
         targetAmount: g.targetAmount,
         currentAmount: g.currentAmount,
@@ -120,7 +120,7 @@ export default function FinancialGoalPlannerPage() {
     document.getElementById("planner-goals")?.scrollIntoView({ behavior: "smooth", block: "start" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [budget, setBudget] = useState(() => load()?.budget ?? 30000);
+  const [budget, setBudget] = useState(() => load()?.budget ?? exampleAmount(30000, settings.currency));
   const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
@@ -138,7 +138,7 @@ export default function FinancialGoalPlannerPage() {
   );
 
   const addGoal = () => {
-    const g = emptyGoal();
+    const g = emptyGoal(settings.currency);
     setGoals((gs) => [...gs, g]);
     setEditingId(g.id);
   };
@@ -530,6 +530,8 @@ function Methodology() {
 }
 
 function GoalPlannerGuide() {
+  const { settings } = useSettings();
+  const inr = (v) => formatCurrency(exampleAmount(v, settings.currency), settings.currency);
   const priorityWedding = exampleGoal("priority", "wedding");
   const optimizedWedding = exampleGoal("optimized", "wedding");
   const needs = Object.fromEntries(EXAMPLE.optimized.allocations.map((g) => [g.id, g.requiredMonthly]));

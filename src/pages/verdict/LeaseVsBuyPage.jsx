@@ -9,20 +9,22 @@ import VerdictContent from "@/components/verdict/VerdictContent";
 import { LEASE_VS_BUY } from "@/data/verdictContent";
 import { calculateLeaseVsBuy } from "@/verdict/logic/leaseVsBuy";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function LeaseVsBuyPage() {
   const { settings } = useSettings();
   const currency = settings.currency;
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => LEASE_VS_BUY(currency), [currency]);
 
-  const [carPrice, setCarPrice] = useState(1200000);
+  const [carPrice, setCarPrice] = useState(() => inr(1200000));
   const [downPaymentPct, setDownPaymentPct] = useState(20);
   const [loanRate, setLoanRate] = useState(9);
   const [loanTenureYears, setLoanTenureYears] = useState(5);
-  const [monthlyLease, setMonthlyLease] = useState(18000);
-  const [dueAtSigning, setDueAtSigning] = useState(100000);
+  const [monthlyLease, setMonthlyLease] = useState(() => inr(18000));
+  const [dueAtSigning, setDueAtSigning] = useState(() => inr(100000));
   const [depreciationPct, setDepreciationPct] = useState(15);
   const [investReturnPct, setInvestReturnPct] = useState(10);
   const [years, setYears] = useState(5);
@@ -67,12 +69,12 @@ export default function LeaseVsBuyPage() {
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-          <VerdictSlider label="Car price" value={carPrice} onChange={setCarPrice} min={300000} max={8000000} step={50000} format={fmt} />
+          <VerdictSlider label="Car price" value={carPrice} onChange={setCarPrice} min={inr(300000)} max={inr(8000000)} step={inr(50000)} format={fmt} />
           <VerdictSlider label="Down payment (if buying)" value={downPaymentPct} onChange={setDownPaymentPct} min={0} max={50} suffix="%" />
           <VerdictSlider label="Loan interest rate" value={loanRate} onChange={setLoanRate} min={5} max={16} step={0.1} suffix="%" />
           <VerdictSlider label="Loan tenure" value={loanTenureYears} onChange={setLoanTenureYears} min={1} max={7} suffix=" yrs" />
-          <VerdictSlider label="Monthly lease payment" value={monthlyLease} onChange={setMonthlyLease} min={3000} max={150000} step={500} format={fmt} />
-          <VerdictSlider label="Due at signing (lease)" value={dueAtSigning} onChange={setDueAtSigning} min={0} max={500000} step={5000} format={fmt} />
+          <VerdictSlider label="Monthly lease payment" value={monthlyLease} onChange={setMonthlyLease} min={inr(3000)} max={inr(150000)} step={inr(500)} format={fmt} />
+          <VerdictSlider label="Due at signing (lease)" value={dueAtSigning} onChange={setDueAtSigning} min={0} max={inr(500000)} step={inr(5000)} format={fmt} />
           <VerdictSlider label="Annual depreciation" value={depreciationPct} onChange={setDepreciationPct} min={5} max={25} suffix="%" />
           <VerdictSlider label="Expected investment return" value={investReturnPct} onChange={setInvestReturnPct} min={4} max={18} suffix="%" />
           <VerdictSlider label="Time horizon" value={years} onChange={setYears} min={1} max={7} suffix=" yrs" />

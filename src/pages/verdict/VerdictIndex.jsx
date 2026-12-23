@@ -6,6 +6,7 @@ import VerdictContent from "@/components/verdict/VerdictContent";
 import { VERDICT_INDEX } from "@/data/verdictContent";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 
 const decisions = [
   {
@@ -62,7 +63,7 @@ const decisions = [
 
 export default function VerdictIndex() {
   const { settings } = useSettings();
-  const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
+  const fmt = (v) => formatCurrency(exampleAmount(v, settings.currency), settings.currency, settings.compactNumbers);
 
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">

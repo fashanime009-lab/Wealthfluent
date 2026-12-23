@@ -100,9 +100,11 @@ function LessonContent({ slug }) {
   const index = LESSONS.findIndex((l) => l.slug === lesson.slug);
   const next = LESSONS[(index + 1) % LESSONS.length];
   const related = getLessonRelated(lesson.slug);
-  const body = resolve(lesson.body, settings.currency);
-  const chart = resolve(lesson.chart, settings.currency);
-  const faq = resolve(lesson.faq, settings.currency);
+  // Lessons about Indian rules and prices stay in rupees for everyone.
+  const currency = lesson.indiaOnly ? "INR" : settings.currency;
+  const body = resolve(lesson.body, currency);
+  const chart = resolve(lesson.chart, currency);
+  const faq = resolve(lesson.faq, currency);
   // A body item is a paragraph string, or { h2: "..." } for a section
   // heading in longer lessons.
   const keyNumbers = extractKeyNumbers(body.filter((part) => typeof part === "string"));
@@ -245,7 +247,7 @@ function LessonContent({ slug }) {
           )}
         </div>
 
-        <LessonChart chart={chart} />
+        <LessonChart chart={chart} currency={currency} />
 
         {lesson.table && (
           <div className="mt-10 overflow-x-auto">

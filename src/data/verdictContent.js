@@ -11,11 +11,10 @@ import { calculateInsuranceNeed } from "@/verdict/logic/insuranceNeed";
 import { calculateDebtVsInvest } from "@/verdict/logic/debtVsInvest";
 import { calculateTermVsEndowment } from "@/verdict/logic/termVsEndowment";
 import { formatCurrency } from "@/utils/currency";
-import { USD_CONVERSION_RATES } from "@/services/calculators/globalWealthPercentile";
+import { exampleAmount } from "@/utils/exampleAmounts";
 
 function currencyHelpers(currency) {
-  const rate = USD_CONVERSION_RATES[currency] ?? 1;
-  const inr = (rupees) => Math.round((rupees * USD_CONVERSION_RATES.INR) / rate);
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const fmt = (v) => formatCurrency(v, currency);
   return { inr, fmt };
 }

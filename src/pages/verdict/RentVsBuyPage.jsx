@@ -10,19 +10,21 @@ import VerdictContent from "@/components/verdict/VerdictContent";
 import { RENT_VS_BUY } from "@/data/verdictContent";
 import { calculateRentVsBuy } from "@/verdict/logic/rentVsBuy";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function RentVsBuyPage() {
   const { settings } = useSettings();
   const currency = settings.currency;
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => RENT_VS_BUY(currency), [currency]);
 
-  const [homePrice, setHomePrice] = useState(8000000);
+  const [homePrice, setHomePrice] = useState(() => inr(8000000));
   const [downPaymentPct, setDownPaymentPct] = useState(20);
   const [loanRate, setLoanRate] = useState(8.5);
   const [loanTenureYears, setLoanTenureYears] = useState(20);
-  const [monthlyRent, setMonthlyRent] = useState(25000);
+  const [monthlyRent, setMonthlyRent] = useState(() => inr(25000));
   const [rentGrowthPct, setRentGrowthPct] = useState(5);
   const [homeAppreciationPct, setHomeAppreciationPct] = useState(6);
   const [investReturnPct, setInvestReturnPct] = useState(12);
@@ -72,11 +74,11 @@ export default function RentVsBuyPage() {
 
       <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-          <VerdictSlider label="Home price" value={homePrice} onChange={setHomePrice} min={1500000} max={50000000} step={100000} format={fmt} />
+          <VerdictSlider label="Home price" value={homePrice} onChange={setHomePrice} min={inr(1500000)} max={inr(50000000)} step={inr(100000)} format={fmt} />
           <VerdictSlider label="Down payment" value={downPaymentPct} onChange={setDownPaymentPct} min={5} max={50} suffix="%" />
           <VerdictSlider label="Loan interest rate" value={loanRate} onChange={setLoanRate} min={5} max={14} step={0.1} suffix="%" />
           <VerdictSlider label="Loan tenure" value={loanTenureYears} onChange={setLoanTenureYears} min={5} max={30} suffix=" yrs" />
-          <VerdictSlider label="Equivalent monthly rent" value={monthlyRent} onChange={setMonthlyRent} min={5000} max={200000} step={1000} format={fmt} />
+          <VerdictSlider label="Equivalent monthly rent" value={monthlyRent} onChange={setMonthlyRent} min={inr(5000)} max={inr(200000)} step={inr(1000)} format={fmt} />
           <VerdictSlider label="Annual rent growth" value={rentGrowthPct} onChange={setRentGrowthPct} min={0} max={12} suffix="%" />
           <VerdictSlider label="Annual home appreciation" value={homeAppreciationPct} onChange={setHomeAppreciationPct} min={0} max={12} suffix="%" />
           <VerdictSlider label="Expected investment return" value={investReturnPct} onChange={setInvestReturnPct} min={4} max={18} suffix="%" />

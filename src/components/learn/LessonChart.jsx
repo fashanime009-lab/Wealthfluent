@@ -1,7 +1,6 @@
 import { generateSeries } from "@/utils/chartMath";
 import { formatCurrency } from "@/utils/currency";
-import { useSettings } from "@/context/SettingsContext";
-import { USD_CONVERSION_RATES } from "@/services/calculators/globalWealthPercentile";
+import { exampleAmount } from "@/utils/exampleAmounts";
 
 const WIDTH = 640;
 const HEIGHT = 240;
@@ -12,21 +11,11 @@ function formatValue(value, unit, currency) {
   return formatCurrency(value, currency, true);
 }
 
-// Every lesson chart's underlying numbers (gen.principal, bar.value, etc.)
-// were written in INR, same as the lesson prose right next to it. `inr()`
-// converts each one through its real USD value into the viewer's selected
-// currency before the chart is generated/rendered, the same approach used
-// for calculator worked examples (see useExampleCurrency) — otherwise the
-// chart kept showing ₹ regardless of the currency picked in Settings.
-function useChartCurrency() {
-  const { settings } = useSettings();
-  const rate = USD_CONVERSION_RATES[settings.currency] ?? 1;
-  const inr = (rupees) => Math.round((rupees * USD_CONVERSION_RATES.INR) / rate);
-  return { currency: settings.currency, inr };
-}
-
-function GrowthChart({ chart }) {
-  const { currency, inr } = useChartCurrency();
+// Lesson chart numbers (gen.principal, bar.value, etc.) are written in INR,
+// same as the prose next to them, and scaled to the lesson's currency the
+// same way (utils/exampleAmounts.js) so the two always agree.
+function GrowthChart({ chart, currency }) {
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const convertGen = (gen) => {
     if (chart.unit !== "INR") return gen;
     const converted = { ...gen };
@@ -104,8 +93,8 @@ function GrowthChart({ chart }) {
   );
 }
 
-function BarChart({ chart }) {
-  const { currency, inr } = useChartCurrency();
+function BarChart({ chart, currency }) {
+  const inr = (rupees) => exampleAmount(rupees, currency);
   const bars = chart.unit === "INR" ? chart.bars.map((b) => ({ ...b, value: inr(b.value) })) : chart.bars;
   const maxY = Math.max(...bars.map((b) => b.value)) * 1.15;
   const innerW = WIDTH - PAD.left - PAD.right;
@@ -165,13 +154,13 @@ function BarChart({ chart }) {
   );
 }
 
-export default function LessonChart({ chart }) {
+export default function LessonChart({ chart, currency }) {
   if (!chart) return null;
   return (
     <div className="mt-8 border border-[#111814]/12 bg-[#ffffff] p-5 dark:border-[#eef1ec]/12 dark:bg-[#0b1210] sm:p-6">
       <p className="text-[13px] font-semibold text-[#111814]/75 dark:text-[#eef1ec]/70">{chart.title}</p>
       <div className="mt-4">
-        {chart.type === "bar" ? <BarChart chart={chart} /> : <GrowthChart chart={chart} />}
+        {chart.type === "bar" ? <BarChart chart={chart} currency={currency} /> : <GrowthChart chart={chart} currency={currency} />}
       </div>
       {chart.series && (
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">

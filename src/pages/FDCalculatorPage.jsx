@@ -49,11 +49,12 @@ const COMPOUNDING = [
 ];
 
 export default function FDCalculatorPage() {
-  const [principal, setPrincipal] = useState(100000);
+  const { settings } = useSettings();
+  const { inr } = useExampleCurrency();
+  const [principal, setPrincipal] = useState(() => inr(100000));
   const [rate, setRate] = useState(7);
   const [years, setYears] = useState(5);
   const [compounding, setCompounding] = useState(4);
-  const { settings } = useSettings();
 
   const maturityAmount = Math.round(
     principal * Math.pow(1 + rate / 100 / compounding, compounding * years)
@@ -64,7 +65,6 @@ export default function FDCalculatorPage() {
   // currency's own convention otherwise) — this page used to hardcode
   // en-US grouping with just the symbol, unlike the rest of the site.
   const fmt = (v) => formatCurrency(v, settings.currency);
-  const { inr } = useExampleCurrency();
   const FAQ_ITEMS = buildFaqItems(fmt, inr);
 
   const examplePrincipal = inr(100000);
@@ -114,7 +114,7 @@ export default function FDCalculatorPage() {
 
           <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
             <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField label="Deposit amount" value={principal} onChange={setPrincipal} min={1000} max={5000000} step={1000} format={fmt} />
+              <CalcField label="Deposit amount" value={principal} onChange={setPrincipal} min={inr(1000)} max={inr(5000000)} step={inr(1000)} format={fmt} />
               <CalcField label="Interest rate (p.a.) %" value={rate} onChange={setRate} min={1} max={12} step={0.1} suffix="%" />
               <CalcField label="Duration (Years)" value={years} onChange={setYears} min={1} max={20} step={1} suffix=" Years" />
               <div>

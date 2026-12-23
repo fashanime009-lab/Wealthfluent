@@ -5,6 +5,9 @@ import Logo from "./Logo";
 import { SOCIAL_LINKS } from "@/data/social";
 import { trackEvent } from "@/lib/analytics";
 import { sipFutureValue } from "@/utils/projections";
+import { formatCurrency } from "@/utils/currency";
+import { useSettings } from "@/context/SettingsContext";
+import { assumptionsFor, defaultFor } from "@/data/calculatorDefaults";
 
 const footerColumns = [
   {
@@ -49,15 +52,22 @@ const footerColumns = [
   },
 ];
 
-// Bars for the newsletter card's little isometric chart: what ₹5,000 a
-// month at 12% grows to after 5, 10, 15 and 20 years, computed with the
-// site's own SIP formula, so even the decoration is a real calculation.
-const BARS = [5, 10, 15, 20].map((y) => {
-  const v = sipFutureValue(5000, y, 12);
-  return { label: `${y}y`, value: `₹${(v / 1e5).toFixed(v < 1e6 ? 1 : 0)}L`, v };
-});
-const MAX_V = BARS[BARS.length - 1].v;
-BARS.forEach((b) => (b.px = Math.round(16 + (b.v / MAX_V) * 96)));
+// Bars for the newsletter card's little isometric chart: what the SIP
+// calculator's own starting amount (₹5,000 a month at 12%, $500 at 8%, ...)
+// grows to after 5, 10, 15 and 20 years, computed with the site's own SIP
+// formula, so even the decoration is a real calculation.
+function growthBars(currency) {
+  const monthly = defaultFor("sip", "monthly", currency);
+  const rate = assumptionsFor(currency).equityReturn;
+  const values = [5, 10, 15, 20].map((y) => ({ y, v: sipFutureValue(monthly, y, rate) }));
+  const max = values[values.length - 1].v;
+  const short = (v) =>
+    currency === "INR" ? `₹${(v / 1e5).toFixed(v < 1e6 ? 1 : 0)}L` : formatCurrency(Number(v.toPrecision(2)), currency, true);
+  return {
+    caption: `${formatCurrency(monthly, currency)} a month at ${rate}%`,
+    bars: values.map(({ y, v }) => ({ label: `${y}y`, value: short(v), px: Math.round(16 + (v / max) * 96) })),
+  };
+}
 
 // "idle" is the server-rendered state and stays fully visible, so the
 // prerendered page and no-JS readers never get a hidden footer. Only if
@@ -91,6 +101,8 @@ function useReveal() {
 }
 
 export default function Footer() {
+  const { settings } = useSettings();
+  const growth = growthBars(settings.currency);
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -215,7 +227,7 @@ export default function Footer() {
               <div className="iso-chart relative mx-auto h-[170px] w-[300px]">
                 <div className="iso-floor absolute bottom-[34px] left-1/2 h-[70px] w-[270px] -translate-x-1/2" />
                 <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-end gap-5">
-                  {BARS.map((b, i) => (
+                  {growth.bars.map((b, i) => (
                     <div key={b.label} className="flex flex-col items-center gap-2">
                       <div className="iso-bar" style={{ "--h": `${b.px}px`, "--d": `${0.15 + i * 0.12}s` }}>
                         <span className="iso-top" />
@@ -230,7 +242,7 @@ export default function Footer() {
                   ))}
                 </div>
               </div>
-              <p className="mt-1 text-center text-[11.5px] text-[#eef1ec]/45">₹5,000 a month at 12%</p>
+              <p className="mt-1 text-center text-[11.5px] text-[#eef1ec]/45">{growth.caption}</p>
             </div>
           </div>
         </div>
