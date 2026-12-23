@@ -175,6 +175,7 @@ const EXTRA_PRERENDER_ROUTES = [
   "/learn/get-in-control",
   "/learn/how-money-grows",
   "/learn/debt-and-home",
+  "/learn/start-investing",
   // Embeddable tools: other sites load these in an iframe. Noindex, and
   // not in the sitemap; they must exist as files or Cloudflare 404s them.
   ...EMBEDS.map((embed) => `/embed/${embed.id}`),

@@ -5,10 +5,13 @@ import { breadcrumbSchema } from "@/components/seo/schema";
 import { green, ink, muted } from "@/components/learn/CourseLesson";
 import { getCompletedSlugs, markLessonComplete } from "@/services/learningEngine";
 
+const COUNT_WORDS = { 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six" };
+
 /**
  * The page around a short course: heading, progress, the lessons and the
  * ending. `slugs` are the existing lessons' own, so progress made here and
- * on the separate lesson pages is the same progress. `children` gets a
+ * on the separate lesson pages is the same progress; an entry can be a list
+ * of slugs when one lesson here covers several there. `children` gets a
  * function returning the props every CourseLesson needs, by position.
  */
 export default function CourseShell({ title, seoTitle, description, path, icon, slugs, recap, next, note, children }) {
@@ -20,19 +23,21 @@ export default function CourseShell({ title, seoTitle, description, path, icon, 
     return () => window.removeEventListener("finaiw:learning-updated", refresh);
   }, []);
 
-  const total = slugs.length;
-  const doneCount = slugs.filter((slug) => completed.includes(slug)).length;
+  const lessons = slugs.map((entry) => [entry].flat());
+  const isDone = (lesson) => lesson.every((slug) => completed.includes(slug));
+  const total = lessons.length;
+  const doneCount = lessons.filter(isDone).length;
 
   const finish = (i) => () => {
-    markLessonComplete(slugs[i]);
-    const target = document.getElementById(slugs[i + 1] ?? "course-end");
+    lessons[i].forEach(markLessonComplete);
+    const target = document.getElementById(lessons[i + 1]?.[0] ?? "course-end");
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     target?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
   };
   const shared = (i) => ({
     n: i + 1,
-    id: slugs[i],
-    done: completed.includes(slugs[i]),
+    id: lessons[i][0],
+    done: isDone(lessons[i]),
     onDone: finish(i),
     nextLabel: i < total - 1 ? "Got it, next" : "Finish",
   });
@@ -63,7 +68,7 @@ export default function CourseShell({ title, seoTitle, description, path, icon, 
           <div>
             <h1 className={`font-display text-[38px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-[50px] ${ink}`}>{title}</h1>
             <p className={`mt-4 max-w-[46ch] text-[16px] leading-7 ${muted}`}>
-              Four questions, about two minutes each. Take a guess, then move the numbers and see why.
+              {COUNT_WORDS[total] ?? total} questions, about two minutes each. Take a guess, then move the numbers and see why.
             </p>
           </div>
           <img src={icon} alt="" width="96" height="96" className="hidden h-24 w-24 shrink-0 sm:block" />
@@ -71,7 +76,7 @@ export default function CourseShell({ title, seoTitle, description, path, icon, 
 
         <div className="mt-6 flex items-center gap-3">
           <div className="grid flex-1 auto-cols-fr grid-flow-col gap-1.5" aria-hidden="true">
-            {slugs.map((slug, i) => (
+            {lessons.map(([slug], i) => (
               <span key={slug} className={`h-1.5 rounded-full transition-colors ${i < doneCount ? "bg-[#047857] dark:bg-[#34d399]" : "bg-[#111814]/10 dark:bg-[#eef1ec]/12"}`} />
             ))}
           </div>
