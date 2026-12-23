@@ -174,6 +174,7 @@ const EXTRA_PRERENDER_ROUTES = [
   // Course pages: noindex until they replace their separate lesson pages.
   "/learn/get-in-control",
   "/learn/how-money-grows",
+  "/learn/debt-and-home",
   // Embeddable tools: other sites load these in an iframe. Noindex, and
   // not in the sitemap; they must exist as files or Cloudflare 404s them.
   ...EMBEDS.map((embed) => `/embed/${embed.id}`),

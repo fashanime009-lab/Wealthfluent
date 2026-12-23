@@ -9,6 +9,7 @@ const AboutPage = lazy(() => import("./pages/AboutPage"));
 const LearnPage = lazy(() => import("./pages/LearnPage"));
 const LessonPage = lazy(() => import("./pages/LessonPage"));
 const GetInControlPage = lazy(() => import("./pages/GetInControlPage"));
+const DebtAndHomePage = lazy(() => import("./pages/DebtAndHomePage"));
 const HowMoneyGrowsPage = lazy(() => import("./pages/HowMoneyGrowsPage"));
 const BlogIndexPage = lazy(() => import("./pages/BlogIndexPage"));
 const BlogPostPage = lazy(() => import("./pages/BlogPostPage"));
@@ -93,6 +94,7 @@ export default function App() {
             <Route path="/quizzes" element={<QuizzesPage />} />
             <Route path="/learn" element={<LearnPage />} />
             <Route path="/learn/get-in-control" element={<GetInControlPage />} />
+            <Route path="/learn/debt-and-home" element={<DebtAndHomePage />} />
             <Route path="/learn/how-money-grows" element={<HowMoneyGrowsPage />} />
             <Route path="/learn/:slug" element={<LessonPage />} />
             <Route path="/blog" element={<BlogIndexPage />} />
