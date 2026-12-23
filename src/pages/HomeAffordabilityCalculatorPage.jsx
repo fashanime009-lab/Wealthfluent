@@ -103,13 +103,13 @@ export default function HomeAffordabilityCalculatorPage() {
     <>
       <Seo
         title="Home Affordability Calculator – Can You Afford It?"
-        description="Check whether a home is actually affordable for your income — estimated EMI, EMI-to-income ratio, and debt-to-income ratio, before you commit to a property."
+        description="Check whether you can afford a home on your income: estimated EMI, EMI-to-income ratio and debt-to-income ratio, before you commit to a property."
         path="/home-affordability-calculator"
         keywords="home affordability calculator, how much home can I afford, EMI to income ratio, debt to income ratio, home loan eligibility"
         jsonLd={[
           calculatorSchema({
             name: "Home Affordability Calculator",
-            description: "Check whether a home is actually affordable for your income — estimated EMI, EMI-to-income ratio, and debt-to-income ratio, before you commit to a property.",
+            description: "Check whether you can afford a home on your income: estimated EMI, EMI-to-income ratio and debt-to-income ratio, before you commit to a property.",
             path: "/home-affordability-calculator",
           }),
           faqSchema(FAQ_ITEMS.map((f) => ({ question: f.q, answer: f.a }))),

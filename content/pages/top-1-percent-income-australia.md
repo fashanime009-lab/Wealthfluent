@@ -3,7 +3,7 @@ slug: top-1-percent-income-australia
 url: /top-1-percent-income-australia
 seoTitle: "Top 1% Income in Australia: What It Takes (ATO 2023-24)"
 h1: "How Much Do You Need to Earn to Be in Australia's Top 1%?"
-metaDescription: "Australia's top 1% of taxpayers starts at $429,531 of taxable income (ATO, 2023–24). See the top 5%, 10% and 25% cutoffs, state by state, and check your own income."
+metaDescription: "Australia's top 1% of taxpayers starts at $429,531 of taxable income (ATO, 2023–24). See the top 5%, 10% and 25% cutoffs, by state, and check yours."
 datePublished: 2026-12-20
 dateModified: 2026-12-20
 author: "FINAIW Team"

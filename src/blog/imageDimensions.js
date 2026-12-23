@@ -28,6 +28,7 @@ export const BLOG_IMAGE_DIMENSIONS = {
   "average-vs-median-net-worth-trap.webp": { width: 1000, height: 1500, maxWidth: 520 },
   "term-insurance-needs-based-example.webp": { width: 1000, height: 1500, maxWidth: 520 },
   "term-insurance-three-methods.webp": { width: 1200, height: 700 },
+  "how-to-choose-an-esg-fund-hero.webp": { width: 1200, height: 630 },
   "esg-fund-methods.webp": { width: 1200, height: 680 },
   "esg-fund-checklist.webp": { width: 1000, height: 1500, maxWidth: 520 },
   // Guide pages (content/pages/*.md) use this table too.

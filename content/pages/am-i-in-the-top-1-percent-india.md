@@ -3,7 +3,7 @@ slug: am-i-in-the-top-1-percent-india
 url: /am-i-in-the-top-1-percent-india
 seoTitle: "Top 1% Income in India Starts at ₹20.7 Lakh: Am I in the Top 1%?"
 h1: "Am I in the Top 1% in India? What It Takes in Income and Wealth"
-metaDescription: "India's top 1% starts at about ₹20.7 lakh a year in income and ₹81.6 lakh in net worth, per adult. See the top 10%, 0.1% and 0.01% cutoffs and check where you stand."
+metaDescription: "India's top 1% starts at about ₹20.7 lakh a year in income and ₹81.6 lakh in net worth, per adult. See the top 10% and 0.1% cutoffs and check yours."
 datePublished: 2026-12-16
 dateModified: 2026-12-16
 dataLastChecked: 2026-12-16

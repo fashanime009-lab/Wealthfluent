@@ -83,8 +83,8 @@ export default function TripsPage() {
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
       <Seo
-        title="Trip Planner & Expense Splitter — Plan, Track and Split Group Trips"
-        description="Plan your trip day by day, log every expense, split costs fairly with friends (equal or exact), see who owes whom, and download a beautiful trip report PDF. Free, no sign-up."
+        title="Trip Planner & Expense Splitter for Group Trips"
+        description="Plan your trip day by day, log every expense, split costs with friends, see who owes whom and download a trip report PDF. Free, no sign-up."
         path="/trips"
         keywords="trip expense splitter, group trip planner, split travel expenses, travel budget tracker, who owes whom calculator"
         jsonLd={[

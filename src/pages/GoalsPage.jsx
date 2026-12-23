@@ -188,8 +188,8 @@ export default function GoalsPage() {
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
       <Seo
-        title="Savings Goal Tracker: Set Goals, Log Savings, Stay on Track"
-        description="A free savings goal tracker: set a target and date, log what you save, and see if you're on track, what to save this month and when you'll finish. No sign-up; stays on your device."
+        title="Savings Goal Tracker: Set Goals and Stay on Track"
+        description="Free savings goal tracker: set a target and date, log what you save, and see if you're on track and when you'll finish. No sign-up needed."
         path="/goals"
         keywords="savings goal tracker, financial goal planner, goal tracking app"
         jsonLd={breadcrumbSchema([

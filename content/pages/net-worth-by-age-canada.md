@@ -3,7 +3,7 @@ slug: net-worth-by-age-canada
 url: /net-worth-by-age-canada
 seoTitle: "Average Net Worth by Age in Canada: Where Do You Stand?"
 h1: "Net Worth by Age in Canada: What's Typical, and Where Do You Stand?"
-metaDescription: "Median and average net worth by age in Canada from Statistics Canada: under 35, 35-44, 45-54, 55-64 and 65+, plus provinces and a quick check of where you stand."
+metaDescription: "Median and average net worth by age in Canada, from under 35 to 65+, using Statistics Canada data. Compare provinces and check where you stand."
 datePublished: 2026-11-23
 dateModified: 2026-11-24
 dataLastChecked: 2026-11-24
