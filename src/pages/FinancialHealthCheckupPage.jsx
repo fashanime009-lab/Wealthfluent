@@ -280,7 +280,7 @@ function HealthGuide() {
 
       <CalcSection title="How to raise your score">
         <p>
-          Work on the lowest of the four parts first, since that's where each rupee moves the score
+          Work on the lowest of the four parts first, since that's where your money moves the score
           most. If your emergency fund is short, park a fixed amount in a savings account or liquid
           fund every month until it covers six months; the{" "}
           <Link to="/emergency-fund-calculator" className="font-semibold underline decoration-current/30 underline-offset-2">

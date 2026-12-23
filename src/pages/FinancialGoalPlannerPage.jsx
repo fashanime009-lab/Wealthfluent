@@ -36,7 +36,7 @@ const exampleGoal = (strategy, id) => EXAMPLE[strategy].allocations.find((g) => 
 const FAQ_ITEMS = [
   {
     q: "What does the goal planner actually optimize?",
-    a: "It splits one fixed monthly budget across all your goals so that as much as possible of what you marked important, and soon, gets funded. Each goal's importance (1 to 5) is weighted by how soon it is due, and the planner funds the goals that return the most of that weighted value per rupee first.",
+    a: "It splits one fixed monthly budget across all your goals so that as much as possible of what you marked important, and soon, gets funded. Each goal's importance (1 to 5) is weighted by how soon it is due, and the planner funds the goals that return the most of that weighted value for the money first.",
   },
   {
     q: "Why not just fund my most important goal first?",

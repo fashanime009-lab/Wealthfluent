@@ -414,7 +414,7 @@ function DebtGuide() {
     <div className="mt-14 space-y-10">
       <CalcSection title="Snowball vs avalanche, in plain words">
         <p>
-          Both strategies pay the minimum on every debt and put every extra rupee on one target
+          Both strategies pay the minimum on every debt and put all the extra money on one target
           debt. When that debt is gone, its minimum payment joins the extra amount and rolls onto
           the next target, so the payment you throw at debt keeps growing. The only difference is
           the order.
@@ -446,7 +446,7 @@ function DebtGuide() {
 
       <CalcSection title="Getting out of debt faster">
         <p>
-          The extra monthly amount matters far more than the strategy. Even a few thousand rupees
+          The extra monthly amount matters far more than the strategy. Even a small amount
           more each month can cut months off the plan, so try changing it above and watch the
           payoff date move. Stop adding new debt while you pay down the old, especially on credit
           cards, and never pay only the card's minimum due: at 36% or more a year, the balance

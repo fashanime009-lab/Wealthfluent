@@ -36,7 +36,7 @@ export default function TermVsEndowmentPage() {
   const reasoning = result.tone === "caution"
     ? "On maturity value alone the two paths land close together — so the deciding factor is how much cover each gives your family, and whether your assumed returns match a real policy illustration."
     : result.winner === "termInvest"
-    ? `Investing the premium difference at ${investReturnPct}% outgrows the endowment/ULIP's ${endowmentReturnPct}% by enough to overcome the endowment putting more money in each year — and a term plan typically gives your family far more cover per rupee of premium.`
+    ? `Investing the premium difference at ${investReturnPct}% outgrows the endowment/ULIP's ${endowmentReturnPct}% by enough to overcome the endowment putting more money in each year — and a term plan typically gives your family far more cover for the same premium.`
     : `Your assumed endowment/ULIP return (${endowmentReturnPct}%) is close enough to your market return assumption (${investReturnPct}%) that the bundled policy edges ahead here — worth double-checking those numbers against a real illustration.`;
 
   return (
