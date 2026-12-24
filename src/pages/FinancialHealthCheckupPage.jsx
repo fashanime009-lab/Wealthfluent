@@ -1,8 +1,9 @@
 import { useId, useMemo, useState } from "react";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
-import { getFinancialProfile, saveFinancialProfile, computeFinancialHealth } from "@/engine/financialProfile";
+import { getFinancialProfile, saveFinancialProfile, computeFinancialHealth, healthLevel } from "@/engine/financialProfile";
 import { TOOL_TONES } from "@/data/toolTones";
+import { HEALTH_PROFILE } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
@@ -21,27 +22,7 @@ const FAQ_ITEMS = [
 ];
 
 function defaultProfile(currency) {
-  return {
-    monthlyIncome: exampleAmount(80000, currency),
-    monthlyExpenses: exampleAmount(55000, currency),
-    totalAssets: exampleAmount(800000, currency),
-    totalLiabilities: exampleAmount(200000, currency),
-    emergencyFundAmount: exampleAmount(150000, currency),
-  };
-}
-
-const LEVEL_META = {
-  excellent: { label: "Excellent", threshold: 80 },
-  good: { label: "Good", threshold: 60 },
-  fair: { label: "Needs Improvement", threshold: 40 },
-  poor: { label: "Needs Immediate Attention", threshold: 0 },
-};
-
-function levelFor(score) {
-  if (score >= 80) return LEVEL_META.excellent;
-  if (score >= 60) return LEVEL_META.good;
-  if (score >= 40) return LEVEL_META.fair;
-  return LEVEL_META.poor;
+  return Object.fromEntries(Object.entries(HEALTH_PROFILE).map(([key, rupees]) => [key, exampleAmount(rupees, currency)]));
 }
 
 export default function FinancialHealthCheckupPage() {
@@ -68,7 +49,7 @@ export default function FinancialHealthCheckupPage() {
   };
 
   const health = useMemo(() => computeFinancialHealth(profile), [profile]);
-  const level = levelFor(health.score);
+  const level = healthLevel(health.score);
 
   const handleSave = () => {
     saveFinancialProfile(profile);
@@ -235,7 +216,7 @@ function HealthGuide() {
   const { settings } = useSettings();
   const inr = (v) => formatCurrency(exampleAmount(v, settings.currency), settings.currency);
   const [savings, emergency, debt, netWorth] = EXAMPLE_HEALTH.breakdown;
-  const level = levelFor(EXAMPLE_HEALTH.score);
+  const level = healthLevel(EXAMPLE_HEALTH.score);
 
   return (
     <div className="mt-14 space-y-10">

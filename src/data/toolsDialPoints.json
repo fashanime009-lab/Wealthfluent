@@ -1,0 +1,77 @@
+{
+ "values": {
+  "score": 59,
+  "parts": [
+   {
+    "label": "Savings Rate",
+    "score": 25,
+    "max": 25
+   },
+   {
+    "label": "Emergency Fund",
+    "score": 11,
+    "max": 25
+   },
+   {
+    "label": "Debt-to-Income",
+    "score": 18,
+    "max": 25
+   },
+   {
+    "label": "Net Worth",
+    "score": 5,
+    "max": 25
+   }
+  ]
+ },
+ "hub": [
+  0.4867,
+  0.4191
+ ],
+ "parts": [
+  {
+   "label": "Savings Rate",
+   "under": [
+    0.2767,
+    0.8613
+   ],
+   "top": [
+    0.2692,
+    0.5994
+   ]
+  },
+  {
+   "label": "Emergency Fund",
+   "under": [
+    0.44,
+    0.8485
+   ],
+   "top": [
+    0.4309,
+    0.591
+   ]
+  },
+  {
+   "label": "Debt-to-Income",
+   "under": [
+    0.5979,
+    0.836
+   ],
+   "top": [
+    0.5873,
+    0.583
+   ]
+  },
+  {
+   "label": "Net Worth",
+   "under": [
+    0.7506,
+    0.8239
+   ],
+   "top": [
+    0.7385,
+    0.5752
+   ]
+  }
+ ]
+}

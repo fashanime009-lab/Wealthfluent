@@ -3,6 +3,7 @@ import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
 import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
 import { TOOL_TONES } from "@/data/toolTones";
+import { DEBTS, DEBT_EXTRA } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
@@ -42,10 +43,7 @@ function emptyDebt(currency) {
 }
 
 function defaultDebts(currency) {
-  return [
-    { id: "d_cc", name: "Credit Card", balance: exampleAmount(150000, currency), rate: 36, minPayment: exampleAmount(5000, currency) },
-    { id: "d_personal", name: "Personal Loan", balance: exampleAmount(300000, currency), rate: 14, minPayment: exampleAmount(8000, currency) },
-  ];
+  return DEBTS.map((d) => ({ ...d, balance: exampleAmount(d.balance, currency), minPayment: exampleAmount(d.minPayment, currency) }));
 }
 
 export default function DebtPayoffPlannerPage() {
@@ -54,7 +52,7 @@ export default function DebtPayoffPlannerPage() {
   const symbol = (currencies.find((c) => c.code === settings.currency) || currencies[0]).symbol;
 
   const [debts, setDebts] = useState(() => load()?.debts || defaultDebts(settings.currency));
-  const [extraMonthly, setExtraMonthly] = useState(() => load()?.extraMonthly ?? exampleAmount(10000, settings.currency));
+  const [extraMonthly, setExtraMonthly] = useState(() => load()?.extraMonthly ?? exampleAmount(DEBT_EXTRA, settings.currency));
   const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
@@ -397,7 +395,7 @@ function Methodology() {
 // Worked example for the guide, run through the real simulation so the
 // numbers always match the tool. The page's own default debts are a case
 // where both strategies agree, so this uses one where they differ.
-const EXAMPLE_EXTRA = 10000;
+const EXAMPLE_EXTRA = DEBT_EXTRA;
 const EXAMPLE_DEBTS = [
   { id: "consumer", name: "Consumer loan", balance: 40000, rate: 16, minPayment: 3000 },
   { id: "card", name: "Credit card", balance: 150000, rate: 36, minPayment: 6000 },

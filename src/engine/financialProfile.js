@@ -90,3 +90,15 @@ export function computeFinancialHealth(profile) {
     ],
   };
 }
+
+// What a score is called, from highest to lowest.
+const HEALTH_LEVELS = [
+  { label: "Excellent", threshold: 80 },
+  { label: "Good", threshold: 60 },
+  { label: "Needs Improvement", threshold: 40 },
+  { label: "Needs Immediate Attention", threshold: 0 },
+];
+
+export function healthLevel(score) {
+  return HEALTH_LEVELS.find((l) => score >= l.threshold) ?? HEALTH_LEVELS[HEALTH_LEVELS.length - 1];
+}
