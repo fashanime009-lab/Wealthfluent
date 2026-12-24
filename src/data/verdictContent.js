@@ -222,7 +222,15 @@ export function LEASE_VS_BUY(currency) {
 
 export function INSURANCE_NEED(currency) {
   const { inr, fmt } = currencyHelpers(currency);
-  const DEFAULT = { annualIncome: inr(1200000), incomeReplacementYears: 15, outstandingLoans: inr(3000000), futureGoalsCost: inr(2000000), existingSavings: inr(1000000), existingCover: inr(1000000) };
+  const D = VERDICT_DEFAULTS.insuranceNeed;
+  const DEFAULT = {
+    annualIncome: inr(D.annualIncome),
+    incomeReplacementYears: D.incomeReplacementYears,
+    outstandingLoans: inr(D.outstandingLoans),
+    futureGoalsCost: inr(D.futureGoalsCost),
+    existingSavings: inr(D.existingSavings),
+    existingCover: inr(D.existingCover),
+  };
   const base = calculateInsuranceNeed(DEFAULT);
   const tenX = DEFAULT.annualIncome * 10;
   const fifteenX = DEFAULT.annualIncome * 15;
@@ -292,7 +300,7 @@ export function INSURANCE_NEED(currency) {
       {
         title: "How the result is labelled",
         paragraphs: [
-          `If your savings and existing cover already meet the need, the verdict is a clear green — you're adequately covered. If there is a gap of up to three times your annual income, the tool calls it a close call. A gap larger than three times your annual income is flagged as a meaningful gap. With the default income, that threshold is ${fmt(meaningfulGapThreshold)}; the default gap of ${fmt(base.additionalCoverNeeded)} is about ${(base.additionalCoverNeeded / DEFAULT.annualIncome).toFixed(0)} times income, so it shows as a meaningful gap.`,
+          `If your savings and existing cover already meet the need, the tool says you're covered. If there is a gap of up to three times your annual income, it's labelled a small gap. A gap larger than three times your annual income is flagged as a meaningful gap. With the default income, that threshold is ${fmt(meaningfulGapThreshold)}; the default gap of ${fmt(base.additionalCoverNeeded)} is about ${(base.additionalCoverNeeded / DEFAULT.annualIncome).toFixed(0)} times income, so it shows as a meaningful gap.`,
         ],
       },
       {

@@ -12,6 +12,7 @@ const BAR = { green: "bg-[#34d399]", gold: "bg-[#f2c14e]" };
  * winner, the lead in large figures, and one bar per side on a shared scale.
  *
  * tone       "go" | "caution" | "stop": how decisive the verdict is
+ * tag        optional text for the pill, instead of the tone's usual one
  * lead       text before the figure, e.g. "Renting & investing wins by"
  * figure     the formatted lead
  * headline   lead and figure as one sentence, used when the result is saved
@@ -20,7 +21,7 @@ const BAR = { green: "bg-[#34d399]", gold: "bg-[#f2c14e]" };
  *            `rest` is drawn as an outline after the bar: money that is there
  *            but isn't yours, such as the loan still owed on a home
  */
-export default function VerdictPanel({ tone, lead, figure, headline, reasoning, sides, fmt }) {
+export default function VerdictPanel({ tone, lead, figure, headline, reasoning, sides, fmt, tag }) {
   const { ref, style, onPointerMove, onPointerLeave } = useTilt();
   const { pathname } = useLocation();
   const fired = useRef(false);
@@ -35,6 +36,7 @@ export default function VerdictPanel({ tone, lead, figure, headline, reasoning, 
   const scale = Math.max(1, ...sides.map((s) => Math.max(0, s.value) + Math.max(0, s.rest?.value ?? 0)));
   const width = (v) => `${(Math.max(0, v) / scale) * 100}%`;
   const clear = tone === "go";
+  const label = tag ?? TONE_COPY[tone] ?? TONE_COPY.caution;
 
   return (
     <>
@@ -48,7 +50,7 @@ export default function VerdictPanel({ tone, lead, figure, headline, reasoning, 
         <span
           className={`inline-flex rounded-full px-3 py-1 text-[12.5px] font-semibold ${clear ? "bg-[#34d399]/15 text-[#34d399]" : "bg-[#f2c14e]/15 text-[#f2c14e]"}`}
         >
-          {TONE_COPY[tone] ?? TONE_COPY.caution}
+          {label}
         </span>
         <div aria-live="polite">
           <p className="font-display mt-4 text-[20px] font-bold leading-snug text-[#eef1ec]">{lead}</p>
@@ -79,7 +81,7 @@ export default function VerdictPanel({ tone, lead, figure, headline, reasoning, 
           ))}
         </div>
       </div>
-      {headline && <PostResultPrompt label={TONE_COPY[tone] ?? TONE_COPY.caution} value={headline} route={pathname} />}
+      {headline && <PostResultPrompt label={label} value={headline} route={pathname} />}
     </>
   );
 }
