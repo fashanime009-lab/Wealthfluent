@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, X } from "lucide-react";
-import { getFinancialProfile, computeFinancialHealth, saveFinancialProfile } from "@/engine/financialProfile";
+import { getFinancialProfile, computeFinancialHealth, healthLevel, saveFinancialProfile } from "@/engine/financialProfile";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import ProgressRing from "@/components/ui/ProgressRing";
 import useAnimatedNumber from "@/hooks/useAnimatedNumber";
 
-function scoreTone(score) {
-  if (score >= 70) return { color: "#047857", label: "Strong" };
-  if (score >= 40) return { color: "#9a3412", label: "Fair" };
-  return { color: "#9a3412", label: "Needs attention" };
-}
+// The checkup's own words for the score, so the two never disagree.
+const scoreTone = (score) => ({ color: score >= 60 ? "#047857" : "#9a3412", label: healthLevel(score).label });
 
 export default function FinancialStatusWidget() {
   const { settings } = useSettings();

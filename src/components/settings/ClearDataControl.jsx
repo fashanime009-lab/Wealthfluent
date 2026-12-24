@@ -15,6 +15,7 @@ const CLEARABLE_KEYS = [
   "finaiw-personal-goals",
   "finaiw-trips",
   "finaiw-financial-profile",
+  "finaiw-health-checkups",
   "finaiw-profile",
   "finaiw-history",
   "finaiw-dashboard-preferences",
@@ -26,7 +27,7 @@ const CLEARABLE_KEYS = [
 // What a person would recognise, and which keys hold it.
 const STORED = [
   { label: "Theme, currency and number format", keys: ["finaiw-theme", "finaiw-settings", "finaiw-dashboard-preferences"] },
-  { label: "Financial profile", keys: ["finaiw-financial-profile", "finaiw-profile", "finaiw-workspace"] },
+  { label: "Financial profile and checkups", keys: ["finaiw-financial-profile", "finaiw-health-checkups", "finaiw-profile", "finaiw-workspace"] },
   { label: "Goals", keys: ["finaiw-goals", "finaiw-personal-goals", "finaiw-goal-optimizer"] },
   { label: "Debt payoff plan", keys: ["finaiw-debt-payoff-planner"] },
   { label: "Learning streak", keys: ["finaiw-learning"] },

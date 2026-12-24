@@ -10,9 +10,10 @@ const cell = (value) => {
 
 export const toCsv = (rows) => `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`;
 
-// A calendar reminder on the same day every month until the plan ends. It
+// A calendar reminder on the same day every month (or every few) until the
+// plan ends. It
 // leaves amounts out, since they change and calendars get shared.
-export function monthlyReminder({ month, day, count, title, text, path, now = new Date() }) {
+export function monthlyReminder({ month, day, count, every = 1, title, text, path, now = new Date() }) {
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, "");
   return [
     "BEGIN:VCALENDAR",
@@ -22,7 +23,7 @@ export function monthlyReminder({ month, day, count, title, text, path, now = ne
     `UID:${stamp}${path.replace(/\//g, "-")}@finaiw.com`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${month.replace("-", "")}${pad(day)}`,
-    `RRULE:FREQ=MONTHLY;COUNT=${count}`,
+    `RRULE:FREQ=MONTHLY;INTERVAL=${every};COUNT=${count}`,
     `SUMMARY:${title}`,
     `DESCRIPTION:${text}`,
     `URL:https://www.finaiw.com${path}`,

@@ -5,8 +5,9 @@
 export const HEALTH_PROFILE = {
   monthlyIncome: 80000,
   monthlyExpenses: 55000,
-  totalAssets: 800000,
-  totalLiabilities: 200000,
+  monthlyDebtPayments: 22500,
+  totalAssets: 1400000,
+  totalLiabilities: 800000,
   emergencyFundAmount: 150000,
 };
 
