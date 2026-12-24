@@ -124,7 +124,7 @@ const sitemapSections = [
       },
       { name: "Financial Goal Planner", path: "/financial-goal-planner", description: "What to save for each goal, month by month" },
       { name: "Investment Risk Analyzer", path: "/investment-risk-analyzer", description: "Risk profile reconciled against your real finances" },
-      { name: "Financial Health Checkup", path: "/financial-health-checkup", description: "A composite financial health score out of 100" },
+      { name: "Financial Health Checkup", path: "/financial-health-checkup", description: "Your score out of 100, what to do next, and how it changes" },
       { name: "Debt Payoff Strategy Planner", path: "/debt-payoff-planner", description: "Snowball vs avalanche, simulated month by month" },
       { name: "Goals", path: "/goals", description: "Track your savings goals" },
       { name: "Trips", path: "/trips", description: "Plan trips, track spending and split costs with friends" },

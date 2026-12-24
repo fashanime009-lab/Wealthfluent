@@ -1,66 +1,148 @@
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
-import { getFinancialProfile, saveFinancialProfile, computeFinancialHealth, healthLevel } from "@/engine/financialProfile";
-import { TOOL_TONES } from "@/data/toolTones";
+import CalcSection from "@/components/calculators/CalcSection";
+import VerdictFAQ from "@/components/verdict/VerdictFAQ";
+import HealthHistory from "@/components/health/HealthHistory";
+import HealthInputs from "@/components/health/HealthInputs";
+import HealthNext from "@/components/health/HealthNext";
+import HealthStage from "@/components/health/HealthStage";
+import PlanLevers from "@/components/plan/PlanLevers";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import { inYears } from "@/components/plan/time";
+import { currencies } from "@/data/currencies";
 import { HEALTH_PROFILE } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
+import { amountsOf, computeFinancialHealth, getCheckups, getFinancialProfile, healthLevel, removeCheckup, saveFinancialProfile } from "@/engine/financialProfile";
+import { EMPTY, forecast, fullMarks, isReady } from "@/services/tools/healthPlan";
+import { monthName, thisMonth } from "@/services/tools/months";
+import { trackEvent } from "@/lib/analytics";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
-import VerdictFAQ from "@/components/verdict/VerdictFAQ";
-import CalcSection from "@/components/calculators/CalcSection";
-import { Link } from "react-router-dom";
-
-const tone = TOOL_TONES.healthCheckup;
 
 const FAQ_ITEMS = [
-  { q: "Where does the 0-100 score come from?", a: "Four categories, 25 points each: savings rate, emergency fund coverage, debt-to-income ratio, and net worth relative to your annual income. The exact rubric is published below — nothing about the scoring is hidden." },
-  { q: "Is my data saved anywhere?", a: "Only in your browser, and only if you choose to save it. Typing numbers in here computes your score instantly on your device; nothing is sent anywhere unless you click \"Save to my Financial Profile,\" which stores it in your browser's local storage, not on a server." },
-  { q: "What does debt-to-income mean in this score?", a: "Your total outstanding loans (home loan, car loan, personal loans, credit card balances) as a percentage of one year's income. Under 20% scores full marks, under 36% scores 18 of 25, under 50% scores 10, and 50% or more scores 0. A large home loan can push this up even when the EMI is affordable, so read it alongside your savings rate." },
-  { q: "How often should I check my financial health?", a: "Once every few months is plenty, and after any big change such as a new job, a new loan or a large purchase. The score moves slowly, so the useful thing to watch is the direction of each of the four parts rather than the headline number." },
-  { q: "Why does net worth need 3x income to score full marks?", a: "It's a common long-term benchmark, not a rule — being at 1x annual income in net worth by your mid-30s and 3x by retirement age are typical milestones cited in financial planning. Being below it isn't a failing grade, especially earlier in your career; it's one input among four, not the whole picture." },
+  {
+    q: "Where does the 0-100 score come from?",
+    a: "Four parts, 25 points each: how much of your income you save, how many months your emergency fund covers, how much of your income goes on loan payments, and your net worth compared with a year's income. The exact rules are on this page.",
+  },
+  {
+    q: "Is my data saved anywhere?",
+    a: "Only in your browser, and only when you press Save. Your score is worked out on your device, and nothing you type is sent to FINAIW or anyone else. Saved checkups won't appear on your other devices. You can delete them one by one here, or all at once from Settings.",
+  },
+  {
+    q: "What does debt-to-income mean in this score?",
+    a: "Your monthly loan payments (home, car, personal loans and cards) as a share of your monthly income after tax. At 20% or less you get full marks, and the points fall steadily to 0 at 50%. If you don't enter your payments, the score uses the total you owe against a year's income instead, which is harsher on long loans such as a home loan.",
+  },
+  {
+    q: "How often should I check my financial health?",
+    a: "Every three months is plenty, and after any big change such as a new job, a new loan or a large purchase. The direction of each part tells you more than the score on any one day.",
+  },
+  {
+    q: "Why does net worth need 3x income to score full marks?",
+    a: "It's a marker of a solid cushion, not a rule. Most people reach it, if they do, in the middle or later part of their career, so a low mark here is normal when you're young. It's one part of four, and it grows as you save.",
+  },
 ];
 
-function defaultProfile(currency) {
-  return Object.fromEntries(Object.entries(HEALTH_PROFILE).map(([key, rupees]) => [key, exampleAmount(rupees, currency)]));
+const exampleProfile = (currency) =>
+  Object.fromEntries(Object.entries(HEALTH_PROFILE).map(([key, rupees]) => [key, exampleAmount(rupees, currency)]));
+
+// A round step for amounts in this currency: 500 rupees, 50 dollars.
+const stepFor = (currency) => Math.max(1, exampleAmount(500, currency));
+
+// What each part would add at full marks, worked out on the whole score.
+function findLevers({ profile, score, fmt, step, onTry }) {
+  const changes = fullMarks(profile, step);
+  const left = profile.monthlyIncome - profile.monthlyExpenses;
+  const lever = (change, label, note) => {
+    if (!change?.patch) return null;
+    const after = computeFinancialHealth({ ...profile, ...change.patch }).score;
+    return after > score ? { gain: after - score, label, result: `Score ${after}, up ${after - score}`, note, apply: () => onTry({ label, patch: change.patch }) } : null;
+  };
+  return [
+    lever(
+      changes.emergency,
+      `Fill the emergency fund to ${fmt(changes.emergency?.target)}`,
+      left > 0 ? `${fmt(changes.emergency?.more)} to go, about ${inYears(Math.ceil(changes.emergency?.more / left))} at your current saving.` : `${fmt(changes.emergency?.more)} to go.`
+    ),
+    lever(changes.debt, `Get loan payments down to ${fmt(changes.debt?.target)} a month`, "By clearing one loan, for example. The money it frees counts as saved."),
+    lever(changes.savings, `Spend ${fmt(changes.savings?.less)} a month less`, "That leaves 20% of your income to save."),
+  ]
+    .filter(Boolean)
+    .sort((a, b) => b.gain - a.gain);
 }
 
 export default function FinancialHealthCheckupPage() {
   const { settings } = useSettings();
-  const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
+  const currency = settings.currency;
+  const fmt = (v) => formatCurrency(v, currency, settings.compactNumbers);
+  const symbol = (currencies.find((c) => c.code === currency) || currencies[0]).symbol;
+  const step = stepFor(currency);
 
-  const [profile, setProfile] = useState(() => {
+  const [now] = useState(() => thisMonth());
+  const [checkups, setCheckups] = useState(getCheckups);
+  const [own, setOwn] = useState(() => {
     const saved = getFinancialProfile();
-    return saved
-      ? {
-          monthlyIncome: saved.monthlyIncome ?? 0,
-          monthlyExpenses: saved.monthlyExpenses ?? 0,
-          totalAssets: saved.totalAssets ?? 0,
-          totalLiabilities: saved.totalLiabilities ?? 0,
-          emergencyFundAmount: saved.emergencyFundAmount ?? 0,
-        }
-      : defaultProfile(settings.currency);
+    return saved && typeof saved === "object" ? amountsOf(saved) : null;
   });
-  const [saved, setSaved] = useState(false);
+  const [example, setExample] = useState(() => ({ currency, profile: exampleProfile(currency) }));
+  const [failed, setFailed] = useState(false);
+  const [trying, setTrying] = useState(null);
+  const [at, setAt] = useState(0);
 
-  const update = (key, value) => {
-    setProfile((p) => ({ ...p, [key]: Math.max(0, Number(value) || 0) }));
-    setSaved(false);
+  // The example follows the visitor's currency; their own amounts never change.
+  if (example.currency !== currency) setExample({ currency, profile: exampleProfile(currency) });
+
+  const isExample = !own;
+  const profile = own ?? example.profile;
+  const ready = isReady(profile);
+
+  const change = (patch) => {
+    if (own) setOwn({ ...own, ...patch });
+    else setExample({ currency, profile: { ...profile, ...patch } });
+    setTrying(null);
+    setAt(0);
+    setFailed(false);
+  };
+  const start = () => {
+    setOwn(EMPTY);
+    setTrying(null);
+    setAt(0);
+    trackEvent("health_checkup_started");
+    document.querySelector("#checkup-numbers input")?.focus();
+  };
+  const save = () => {
+    const stored = saveFinancialProfile(profile);
+    setFailed(!stored);
+    if (!stored) return;
+    setCheckups(getCheckups());
+    trackEvent("health_checkup_saved");
+  };
+  const tryOut = (next) => {
+    setTrying(next);
+    setAt(0);
+    // Beside the page on a wide screen, but above it on a phone.
+    if (window.innerWidth < 1024) document.getElementById("checkup-score")?.scrollIntoView({ block: "start" });
   };
 
-  const health = useMemo(() => computeFinancialHealth(profile), [profile]);
-  const level = healthLevel(health.score);
+  const thisCheckup = checkups.find((c) => c.month === now);
+  const dirty = !thisCheckup || Object.keys(EMPTY).some((key) => thisCheckup[key] !== profile[key]);
+  // Compared with the last checkup from an earlier month.
+  const last = isExample ? null : (checkups.filter((c) => c.month < now).at(-1) ?? null);
 
-  const handleSave = () => {
-    saveFinancialProfile(profile);
-    setSaved(true);
-  };
+  const months = useMemo(() => (ready ? forecast(trying ? { ...profile, ...trying.patch } : profile) : null), [profile, ready, trying]);
+  const score = ready ? computeFinancialHealth(profile).score : 0;
+  const levers = ready ? findLevers({ profile, score, fmt, step, onTry: tryOut }) : [];
 
   return (
-    <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
+    <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+      />
       <Seo
         title="Financial Health Checkup: Your Score Out of 100"
-        description="A real composite financial health score out of 100 — savings rate, emergency fund, debt-to-income, and net worth, with a published, auditable rubric."
+        description="Get a financial health score out of 100 from your savings rate, emergency fund, debt-to-income and net worth. See what to do next and track it over time."
         path="/financial-health-checkup"
         keywords="financial health score, financial checkup, financial wellness score, personal finance score calculator"
         jsonLd={[
@@ -73,120 +155,84 @@ export default function FinancialHealthCheckupPage() {
         ]}
       />
 
-      <div className="mx-auto max-w-[920px] px-5 py-16 sm:px-8 lg:px-12">
-        <span className="text-[13px] font-semibold text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]" style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}>
-          Tool, not a calculator
-        </span>
-        <h1 className="font-display mt-2 text-[32px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[40px]">
-          Financial Health Checkup
+      <div className="relative mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:px-12">
+        <Link
+          to="/tools"
+          className={`inline-flex rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold transition hover:bg-[#047857]/15 dark:bg-[#34d399]/10 ${green}`}
+        >
+          Tools · health
+        </Link>
+        <h1 className={`font-display mt-4 text-[38px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[48px] ${ink}`}>
+          Financial health checkup: <span className={green}>what&apos;s holding you up</span>
         </h1>
-        <p className="mt-4 max-w-[64ch] text-[15px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-          Five real numbers about your finances, reduced to one score out of 100 — and exactly which of the
-          four things behind it is actually holding you back. Nothing vague, nothing hidden.
+        <p className="mt-4 max-w-[60ch] text-[15.5px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+          Six rough numbers give you a score out of 100, the one thing to do next, and where you&apos;re heading. Save it, come back in three
+          months and see what moved.
         </p>
 
-        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-          <div className="space-y-6 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-            <Field label="Monthly income (take-home)" value={profile.monthlyIncome} onChange={(v) => update("monthlyIncome", v)} fmt={fmt} />
-            <Field label="Monthly expenses" value={profile.monthlyExpenses} onChange={(v) => update("monthlyExpenses", v)} fmt={fmt} />
-            <Field label="Total assets (savings, investments, property)" value={profile.totalAssets} onChange={(v) => update("totalAssets", v)} fmt={fmt} />
-            <Field label="Total liabilities (all loans, all balances owed)" value={profile.totalLiabilities} onChange={(v) => update("totalLiabilities", v)} fmt={fmt} />
-            <Field label="Emergency fund amount" value={profile.emergencyFundAmount} onChange={(v) => update("emergencyFundAmount", v)} fmt={fmt} />
-
-            <button
-              type="button"
-              onClick={handleSave}
-              className="w-full text-center text-[12.5px] font-semibold text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]"
-              style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}
-            >
-              {saved ? "Saved to your Financial Profile ✓" : "Save to my Financial Profile"}
+        {isExample && (
+          <div className={`mt-6 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 ${card}`}>
+            <p className={`text-[14px] leading-6 ${ink}`}>
+              <strong>This is an example.</strong> Change anything to see how it works, then use your own numbers.
+            </p>
+            <button type="button" onClick={start} className="h-10 rounded-full bg-[#047857] px-5 text-[14px] font-bold text-white transition hover:bg-[#065f46]">
+              Check my own
             </button>
           </div>
+        )}
 
-          <div className="space-y-6">
-            <div className="rounded-lg p-7" style={{ backgroundColor: tone.panel }}>
-              <p className="text-[13px] text-[#eef1ec]/55">Your score</p>
-              <p className="font-mono-tech mt-1 text-[46px] font-medium leading-none tabular-nums" style={{ color: tone.bright }}>
-                {health.score}
-                <span className="text-[20px] text-[#eef1ec]/50">/100</span>
-              </p>
-              <p className="mt-3 text-[15px] font-semibold text-[#eef1ec]">{level.label}</p>
-            </div>
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div id="checkup-score" className="scroll-mt-20 lg:order-2 lg:sticky lg:top-[88px]">
+            {ready ? (
+              <HealthStage
+                months={months}
+                month={now}
+                last={last}
+                trying={trying && { label: trying.label, clear: () => setTrying(null) }}
+                real={score}
+                at={Math.min(at, months.length - 1)}
+                setAt={setAt}
+                fmt={fmt}
+              />
+            ) : (
+              <section className="rounded-3xl bg-[radial-gradient(560px_320px_at_88%_6%,#1b4a39_0%,#0f201a_58%,#0d1a15_100%)] p-7 sm:p-9">
+                <p className="font-display text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-[#34d399]">Two numbers to start</p>
+                <p className="mt-3 max-w-[46ch] text-[15px] leading-7 text-[#eef1ec]/75">
+                  Add what comes in and what goes out each month, and your score appears here. The other four make it complete.
+                </p>
+              </section>
+            )}
+          </div>
 
-            <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              {health.breakdown.map((row) => (
-                <BreakdownRow key={row.label} row={row} netWorth={row.label === "Net Worth" ? fmt(health.netWorth) : null} />
-              ))}
-            </div>
-
-            <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-              <span className="font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Disclaimer:</span>{" "}
-              This score is an illustrative model based on common financial-planning benchmarks, not personalized
-              financial advice.
-            </p>
+          <div id="checkup-numbers" className="scroll-mt-24 space-y-6 lg:order-1">
+            <HealthInputs
+              profile={profile}
+              onChange={change}
+              symbol={symbol}
+              isExample={isExample}
+              ready={ready}
+              dirty={dirty}
+              savedOn={monthName(now)}
+              failed={failed}
+              onSave={save}
+              onStart={start}
+            />
           </div>
         </div>
 
-        <Methodology />
-
-        <HealthGuide />
-
-        <VerdictFAQ items={FAQ_ITEMS} className="mt-14" />
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, value, onChange, fmt }) {
-  const id = useId();
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={`${id}-range`} className="text-[13px] font-medium text-[#111814]/70 dark:text-[#eef1ec]/70">{label}</label>
-        <span className="font-mono-tech text-[14px] font-medium tabular-nums text-[#111814] dark:text-[#eef1ec]">
-          {fmt(value)}
-        </span>
-      </div>
-      <input
-        id={`${id}-range`}
-        type="range"
-        aria-valuetext={fmt(value)}
-        min={0}
-        max={label.includes("assets") ? 20000000 : label.includes("liabilities") ? 10000000 : 500000}
-        step={1000}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="instrument-range mt-3 w-full"
-      />
-      <input
-        type="number"
-        aria-label={`${label}, exact value`}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="mt-3 w-full border border-[#111814]/15 bg-transparent px-3 py-2 font-mono-tech text-[13.5px] tabular-nums text-[#111814] outline-none focus:border-[var(--tone)] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]"
-        style={{ "--tone": tone.light }}
-      />
-    </div>
-  );
-}
-
-function BreakdownRow({ row, netWorth }) {
-  const pct = (row.score / row.max) * 100;
-  return (
-    <div className="py-3.5">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="text-[13.5px] text-[#111814]/65 dark:text-[#eef1ec]/65">{row.label}</span>
-        <span className="font-mono-tech text-[13px] tabular-nums text-[#111814]/60 dark:text-[#eef1ec]/50">
-          {netWorth ?? row.value}
-        </span>
-      </div>
-      <div className="mt-2 flex items-center gap-3">
-        <div className="h-[3px] flex-1 rounded-full bg-[#111814]/10 dark:bg-[#eef1ec]/12">
-          <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: tone.light }} />
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          {ready && <HealthNext profile={profile} last={last} fmt={fmt} step={step} />}
+          {ready && <PlanLevers title="What would raise your score" intro="Each one taken to full marks. Try it to see the building change; your numbers stay as they are." levers={levers} />}
+          <div className="min-w-0 lg:col-span-2">
+            <HealthHistory checkups={checkups} now={now} fmt={fmt} onRemove={(month) => setCheckups(removeCheckup(month))} />
+          </div>
         </div>
-        <span className="font-mono-tech text-[11px] tabular-nums text-[#111814]/60 dark:text-[#eef1ec]/50">
-          {row.score}/{row.max}
-        </span>
+
+        <div className="mx-auto max-w-[860px]">
+          <Methodology />
+          <HealthGuide />
+          <VerdictFAQ items={FAQ_ITEMS} className="mt-14" />
+        </div>
       </div>
     </div>
   );
@@ -194,14 +240,18 @@ function BreakdownRow({ row, netWorth }) {
 
 function Methodology() {
   return (
-    <div className="mt-14 border-t border-[#111814]/10 pt-8 dark:border-[#eef1ec]/10">
-      <h2 className="font-display text-[15px] font-bold text-[#111814] dark:text-[#eef1ec]">How this is computed</h2>
-      <p className="mt-2 max-w-[62ch] text-[13px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-        25 points each, published so it's auditable rather than a black box. Savings rate: 20%+ scores full
-        marks, stepping down to 0 if you spend more than you earn. Emergency fund: scales linearly to full marks at 6 months of
-        expenses covered. Debt-to-income: full marks under 20% of annual income, scaling down to 0 above 50%.
-        Net worth: full marks at 3x annual income or more, 0 at or below zero net worth. The four scores sum to
-        your total out of 100.
+    <div className={`mt-14 p-6 ${card}`}>
+      <h2 className={`font-display text-[17px] font-bold ${ink}`}>How this is worked out</h2>
+      <ul className={`mt-2 list-disc space-y-1 pl-5 text-[13.5px] leading-6 ${muted}`}>
+        <li>Saving: 5 points if you break even, rising to 25 at 20% of your income. Nothing if you spend more than you earn.</li>
+        <li>Emergency fund: rises evenly to 25 points at 6 months of spending.</li>
+        <li>Debt: 25 points when loan payments are 20% of your income or less, falling evenly to 0 at 50%.</li>
+        <li>Net worth: rises evenly to 25 points at 3 times a year&apos;s income.</li>
+      </ul>
+      <p className={`mt-3 text-[13.5px] leading-6 ${muted}`}>
+        60 or more is good and 80 or more is excellent. When you play the months forward, what you have left each month fills the emergency fund
+        first and then adds to savings. Growth, interest and loans being paid off aren&apos;t counted. The score uses common rules of thumb. It
+        isn&apos;t a credit score or personal financial advice.
       </p>
     </div>
   );
@@ -209,7 +259,7 @@ function Methodology() {
 
 // The starting numbers this page opens with, scored by the real engine so
 // the worked example below always matches what the tool shows.
-const EXAMPLE_PROFILE = defaultProfile("INR");
+const EXAMPLE_PROFILE = exampleProfile("INR");
 const EXAMPLE_HEALTH = computeFinancialHealth(EXAMPLE_PROFILE);
 
 function HealthGuide() {
@@ -232,8 +282,8 @@ function HealthGuide() {
           marks. Below that, the score falls in proportion.
         </p>
         <p>
-          <strong>Debt-to-income</strong> is your total outstanding loans as a percentage of a
-          year's income. It shows how much of your future earnings are already spoken for.
+          <strong>Debt-to-income</strong> is the share of your monthly income that goes on loan
+          payments. It shows how much of your pay is already spoken for before you spend anything.
         </p>
         <p>
           <strong>Net worth</strong> is everything you own minus everything you owe, compared with
@@ -245,24 +295,24 @@ function HealthGuide() {
       <CalcSection title="A worked example">
         <p>
           The checkup opens with an example: {inr(EXAMPLE_PROFILE.monthlyIncome)} monthly income,{" "}
-          {inr(EXAMPLE_PROFILE.monthlyExpenses)} in expenses, {inr(EXAMPLE_PROFILE.emergencyFundAmount)}{" "}
+          {inr(EXAMPLE_PROFILE.monthlyExpenses)} going out, of which {inr(EXAMPLE_PROFILE.monthlyDebtPayments)} is loan payments, {inr(EXAMPLE_PROFILE.emergencyFundAmount)}{" "}
           in an emergency fund, {inr(EXAMPLE_PROFILE.totalAssets)} in assets and{" "}
           {inr(EXAMPLE_PROFILE.totalLiabilities)} in loans. That person saves {savings.value} of
           their income ({savings.score}/25), has {EXAMPLE_HEALTH.emergencyMonths.toFixed(1)} months of
-          expenses saved ({emergency.score}/25), owes {debt.value} of a year's income ({debt.score}/25) and gets{" "}
+          expenses saved ({emergency.score}/25), spends {debt.value} of income on loans ({debt.score}/25) and gets{" "}
           {netWorth.score}/25 for net worth. The total is {EXAMPLE_HEALTH.score}/100: {level.label}.
         </p>
         <p>
-          Their savings habit is already strong. The two quickest gains are topping up the
-          emergency fund towards six months of expenses and letting that savings rate keep building
-          net worth.
+          Their savings habit is already strong. The quickest gain is topping up the emergency fund
+          to six months of expenses. Net worth is the lowest part, but it takes years, and it grows
+          by itself while they keep saving.
         </p>
       </CalcSection>
 
       <CalcSection title="How to raise your score">
         <p>
-          Work on the lowest of the four parts first, since that's where your money moves the score
-          most. If your emergency fund is short, park a fixed amount in a savings account or liquid
+          Start with the step the checkup suggests. It puts safety first: a monthly shortfall, then
+          an empty emergency fund, then heavy loans, and only then building wealth. If your emergency fund is short, park a fixed amount in a savings account or liquid
           fund every month until it covers six months; the{" "}
           <Link to="/emergency-fund-calculator" className="font-semibold underline decoration-current/30 underline-offset-2">
             emergency fund calculator

@@ -38,7 +38,7 @@ const TOOLS = [
     Icon: HeartPulse,
     chip: "Check my finances",
     title: "Financial Health Checkup",
-    desc: "Five numbers in, one score out of 100, and which of the four parts is holding it back.",
+    desc: "One score out of 100, the step to take next, and a record of how it moves each time you check.",
     setup: (fmt) => `${fmt(HEALTH_PROFILE.monthlyIncome)} a month coming in, ${fmt(HEALTH_PROFILE.monthlyExpenses)} going out`,
     bars: () => HEALTH.breakdown.map((p) => ({ label: p.label, pct: (p.score / p.max) * 100, value: `${p.score}/${p.max}` })),
     result: () => `${HEALTH.score} out of 100. ${WEAKEST.label} is the weakest part.`,

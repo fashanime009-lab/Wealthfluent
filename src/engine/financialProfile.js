@@ -13,81 +13,119 @@ export function getFinancialProfile() {
   }
 }
 
+// Every saved profile is also kept as that month's checkup, so the score can
+// be followed over time. Saving twice in a month replaces the first.
+const CHECKUPS_KEY = "finaiw-health-checkups";
+const AMOUNTS = ["monthlyIncome", "monthlyExpenses", "monthlyDebtPayments", "totalAssets", "totalLiabilities", "emergencyFundAmount"];
+const MAX_CHECKUPS = 60;
+
+export const amountsOf = (profile) =>
+  Object.fromEntries(AMOUNTS.map((key) => [key, Math.max(0, Number.isFinite(Number(profile?.[key])) ? Number(profile[key]) : 0)]));
+const monthOf = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+const checkupOf = (profile, date) => ({ month: monthOf(date), ...amountsOf(profile) });
+
+/** Saved checkups, oldest first: [{ month: "YYYY-MM", ...amounts }]. */
+export function getCheckups() {
+  try {
+    const list = JSON.parse(localStorage.getItem(CHECKUPS_KEY));
+    if (Array.isArray(list)) {
+      return list
+        .filter((c) => c && /^\d{4}-(0[1-9]|1[0-2])$/.test(c.month))
+        .map((c) => ({ month: c.month, ...amountsOf(c) }))
+        .sort((a, b) => a.month.localeCompare(b.month));
+    }
+  } catch {
+    // Unreadable: start again from the profile below.
+  }
+  // Profiles saved before checkups were kept count as the first one.
+  const profile = getFinancialProfile();
+  const saved = profile && new Date(profile.updatedAt);
+  return saved && !Number.isNaN(saved.getTime()) ? [checkupOf(profile, saved)] : [];
+}
+
+export function removeCheckup(month) {
+  const left = getCheckups().filter((c) => c.month !== month);
+  try {
+    localStorage.setItem(CHECKUPS_KEY, JSON.stringify(left));
+  } catch {
+    // Storage is blocked, so there was nothing saved to remove.
+  }
+  return left;
+}
+
+/**
+ * Saves over the last profile, keeping anything this form didn't ask for.
+ * Returns null if the browser won't store it.
+ */
 export function saveFinancialProfile(profile) {
-  const payload = { ...profile, updatedAt: new Date().toISOString() };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  const now = new Date();
+  const payload = { ...getFinancialProfile(), ...profile, updatedAt: now.toISOString() };
+  try {
+    const checkup = checkupOf(payload, now);
+    const checkups = [...getCheckups().filter((c) => c.month !== checkup.month), checkup].slice(-MAX_CHECKUPS);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    localStorage.setItem(CHECKUPS_KEY, JSON.stringify(checkups));
+  } catch {
+    return null;
+  }
   window.dispatchEvent(new CustomEvent("finaiw:financial-profile-updated"));
   return payload;
 }
 
 export function clearFinancialProfile() {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(CHECKUPS_KEY);
   window.dispatchEvent(new CustomEvent("finaiw:financial-profile-updated"));
 }
 
 /**
- * Real derived metrics from the profile — every number here is computed
- * directly from what the person entered, nothing invented.
+ * The score: 0 to 100, 25 points a part, each on a straight line so a small
+ * change never costs or earns a jump in points.
+ *  - Savings rate:    5 at breaking even, 25 at 20% or more; 0 if overspending
+ *  - Emergency fund:  0 at nothing, 25 at 6 months of expenses
+ *  - Debt-to-income:  25 at 20% or less, 0 at 50% or more
+ *  - Net worth:       0 at nothing, 25 at 3 times a year's income
  *
- * Scoring rubric (0-100, 25 points per category), documented so it's
- * auditable rather than a black box:
- *  - Savings rate:      20%+ = 25, 15-20% = 20, 10-15% = 15, 5-10% = 10, 0-5% = 5, negative = 0
- *  - Emergency fund:    6+ months = 25, scaled down to 0 at 0 months
- *  - Debt-to-income:    <20% = 25, 20-36% = 18, 36-50% = 10, >50% = 0
- *  - Net worth/income:  3x+ annual income = 25, scaled down, negative net worth = 0
+ * Debt-to-income is monthly loan payments against monthly income, which is
+ * what the 20% and 50% marks are meant for. Profiles saved without payments
+ * fall back to the balance owed against a year's income, which is harsher on
+ * a long loan such as a mortgage.
  */
 export function computeFinancialHealth(profile) {
   if (!profile) return null;
 
-  const {
-    monthlyIncome = 0,
-    monthlyExpenses = 0,
-    totalAssets = 0,
-    totalLiabilities = 0,
-    emergencyFundAmount = 0,
-  } = profile;
+  const { monthlyIncome, monthlyExpenses, monthlyDebtPayments, totalAssets, totalLiabilities, emergencyFundAmount } = amountsOf(profile);
 
+  const earns = monthlyIncome > 0;
+  const annualIncome = monthlyIncome * 12;
   const netWorth = totalAssets - totalLiabilities;
   const monthlySavings = monthlyIncome - monthlyExpenses;
-  const savingsRate = monthlyIncome > 0 ? (monthlySavings / monthlyIncome) * 100 : 0;
-  const debtToIncome = monthlyIncome > 0 ? (totalLiabilities / (monthlyIncome * 12)) * 100 : 0;
+  const savingsRate = earns ? (monthlySavings / monthlyIncome) * 100 : 0;
   const emergencyMonths = monthlyExpenses > 0 ? emergencyFundAmount / monthlyExpenses : 0;
-  const annualIncome = monthlyIncome * 12;
-  const netWorthToIncome = annualIncome > 0 ? netWorth / annualIncome : 0;
+  const owes = totalLiabilities > 0;
+  const usesPayments = owes && monthlyDebtPayments > 0;
+  const debtToIncome = !owes || !earns ? 0 : usesPayments ? (monthlyDebtPayments / monthlyIncome) * 100 : (totalLiabilities / annualIncome) * 100;
 
-  const savingsScore =
-    savingsRate >= 20 ? 25 : savingsRate >= 15 ? 20 : savingsRate >= 10 ? 15 : savingsRate >= 5 ? 10 : savingsRate >= 0 ? 5 : 0;
-
-  const emergencyScore = Math.max(0, Math.min(25, (emergencyMonths / 6) * 25));
-
-  const debtScore = debtToIncome < 20 ? 25 : debtToIncome < 36 ? 18 : debtToIncome < 50 ? 10 : 0;
-
-  const netWorthScore = netWorthToIncome <= 0 ? 0 : Math.max(0, Math.min(25, (netWorthToIncome / 3) * 25));
-
-  // Round each component once, then sum the rounded values — summing the
-  // raw values and rounding only the total let the displayed breakdown
-  // (each row already rounded for display) add up to one point off from
-  // the headline score, which reads as a real bug on a page whose whole
-  // pitch is "nothing hidden, fully auditable."
-  const savingsScoreRounded = Math.round(savingsScore);
-  const emergencyScoreRounded = Math.round(emergencyScore);
-  const debtScoreRounded = Math.round(debtScore);
-  const netWorthScoreRounded = Math.round(netWorthScore);
-  const score = savingsScoreRounded + emergencyScoreRounded + debtScoreRounded + netWorthScoreRounded;
+  const points = (v) => Math.max(0, Math.min(25, v));
+  const parts = [
+    { key: "savings", label: "Savings Rate", value: `${savingsRate.toFixed(0)}%`, exact: earns && monthlySavings >= 0 ? points(5 + savingsRate) : 0 },
+    { key: "emergency", label: "Emergency Fund", value: `${emergencyMonths.toFixed(1)} mo`, exact: points((emergencyMonths / 6) * 25) },
+    { key: "debt", label: "Debt-to-Income", value: `${debtToIncome.toFixed(0)}%`, exact: owes && !earns ? 0 : points(((50 - debtToIncome) / 30) * 25) },
+    { key: "netWorth", label: "Net Worth", value: null, exact: earns ? points((netWorth / annualIncome / 3) * 25) : 0 },
+  ];
+  // Each part is rounded before adding up, so the parts shown always sum to
+  // the score shown.
+  const breakdown = parts.map((p) => ({ ...p, score: Math.round(p.exact), max: 25 }));
 
   return {
     netWorth,
     monthlySavings,
     savingsRate,
     debtToIncome,
+    usesPayments,
     emergencyMonths,
-    score,
-    breakdown: [
-      { label: "Savings Rate", value: `${savingsRate.toFixed(0)}%`, score: savingsScoreRounded, max: 25 },
-      { label: "Emergency Fund", value: `${emergencyMonths.toFixed(1)} mo`, score: emergencyScoreRounded, max: 25 },
-      { label: "Debt-to-Income", value: `${debtToIncome.toFixed(0)}%`, score: debtScoreRounded, max: 25 },
-      { label: "Net Worth", value: null, score: netWorthScoreRounded, max: 25 },
-    ],
+    score: breakdown.reduce((sum, p) => sum + p.score, 0),
+    breakdown,
   };
 }
 
