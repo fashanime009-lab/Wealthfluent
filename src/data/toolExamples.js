@@ -24,3 +24,11 @@ export const GOALS = [
   { id: "emergency", name: "Emergency fund", target: 150000, saved: 60000, months: 12, importance: 2 },
   { id: "laptop", name: "New laptop", target: 120000, saved: 30000, months: 12, importance: 2 },
 ];
+
+// Answers are the position of the option chosen, as in riskPlan's QUESTIONS:
+// 10 to 15 years, 1 to 3 months of cash, steady, not the main earner, 30%.
+export const RISK_TEST = {
+  amount: 500000,
+  answers: { horizon: 3, cushion: 1, income: 1, people: 1, loss: 3, choices: ["hold", "hold"] },
+  holdings: { shares: 350000, bonds: 100000, gold: 30000, cash: 20000 },
+};

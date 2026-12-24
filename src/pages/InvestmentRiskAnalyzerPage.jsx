@@ -1,74 +1,181 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
-import { getFinancialProfile } from "@/engine/financialProfile";
-import { RISK_QUESTIONS, ALLOCATION_MODELS, computeRiskProfile } from "@/engine/riskAnalyzerEngine";
-import { TOOL_TONES } from "@/data/toolTones";
 import CalcSection from "@/components/calculators/CalcSection";
+import PlanBanner from "@/components/plan/PlanBanner";
+import PlanLevers from "@/components/plan/PlanLevers";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import CrashTest from "@/components/risk/CrashTest";
+import RiskAnswers from "@/components/risk/RiskAnswers";
+import RiskHoldings from "@/components/risk/RiskHoldings";
+import RiskLimits from "@/components/risk/RiskLimits";
+import RiskMixes from "@/components/risk/RiskMixes";
+import RiskStage from "@/components/risk/RiskStage";
+import { greenButton, stage } from "@/components/risk/stage";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
-
-const tone = TOOL_TONES.riskAnalyzer;
-
-const ASSET_LABELS = { equity: "Equity", debt: "Debt / Bonds", gold: "Gold", cash: "Cash" };
-
-const PROFILE_LABELS = {
-  conservative: "Conservative",
-  moderate: "Moderate",
-  balanced: "Balanced",
-  growth: "Growth",
-  aggressive: "Aggressive",
-};
+import { currencies } from "@/data/currencies";
+import { RISK_TEST } from "@/data/toolExamples";
+import { useSettings } from "@/context/SettingsContext";
+import { computeFinancialHealth, getFinancialProfile } from "@/engine/financialProfile";
+import { thisMonth } from "@/services/tools/months";
+import {
+  LEVELS,
+  LEVEL_HISTORY,
+  QUESTIONS,
+  YEARS_COUNT,
+  blankTest,
+  deleteTest,
+  isComplete,
+  leftToAnswer,
+  limits,
+  loadTest,
+  saveTest,
+} from "@/services/tools/riskPlan";
+import { trackEvent } from "@/lib/analytics";
+import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 
 const FAQ_ITEMS = [
   {
     q: "What is the difference between risk willingness and risk capacity?",
-    a: "Willingness is how much volatility you are comfortable with: how you would react to a fall, how long you can wait, how much uncertainty you can live with. Capacity is how much volatility your finances can actually absorb, based on your savings rate, emergency fund, debt and net worth. They often disagree, which is why this tool measures both.",
+    a: "Willingness, or risk tolerance, is how you behave when investments fall. Capacity is how big a fall your finances can take without forcing you to sell. This tool measures them separately, as Nerve and Money, and adds a third limit, Time: how soon you need the money.",
   },
   {
-    q: "Why does the result use the lower of the two scores?",
-    a: "Because being willing to take a loss doesn't help if your finances can't absorb one. Someone with no emergency fund and high EMIs may be forced to sell investments at the bottom of a crash to pay bills, whatever their temperament. Taking the more conservative of the two protects against that.",
+    q: "Why does the lowest limit decide, instead of an average?",
+    a: "Because strength in one doesn't fix weakness in another. If you need the money in two years, being calm about losses won't bring the market back in time. If you have no emergency fund, you may have to sell at the bottom to pay bills, however patient you are.",
   },
   {
-    q: "Do I need to enter my income and savings to use it?",
-    a: "No. Without a financial profile you still get a result from your quiz answers alone, and the result says so clearly. Adding a financial profile lets the tool check your answers against your real capacity. The profile is saved only in your browser and never sent to our servers.",
+    q: "Is the crash in the test real?",
+    a: "Yes. It uses the actual yearly returns of large US shares, with dividends. We don't name the years until the end, because knowing how it turns out would change what you choose. The replays and the table use real yearly returns too.",
   },
   {
-    q: "Is the model allocation a recommendation to buy specific funds?",
-    a: "No. The allocations are illustrative round numbers that show the shape of a sensible portfolio at each risk level. They don't account for your taxes, existing holdings or goals, and they are not investment advice. Speak to a SEBI-registered investment adviser before acting on them.",
+    q: "Is the example mix a recommendation?",
+    a: "No. The mixes are round-number examples that show what each level of risk looks like. They don't know your taxes, your other goals or what you already own. Speak to a licensed adviser before acting on them. In India, that means one registered with SEBI.",
   },
   {
-    q: "How often should I retake the risk profile?",
-    a: "Retake it whenever your situation changes in a meaningful way, such as a new job, marriage, a child, a big loan or getting close to a goal, and at least once a year. Your capacity for risk usually changes faster than your feelings about it.",
+    q: "Is my data saved or shared?",
+    a: "Your answers and holdings are saved only in this browser, on this device. They aren't sent to FINAIW or anyone else. You can delete them with Start over, or from Settings.",
+  },
+  {
+    q: "How often should I check my risk level again?",
+    a: "Once a year, and after a big change such as a new job, a child, a large loan or a goal getting close. Your mix also drifts by itself: after a good run for shares, you can hold much more in them than you planned.",
   },
 ];
 
+const exampleTest = (currency) => ({
+  ...RISK_TEST,
+  amount: exampleAmount(RISK_TEST.amount, currency),
+  holdings: Object.fromEntries(Object.entries(RISK_TEST.holdings).map(([key, rupees]) => [key, exampleAmount(rupees, currency)])),
+});
+
+// The cash question, answered from a saved health checkup.
+function cushionFrom(profile) {
+  if (!profile || !(profile.monthlyExpenses > 0)) return null;
+  const months = computeFinancialHealth(profile).emergencyMonths;
+  return [1, 3, 6].filter((m) => months >= m).length;
+}
+
+// Changes to the visitor's own situation that would lift the limit. Nerve is
+// left out on purpose: nobody should be talked into feeling braver.
+function findLevers({ answers, result, profile, onAnswer }) {
+  const levers = [];
+  let best = result.final;
+  const add = (key, value, label, note) => {
+    const after = limits({ ...answers, [key]: value }, profile);
+    // Only what lifts it further than the easier changes before it.
+    if (after.final > best) {
+      best = after.final;
+      levers.push({ label, result: `Up to ${LEVELS[after.final].mix.shares}% in shares, from ${LEVELS[result.final].mix.shares}%`, note, apply: () => onAnswer(key, value) });
+    }
+  };
+  if (answers.cushion < 2) add("cushion", 2, "Build up 3 months of cash", "Then a bad year for shares won't make you sell to pay bills.");
+  if (answers.cushion < 3) add("cushion", 3, "Build up 6 months of cash", "It matters most if your income varies or others rely on it.");
+  best = result.final;
+  if (answers.horizon < 4) {
+    const next = answers.horizon + 1;
+    add("horizon", next, `Give the money longer: ${QUESTIONS[0].options[next].toLowerCase()}`, "By moving the goal, or investing only the part you won't need soon.");
+  }
+  return levers;
+}
+
 export default function InvestmentRiskAnalyzerPage() {
-  const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const profile = useMemo(() => getFinancialProfile(), []);
+  const { settings } = useSettings();
+  const currency = settings.currency;
+  const fmt = (v) => formatCurrency(Math.round(v), currency, settings.compactNumbers);
+  const symbol = (currencies.find((c) => c.code === currency) || currencies[0]).symbol;
 
-  const totalSteps = RISK_QUESTIONS.length;
-  const done = step >= totalSteps;
-  const question = !done ? RISK_QUESTIONS[step] : null;
+  const [now] = useState(() => thisMonth());
+  const [profile] = useState(() => getFinancialProfile());
+  const [own, setOwn] = useState(loadTest);
+  const [example, setExample] = useState(() => ({ currency, test: exampleTest(currency) }));
+  const [canSave, setCanSave] = useState(true);
+  const [riding, setRiding] = useState(false);
+  const [era, setEra] = useState("2008");
+  const [at, setAt] = useState(99); // opens on the finished replay
 
-  const answer = (questionId, score) => {
-    setAnswers((a) => ({ ...a, [questionId]: score }));
-    setStep((s) => s + 1);
+  // The example follows the visitor's currency; their own amounts never change.
+  if (example.currency !== currency) setExample({ currency, test: exampleTest(currency) });
+
+  const isExample = !own;
+  const test = own ?? example.test;
+  const { answers } = test;
+  const checked = isExample ? null : profile; // the example isn't judged on the visitor's checkup
+  const complete = isComplete(answers);
+  const result = complete ? limits(answers, checked) : null;
+  const left = leftToAnswer(answers);
+
+  const update = (next) => {
+    if (own) {
+      const dated = { ...next, month: now };
+      setOwn(dated);
+      setCanSave(saveTest(dated));
+    } else setExample({ currency, test: next });
+  };
+  const change = (patch) => update({ ...test, ...patch });
+  const setAnswer = (key, value) => change({ answers: { ...answers, [key]: value } });
+  const toStage = () => {
+    if (window.innerWidth < 1024) document.getElementById("risk-stage")?.scrollIntoView({ block: "start" });
   };
 
-  const restart = () => {
-    setAnswers({});
-    setStep(0);
+  const startOwn = () => {
+    const blank = blankTest(exampleAmount(RISK_TEST.amount, currency));
+    const cushion = cushionFrom(profile);
+    if (cushion !== null) blank.answers.cushion = cushion;
+    setOwn(blank);
+    setCanSave(saveTest(blank));
+    setRiding(false);
+    trackEvent("risk_test_started");
+    document.getElementById("risk-answers")?.scrollIntoView({ block: "start" });
+  };
+  const startOver = () => {
+    deleteTest();
+    setOwn(null);
+    setExample({ currency, test: exampleTest(currency) });
+    setRiding(false);
+  };
+  const startRide = () => {
+    setRiding(true);
+    toStage();
+  };
+  const finishRide = (choices) => {
+    setRiding(false);
+    setAt(99);
+    setAnswer("choices", choices);
+    trackEvent("risk_crash_test_done");
   };
 
-  const result = done ? computeRiskProfile({ answers, profile }) : null;
+  const levers = result ? findLevers({ answers, result, profile: checked, onAnswer: setAnswer }) : [];
 
   return (
-    <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
+    <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+      />
       <Seo
         title="Risk Profile Analyzer: Risk Tolerance vs Capacity"
-        description="Find your investment risk profile: an 8-question risk tolerance quiz checked against what your finances can absorb, with a model asset allocation."
+        description="Find your investment risk profile: play through a real market crash with your own amount, check what your finances can take, and see an example asset mix."
         path="/investment-risk-analyzer"
         keywords="investment risk analyzer, risk profile, risk tolerance, asset allocation tool"
         jsonLd={[
@@ -81,294 +188,188 @@ export default function InvestmentRiskAnalyzerPage() {
         ]}
       />
 
-      <div className="mx-auto max-w-[720px] px-5 py-16 sm:px-8 lg:px-12">
-        <span className="text-[13px] font-semibold text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]" style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}>
-          Tool, not a calculator
-        </span>
-        <h1 className="font-display mt-2 text-[32px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[40px]">
-          Investment Risk Analyzer
-        </h1>
-        <p className="mt-4 max-w-[60ch] text-[15px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-          Most risk quizzes just ask how you feel about risk. This asks that, then checks it against
-          what your real finances can actually absorb — and gives you the more conservative of the
-          two, explained.
-        </p>
-
-        {!done ? (
-          <QuestionStep question={question} step={step} total={totalSteps} onAnswer={answer} onBack={() => setStep((s) => Math.max(0, s - 1))} />
-        ) : (
-          <ResultView result={result} hasProfile={Boolean(profile)} onRestart={restart} />
-        )}
-
-        <AboutRiskProfiling />
-      </div>
-    </div>
-  );
-}
-
-function QuestionStep({ question, step, total, onAnswer, onBack }) {
-  return (
-    <div className="mt-10">
-      <div className="flex items-center justify-between">
-        <span className="font-mono-tech text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-          Question {step + 1} of {total}
-        </span>
-        {step > 0 && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="text-[12px] font-semibold text-[#111814]/60 hover:text-[#111814] dark:text-[#eef1ec]/55 dark:hover:text-[#eef1ec]"
-          >
-            Back
-          </button>
-        )}
-      </div>
-
-      <div className="mt-3 h-1 w-full bg-[#111814]/10 dark:bg-[#eef1ec]/10">
-        <div
-          className="h-full transition-all duration-300"
-          style={{ width: `${(step / total) * 100}%`, backgroundColor: tone.light }}
-        />
-      </div>
-
-      <h2 className="font-display mt-8 text-[22px] font-bold leading-snug text-[#111814] dark:text-[#eef1ec]">
-        {question.question}
-      </h2>
-
-      <div className="mt-6 space-y-2.5">
-        {question.options.map((opt) => (
-          <button
-            key={opt.label}
-            type="button"
-            onClick={() => onAnswer(question.id, opt.score)}
-            className="block w-full border border-[#111814]/15 px-5 py-4 text-left text-[14px] font-medium text-[#111814] transition hover:border-[var(--tone-hover)] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]"
-            style={{ "--tone-hover": tone.light }}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ResultView({ result, hasProfile, onRestart }) {
-  const { willingness, capacity, willingnessCategory, capacityCategory, finalCategory, wasCapped, allocation } = result;
-
-  return (
-    <div className="mt-10">
-      <div className="border-l-4 p-6" style={{ borderColor: tone.bright, backgroundColor: tone.panel }}>
-        <span className="text-[12px] font-semibold" style={{ color: tone.bright }}>
-          Your risk profile
-        </span>
-        <h2 className="font-display mt-1.5 text-[24px] font-bold text-[#eef1ec]">{finalCategory.label}</h2>
-        <p className="mt-2 max-w-[56ch] text-[13.5px] leading-6 text-[#eef1ec]/60">
-          {wasCapped
-            ? `Your quiz answers scored as ${willingnessCategory.label}, but your real financial profile — debt load, emergency fund, savings rate — can only comfortably support ${capacityCategory.label}. We've used the more conservative one, so a bad year doesn't leave you exposed.`
-            : hasProfile
-              ? "Your comfort with risk and your real financial capacity to take it are in step with each other."
-              : "This is based on your quiz answers only. Set up your financial profile to check it against your real capacity to absorb risk, not just your comfort with it."}
-        </p>
-      </div>
-
-      <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <ScoreBlock label="Willingness" sub="how you feel about risk" score={willingness} category={willingnessCategory} />
-        {capacity !== null ? (
-          <ScoreBlock label="Capacity" sub="what your finances can absorb" score={capacity} category={capacityCategory} />
-        ) : (
-          <div className="border border-[#111814]/15 p-5 dark:border-[#eef1ec]/15">
-            <p className="text-[13px] font-semibold text-[#111814]/60 dark:text-[#eef1ec]/55">Capacity — not available</p>
-            <p className="mt-2 text-[12.5px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-              Set up your{" "}
-              <Link to="/financial-profile" className="font-semibold underline decoration-current/30 underline-offset-2 text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]" style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}>
-                financial profile
-              </Link>{" "}
-              to see how much risk you can actually afford, not just how you feel about it.
-            </p>
-          </div>
-        )}
-      </div>
-
-      <div className="mt-10">
-        <h3 className="font-display text-[17px] font-bold text-[#111814] dark:text-[#eef1ec]">
-          Model allocation for {finalCategory.label}
-        </h3>
-        <p className="mt-1.5 text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">
-          Illustrative expected return: {allocation.expectedReturn} per year. A model, not personalized advice.
-        </p>
-
-        <div className="mt-5 flex h-8 w-full overflow-hidden">
-          {["equity", "debt", "gold", "cash"].map((key, i) => (
-            <div
-              key={key}
-              className="h-full"
-              style={{ width: `${allocation[key]}%`, backgroundColor: tone.bright, opacity: 1 - i * 0.22 }}
-              title={`${ASSET_LABELS[key]}: ${allocation[key]}%`}
-            />
-          ))}
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {["equity", "debt", "gold", "cash"].map((key) => (
-            <div key={key}>
-              <span className="font-mono-tech text-[17px] font-medium tabular-nums text-[#111814] dark:text-[#eef1ec]">
-                {allocation[key]}%
-              </span>
-              <p className="mt-0.5 text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/55">{ASSET_LABELS[key]}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#111814]/10 pt-8 dark:border-[#eef1ec]/10">
-        <button
-          type="button"
-          onClick={onRestart}
-          className="inline-flex h-11 items-center px-5 text-[13px] font-semibold text-white transition"
-          style={{ backgroundColor: tone.light }}
-        >
-          Retake the quiz
-        </button>
+      <div className="relative mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:px-12">
         <Link
-          to="/calculators"
-          className="text-[13.5px] font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
+          to="/tools"
+          className={`inline-flex rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold transition hover:bg-[#047857]/15 dark:bg-[#34d399]/10 ${green}`}
         >
-          Explore calculators
+          Tools · risk
         </Link>
+        <h1 className={`font-display mt-4 text-[38px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[48px] ${ink}`}>
+          Investment risk analyzer: <span className={green}>live through a crash first</span>
+        </h1>
+        <p className="mt-4 max-w-[62ch] text-[15.5px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+          Anyone can say they&apos;d stay calm. Here you play through a real market crash with your own amount, answer five short questions, and see
+          the most it makes sense to hold in shares.
+        </p>
+
+        <PlanBanner isExample={isExample} canSave={canSave} what="answers" noun="test" onStart={startOwn} onReset={startOver} />
+
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div id="risk-stage" className="scroll-mt-20 lg:order-2 lg:sticky lg:top-[88px]">
+            {riding ? (
+              <CrashTest amount={test.amount} fmt={fmt} onDone={finishRide} onQuit={() => setRiding(false)} />
+            ) : result ? (
+              <RiskStage
+                result={result}
+                amount={test.amount}
+                era={era}
+                setEra={(id) => {
+                  setEra(id);
+                  setAt(99);
+                }}
+                at={at}
+                setAt={setAt}
+                fmt={fmt}
+              />
+            ) : (
+              <section className={stage}>
+                <p className="font-display text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-[#34d399]">
+                  {left > 0 ? `${left} ${left === 1 ? "question" : "questions"} to go` : "Now the crash test"}
+                </p>
+                <p className="mt-3 max-w-[46ch] text-[15px] leading-7 text-[#eef1ec]/75">
+                  {left > 0
+                    ? "Answer them in any order, then play the crash test. Your limit appears here."
+                    : "Real years, your amount, and two decisions. It takes under a minute."}
+                </p>
+                {answers.choices.length === 0 && (
+                  <button type="button" onClick={startRide} className={`mt-5 ${greenButton}`}>
+                    Start the crash test
+                  </button>
+                )}
+              </section>
+            )}
+          </div>
+
+          <div id="risk-answers" className="scroll-mt-24 lg:order-1">
+            <RiskAnswers
+              test={test}
+              max={exampleAmount(5000000, currency)}
+              step={exampleAmount(10000, currency)}
+              fmt={fmt}
+              onAmount={(amount) => {
+                change({ amount });
+                setRiding(false);
+              }}
+              onAnswer={setAnswer}
+              onRide={startRide}
+              riding={riding}
+              fromCheckup={!isExample && answers.cushion === cushionFrom(profile)}
+            />
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          {result && (
+            <>
+              <div className={levers.length ? "" : "lg:col-span-2"}>
+                <RiskLimits answers={answers} result={result} />
+              </div>
+              <PlanLevers title="What would raise your limit" intro="Changes to your situation, not your courage. A higher limit isn't better, only more room." levers={levers} />
+              <div className="min-w-0 lg:col-span-2">
+                <RiskHoldings holdings={test.holdings} level={LEVELS[result.final]} onChange={(holdings) => change({ holdings })} fmt={fmt} symbol={symbol} isExample={isExample} now={now} />
+              </div>
+            </>
+          )}
+          <div className="min-w-0 lg:col-span-2">
+            <RiskMixes chosen={result?.final} />
+          </div>
+        </div>
+
+        <div className="mx-auto max-w-[860px]">
+          <Methodology />
+          <RiskGuide />
+          <VerdictFAQ items={FAQ_ITEMS} className="mt-14" />
+        </div>
       </div>
     </div>
   );
 }
 
-function ScoreBlock({ label, sub, score, category }) {
+function Methodology() {
+  const shares = LEVELS.map((l) => `${l.mix.shares}%`);
+  const worst = LEVEL_HISTORY.map((h) => `${Math.abs(h.worst).toFixed(0)}%`);
   return (
-    <div className="border border-[#111814]/15 p-5 dark:border-[#eef1ec]/15">
-      <div className="flex items-baseline justify-between">
-        <p className="text-[13px] font-semibold text-[#111814] dark:text-[#eef1ec]">{label}</p>
-        <span className="font-mono-tech text-[13px] tabular-nums text-[#111814]/60 dark:text-[#eef1ec]/55">{score}/100</span>
-      </div>
-      <p className="mt-1 text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">{sub}</p>
-      <div className="mt-3 h-1.5 w-full bg-[#111814]/10 dark:bg-[#eef1ec]/10">
-        <div className="h-full" style={{ width: `${score}%`, backgroundColor: tone.light }} />
-      </div>
-      <p className="mt-2 text-[12.5px] font-semibold text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]" style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}>
-        {category.label}
+    <div className={`mt-14 p-6 ${card}`}>
+      <h2 className={`font-display text-[17px] font-bold ${ink}`}>How this is worked out</h2>
+      <p className={`mt-2 text-[13.5px] leading-6 ${muted}`}>
+        Each limit is one of five levels: {shares.slice(0, -1).join(", ")} or {shares[4]} in shares.
+      </p>
+      <ul className={`mt-2 list-disc space-y-1 pl-5 text-[13.5px] leading-6 ${muted}`}>
+        <li>Time: the five levels in order, from under 3 years to over 15.</li>
+        <li>
+          Money: under a month of cash allows {shares[0]}, 1 to 3 months {shares[1]}, 3 to 6 months {shares[3]}, and more than that {shares[4]}. It drops
+          one level if your income varies, and one if others depend on it. A saved health checkup can lower it further.
+        </li>
+        <li>
+          Nerve: selling everything allows {shares[0]}, selling half {shares[1]}, doing nothing {shares[3]} and buying more {shares[4]}, taking the lower
+          of your two choices. It also can&apos;t pass the level whose worst real year ({worst.join(", ")}) was more than you said you could lose.
+        </li>
+      </ul>
+      <p className={`mt-3 text-[13.5px] leading-6 ${muted}`}>
+        The lowest of the three is the result. The levels are common rules of thumb set by us, not a law of investing. This is a planning tool, not
+        personal financial advice, and past returns don&apos;t promise future ones.
       </p>
     </div>
   );
 }
 
-// Always rendered, not only after the quiz is finished: before this, the
-// page's only text for a first-time visitor (and for Google) was the
-// intro paragraph and the first question.
-function AboutRiskProfiling() {
+function RiskGuide() {
+  const link = "font-semibold underline decoration-current/30 underline-offset-2";
   return (
-    <div className="mt-16 space-y-10">
-      <CalcSection title="How this is computed">
+    <div className="mt-14 space-y-10">
+      <CalcSection title="Risk tolerance vs risk capacity">
         <p>
-          Willingness is a weighted score across {RISK_QUESTIONS.length} questions. How you'd react
-          to a real 20% drop and when you'll need the money count for more than, say, your
-          investing experience. The answers are combined into a score from 0 to 100.
+          Most risk quizzes ask only how you feel. Take two people who both say they&apos;d buy more if shares fell 20%. One has six months of cash and
+          no loans. The other has no cash and an EMI that takes 45% of their pay. They sound equally brave, but only the first can wait out a
+          crash. The second may have to sell at the bottom to pay the bills.
         </p>
         <p>
-          Capacity reuses the same rubric behind your financial health score: savings rate,
-          emergency fund coverage, debt-to-income and net worth. The final profile takes the lower
-          of the two, because being willing to take a loss doesn't help if your finances can't
-          actually absorb one.
-        </p>
-        <p>
-          This is a planning model, not personalized investment advice. Consult a SEBI-registered
-          investment adviser before acting on it.
+          Planners call the feeling risk tolerance and the finances risk capacity. Time matters as much as both: money you need in two years
+          doesn&apos;t belong mostly in shares, whoever you are.
         </p>
       </CalcSection>
 
-      <CalcSection title="Why two scores instead of one">
+      <CalcSection title="What a crash teaches you">
         <p>
-          Most online risk quizzes ask only how you feel about risk. That misses half the picture.
-          Take two people who both say they would buy more if the market fell 20%. The first has
-          six months of expenses saved and no loans. The second has no emergency fund and an EMI
-          that takes 45% of their salary. On paper they have the same appetite for risk, but only
-          the first can sit through a crash without being forced to sell.
+          In the worst of the {YEARS_COUNT} years here, a mix with {LEVELS[4].mix.shares}% in shares lost {Math.abs(LEVEL_HISTORY[4].worst).toFixed(0)}%, and one with{" "}
+          {LEVELS[1].mix.shares}% lost {Math.abs(LEVEL_HISTORY[1].worst).toFixed(0)}%. The bolder mix also grew faster over time: {LEVEL_HISTORY[4].average.toFixed(1)}% a year on average
+          against {LEVEL_HISTORY[1].average.toFixed(1)}%. That extra growth only reaches people who stay invested through the falls.
         </p>
         <p>
-          Financial planners call these two sides risk tolerance (or willingness) and risk
-          capacity. This tool scores them separately and tells you when they disagree, so you can
-          see whether your comfort with risk or your finances are the real limit.
+          So the right mix isn&apos;t the one with the best average. It&apos;s the boldest one you&apos;d still hold on its worst day.
         </p>
-      </CalcSection>
-
-      <CalcSection title="The five risk profiles">
-        <p>
-          Your final score places you in one of five profiles. Each comes with an illustrative
-          model allocation across equity, debt, gold and cash, and the illustrative long-run return
-          range this tool assumes for that mix. Returns are never guaranteed, and higher-equity
-          mixes can fall much further in a bad year.
-        </p>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[480px] text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-[#111814]/15 text-[#111814] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]">
-                <th className="py-2 pr-4 font-semibold">Profile</th>
-                {Object.values(ASSET_LABELS).map((label) => (
-                  <th key={label} className="py-2 pr-4 font-semibold">{label}</th>
-                ))}
-                <th className="py-2 font-semibold">Illustrative return</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono-tech tabular-nums">
-              {Object.entries(ALLOCATION_MODELS).map(([id, model]) => (
-                <tr key={id} className="border-b border-[#111814]/10 dark:border-[#eef1ec]/10">
-                  <td className="py-2 pr-4 font-sans font-semibold text-[#111814] dark:text-[#eef1ec]">{PROFILE_LABELS[id]}</td>
-                  {Object.keys(ASSET_LABELS).map((key) => (
-                    <td key={key} className="py-2 pr-4">{model[key]}%</td>
-                  ))}
-                  <td className="py-2">{model.expectedReturn}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </CalcSection>
 
       <CalcSection title="How to use your result">
         <p>
-          Treat the profile as a starting point for a conversation, not an order. Compare the model
-          allocation with what you hold today across mutual funds, stocks, PPF, EPF, FDs and gold.
-          If your real mix carries far more equity than your profile, a market fall could hurt more
-          than you expect. If it carries far less, you may be giving up growth you can afford.
-        </p>
-        <p>
-          If your capacity score is the one holding you back, the fix is usually not a riskier
-          portfolio but a stronger base: build an emergency fund with the{" "}
-          <Link to="/emergency-fund-calculator" className="font-semibold underline decoration-current/30 underline-offset-2">
+          Treat it as a ceiling, and compare it with what you own across funds, shares, PPF, EPF, deposits and gold. If Money is your lowest limit, a
+          stronger base helps more than a different fund: build cash with the{" "}
+          <Link to="/emergency-fund-calculator" className={link}>
             emergency fund calculator
-          </Link>{" "}
-          or clear expensive debt with the{" "}
-          <Link to="/debt-payoff-planner" className="font-semibold underline decoration-current/30 underline-offset-2">
-            debt payoff planner
           </Link>
-          , then retake the profile.
+          , clear costly loans with the{" "}
+          <Link to="/debt-payoff-planner" className={link}>
+            debt payoff planner
+          </Link>{" "}
+          and see the full picture in the{" "}
+          <Link to="/financial-health-checkup" className={link}>
+            financial health checkup
+          </Link>
+          .
         </p>
         <p>
-          Your capacity score is the same one the{" "}
-          <Link to="/financial-health-checkup" className="font-semibold underline decoration-current/30 underline-offset-2">
-            financial health checkup
-          </Link>{" "}
-          calculates, so that's where to see exactly which part is holding it back. If people
-          depend on your income, check you're covered before taking more risk: the{" "}
-          <Link to="/verdict/insurance-need" className="font-semibold underline decoration-current/30 underline-offset-2">
+          If people depend on your income, check your cover first with the{" "}
+          <Link to="/verdict/insurance-need" className={link}>
             insurance need verdict
-          </Link>{" "}
-          works out how much life cover you need. And to see what a long-term, equity-heavy
-          portfolio can grow into, read{" "}
-          <Link to="/blog/how-much-to-invest-to-become-a-millionaire" className="font-semibold underline decoration-current/30 underline-offset-2">
+          </Link>
+          . To see what steady investing can grow into, read{" "}
+          <Link to="/blog/how-much-to-invest-to-become-a-millionaire" className={link}>
             how much to invest to become a millionaire
           </Link>
           .
         </p>
       </CalcSection>
-
-      <VerdictFAQ items={FAQ_ITEMS} className="border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10" />
     </div>
   );
 }

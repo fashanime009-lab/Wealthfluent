@@ -6,11 +6,11 @@ import Animated3D from "@/components/ui/Animated3D";
 import MostPopularRow from "@/components/calculators/MostPopularRow";
 import { useSettings } from "@/context/SettingsContext";
 import { COUNTRY_GUIDES, COUNTRY_NAMES, CURRENCY_COUNTRY, GUIDES, guideTitle } from "@/data/guides";
-import { DEBTS, DEBT_EXTRA, GOAL_BUDGET, GOALS, HEALTH_PROFILE } from "@/data/toolExamples";
+import { DEBTS, DEBT_EXTRA, GOAL_BUDGET, GOALS, HEALTH_PROFILE, RISK_TEST } from "@/data/toolExamples";
 import dialPoints from "@/data/toolsDialPoints.json";
 import { computeFinancialHealth, healthLevel } from "@/engine/financialProfile";
 import { planGoals } from "@/services/tools/goalPlanEngine";
-import { RISK_QUESTIONS, computeRiskProfile } from "@/engine/riskAnalyzerEngine";
+import { LEVELS, limits } from "@/services/tools/riskPlan";
 import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
@@ -26,11 +26,8 @@ const MINIMUM_ONLY = compareDebtStrategies({ debts: DEBTS, extraMonthly: 0 }).av
 
 const PLAN = planGoals({ goals: GOALS.map((g) => ({ ...g, due: g.months, rate: 5 })), monthly: GOAL_BUDGET });
 
-// The boldest answer to every question, against the checkup's example finances.
-const RISK = computeRiskProfile({
-  answers: Object.fromEntries(RISK_QUESTIONS.map((q) => [q.id, Math.max(...q.options.map((o) => o.score))])),
-  profile: HEALTH_PROFILE,
-});
+const RISK = limits(RISK_TEST.answers, null);
+const riskBar = (label, level, good) => ({ label, pct: LEVELS[level].mix.shares, value: `${LEVELS[level].mix.shares}% in shares`, good });
 
 const TOOLS = [
   {
@@ -73,14 +70,14 @@ const TOOLS = [
     Icon: Gauge,
     chip: "Find my risk level",
     title: "Investment Risk Analyzer",
-    desc: "Eight questions on how much risk you want, checked against how much your finances can take.",
-    setup: () => "The boldest answers, with the checkup's example finances",
+    desc: "Play through a real market crash with your own amount, then see the most it makes sense to hold in shares.",
+    setup: () => "Money needed in 10 to 15 years, 1 to 3 months of cash, and calm in the crash test",
     bars: () => [
-      { label: "Risk you want", pct: RISK.willingness, value: `${RISK.willingness}/100` },
-      { label: "Risk you can afford", pct: RISK.capacity, value: `${RISK.capacity}/100` },
-      { label: "Shares in the example mix", pct: RISK.allocation.equity, value: `${RISK.allocation.equity}%`, good: true },
+      riskBar("Your time allows", RISK.time, true),
+      riskBar("Your finances allow", RISK.money, false),
+      riskBar("Your nerve allows", RISK.nerve, true),
     ],
-    result: () => `Lands on ${RISK.finalCategory.label}: the lower of the two decides.`,
+    result: () => `Up to ${LEVELS[RISK.final].mix.shares}% in shares: the lowest limit decides.`,
   },
 ];
 
