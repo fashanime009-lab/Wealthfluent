@@ -1,3 +1,5 @@
+import { tippingPoint } from "./tippingPoint.js";
+
 // Lease vs Buy a Car — same logic shape as Rent vs Buy: whichever option
 // costs less upfront/monthly, the difference gets invested. Net worth at
 // the end = asset value (resale minus loan owed) vs invested portfolio.
@@ -26,35 +28,28 @@ export function calculateLeaseVsBuy({
   const totalMonths = years * 12;
   const monthlyInvestReturn = investReturnPct / 12 / 100;
 
-  // Both start with the same capital, so whichever option needs less cash
-  // upfront keeps the difference and invests it. If the lease's
-  // due-at-signing is bigger than the buyer's down payment, it's the BUYER
-  // who keeps the spare cash (an earlier version subtracted that gap from
-  // the buyer instead, so a costlier lease made buying look worse).
-  const upfrontGap = downPayment - dueAtSigning;
-  let portfolio = Math.max(0, upfrontGap);
-  const buyerSpareCash = Math.max(0, -upfrontGap);
+  // Both start with the same capital, and whoever pays less invests what
+  // they save: upfront, and again every month. Once the loan is paid off
+  // that is the buyer, while the lease payments go on.
+  let lesseePortfolio = Math.max(0, downPayment - dueAtSigning);
+  let buyerPortfolio = Math.max(0, dueAtSigning - downPayment);
+  let balance = loanAmount;
+  let carValue = carPrice;
+  const series = [];
 
   for (let month = 1; month <= totalMonths; month++) {
     const emiThisMonth = month <= loanMonths ? emi : 0;
-    const diff = emiThisMonth - monthlyLease;
-    portfolio = portfolio * (1 + monthlyInvestReturn) + diff;
+    lesseePortfolio = lesseePortfolio * (1 + monthlyInvestReturn) + Math.max(0, emiThisMonth - monthlyLease);
+    buyerPortfolio = buyerPortfolio * (1 + monthlyInvestReturn) + Math.max(0, monthlyLease - emiThisMonth);
+    balance = month < loanMonths ? balance * (1 + monthlyRate) - emi : 0;
+    if (month % 12 === 0) {
+      carValue *= 1 - depreciationPct / 100;
+      series.push({ year: month / 12, buy: carValue - balance + buyerPortfolio, lease: lesseePortfolio });
+    }
   }
 
-  const carResaleValue = carPrice * Math.pow(1 - depreciationPct / 100, years);
-
-  const monthsElapsed = Math.min(totalMonths, loanMonths);
-  const remainingBalance =
-    monthsElapsed >= loanMonths
-      ? 0
-      : monthlyRate === 0
-      ? loanAmount - emi * monthsElapsed
-      : loanAmount * Math.pow(1 + monthlyRate, monthsElapsed) -
-        emi * ((Math.pow(1 + monthlyRate, monthsElapsed) - 1) / monthlyRate);
-
-  const buyerSpareCashGrown = buyerSpareCash * Math.pow(1 + monthlyInvestReturn, totalMonths);
-  const buyerNetWorth = carResaleValue - Math.max(0, remainingBalance) + buyerSpareCashGrown;
-  const lesseeNetWorth = portfolio;
+  const buyerNetWorth = carValue - balance + buyerPortfolio;
+  const lesseeNetWorth = lesseePortfolio;
   const gap = buyerNetWorth - lesseeNetWorth;
   const gapPct = (Math.abs(gap) / Math.max(Math.abs(buyerNetWorth), Math.abs(lesseeNetWorth), 1)) * 100;
 
@@ -64,13 +59,25 @@ export function calculateLeaseVsBuy({
   return {
     emi,
     downPayment,
-    carResaleValue,
-    remainingBalance: Math.max(0, remainingBalance),
+    carResaleValue: carValue,
+    remainingBalance: balance,
+    buyerPortfolio,
     buyerNetWorth,
     lesseeNetWorth,
     gap,
     gapPct,
     winner: gap > 0 ? "buy" : "lease",
     tone,
+    series,
+  };
+}
+
+/** The lease payment, yearly loss in value and loan rate at which the two tie. */
+export function leaseVsBuyTippingPoints(inputs) {
+  const tie = (key, high) => tippingPoint(calculateLeaseVsBuy, inputs, key, 0, high);
+  return {
+    monthlyLease: tie("monthlyLease", inputs.carPrice),
+    depreciationPct: tie("depreciationPct", 90),
+    loanRate: tie("loanRate", 60),
   };
 }
