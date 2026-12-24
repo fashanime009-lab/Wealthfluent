@@ -1,22 +1,10 @@
-import { planColor, shade } from "@/components/plan/colors";
+import Block from "@/components/plan/Block";
+import { planColor } from "@/components/plan/colors";
 
 const W = 640;
 const H = 336;
 const BASE = 282;
 const TALL = 226;
-
-const points = (...list) => list.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-
-function Block({ x, y, half, height, color, light = 0.36 }) {
-  const deep = half / 2;
-  return (
-    <g>
-      <polygon points={points([x - half, y - height], [x, y + deep - height], [x, y + deep], [x - half, y])} fill={color} />
-      <polygon points={points([x + half, y - height], [x, y + deep - height], [x, y + deep], [x + half, y])} fill={shade(color, -0.34)} />
-      <polygon points={points([x, y - deep - height], [x + half, y - height], [x, y + deep - height], [x - half, y - height])} fill={shade(color, light)} />
-    </g>
-  );
-}
 
 /**
  * Money year by year as 3D columns, stacked by what it's held in.
