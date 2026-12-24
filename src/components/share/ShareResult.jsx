@@ -4,7 +4,7 @@ import { renderShareCard, downloadBlob } from "@/utils/shareCard";
 import { trackEvent } from "@/lib/analytics";
 
 const buttonClass =
-  "inline-flex items-center gap-2 border border-[#111814]/20 px-4 py-2.5 text-[13px] font-semibold text-[#111814]/80 transition hover:border-[#111814]/35 hover:text-[#111814] dark:border-[#eef1ec]/20 dark:text-[#eef1ec]/80 dark:hover:border-[#eef1ec]/35 dark:hover:text-[#eef1ec]";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border border-[#111814]/20 px-4 py-2 text-[13px] font-semibold text-[#111814]/80 transition hover:border-[#111814]/35 hover:text-[#111814] dark:border-[#eef1ec]/20 dark:text-[#eef1ec]/80 dark:hover:border-[#eef1ec]/35 dark:hover:text-[#eef1ec]";
 
 /**
  * The share/download UI for a calculated result — reusable across any page
@@ -114,7 +114,7 @@ export default function ShareResult({
   const redditUrl = `https://www.reddit.com/submit?url=${encodeURIComponent(shareUrl)}&title=${encodeURIComponent(shareText)}`;
 
   return (
-    <div className="border border-[#111814]/12 bg-[#ffffff] p-6 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
+    <div className="rounded-2xl border border-[#111814]/10 bg-[#ffffff] p-6 dark:border-[#eef1ec]/10 dark:bg-[#0f1714]">
       <p className="text-[12px] font-semibold uppercase tracking-wide text-[#111814]/60 dark:text-[#eef1ec]/50">
         {title}
       </p>

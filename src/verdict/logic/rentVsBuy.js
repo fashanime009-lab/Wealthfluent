@@ -40,10 +40,6 @@ export function calculateRentVsBuy({
   for (let month = 1; month <= totalMonths; month++) {
     const yearIndex = Math.floor((month - 1) / 12);
 
-    if (month > 1 && (month - 1) % 12 === 0) {
-      homeValue = homeValue * (1 + homeAppreciationPct / 100);
-    }
-
     const rentThisMonth = monthlyRent * Math.pow(1 + rentGrowthPct / 100, yearIndex);
     const maintenanceThisMonth = (homeValue * (maintenancePct / 100)) / 12;
     const emiThisMonth = month <= loanMonths ? emi : 0;
@@ -56,6 +52,10 @@ export function calculateRentVsBuy({
     portfolio = portfolio * (1 + monthlyInvestReturn) + diff;
 
     if (month % 12 === 0) {
+      // The home gains a year's growth at the end of each year, so after 10
+      // years it has grown 10 times. (An earlier version did this at the
+      // start of the next year, which left the buyer a year of growth short.)
+      homeValue = homeValue * (1 + homeAppreciationPct / 100);
       const elapsed = month;
       const remaining =
         elapsed >= loanMonths
@@ -104,5 +104,30 @@ export function calculateRentVsBuy({
     winner: gap > 0 ? "buy" : "rent",
     tone,
     series,
+  };
+}
+
+// The value of one input at which the two sides tie, everything else kept as
+// it is, or null if no value in the range does it.
+function tippingPoint(inputs, key, low, high) {
+  const buyingWins = (value) => calculateRentVsBuy({ ...inputs, [key]: value }).gap > 0;
+  const atHigh = buyingWins(high);
+  if (buyingWins(low) === atHigh) return null;
+  let lo = low;
+  let hi = high;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (buyingWins(mid) === atHigh) hi = mid;
+    else lo = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/** What rent, home growth or investment return would have to be for a tie. */
+export function rentVsBuyTippingPoints(inputs) {
+  return {
+    monthlyRent: tippingPoint(inputs, "monthlyRent", 0, inputs.homePrice * 0.02),
+    homeAppreciationPct: tippingPoint(inputs, "homeAppreciationPct", 0, 20),
+    investReturnPct: tippingPoint(inputs, "investReturnPct", 0, 25),
   };
 }
