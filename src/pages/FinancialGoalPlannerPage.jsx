@@ -4,6 +4,7 @@ import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
 import { monthsUntil, monthsToReach, compareStrategies } from "@/engine/goalOptimizerEngine";
 import { TOOL_TONES } from "@/data/toolTones";
+import { GOAL_BUDGET, GOALS } from "@/data/toolExamples";
 import { TONE_COLOR } from "@/components/verdict/palette";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
@@ -24,13 +25,7 @@ const STRATEGY_META = {
 
 // Worked example for the guide below, run through the real engine at load
 // so the numbers in the text always match what the tool itself would show.
-const EXAMPLE_BUDGET = 30000;
-const EXAMPLE_GOALS = [
-  { id: "wedding", name: "Wedding", targetAmount: 600000, currentAmount: 0, months: 12, importance: 5, riskProfile: "conservative" },
-  { id: "emergency", name: "Emergency fund", targetAmount: 150000, currentAmount: 0, months: 12, importance: 4, riskProfile: "conservative" },
-  { id: "laptop", name: "New laptop", targetAmount: 120000, currentAmount: 0, months: 12, importance: 4, riskProfile: "conservative" },
-];
-const EXAMPLE = compareStrategies(EXAMPLE_GOALS, EXAMPLE_BUDGET);
+const EXAMPLE = compareStrategies(GOALS, GOAL_BUDGET);
 const exampleGoal = (strategy, id) => EXAMPLE[strategy].allocations.find((g) => g.id === id);
 
 const FAQ_ITEMS = [
@@ -120,7 +115,7 @@ export default function FinancialGoalPlannerPage() {
     document.getElementById("planner-goals")?.scrollIntoView({ behavior: "smooth", block: "start" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [budget, setBudget] = useState(() => load()?.budget ?? exampleAmount(30000, settings.currency));
+  const [budget, setBudget] = useState(() => load()?.budget ?? exampleAmount(GOAL_BUDGET, settings.currency));
   const [editingId, setEditingId] = useState(null);
 
   useEffect(() => {
@@ -540,7 +535,7 @@ function GoalPlannerGuide() {
     <div className="mt-14 space-y-10">
       <CalcSection title="A worked example">
         <p>
-          Say you can set aside {inr(EXAMPLE_BUDGET)} a month and have three goals, all due in 12
+          Say you can set aside {inr(GOAL_BUDGET)} a month and have three goals, all due in 12
           months and all saved conservatively: a {inr(600000)} wedding (importance 5), a{" "}
           {inr(150000)} emergency fund (importance 4) and a {inr(120000)} laptop (importance 4).
           Fully funding them needs about {inr(needs.wedding)}, {inr(needs.emergency)} and{" "}

@@ -188,7 +188,7 @@ export default function Navbar() {
                     aria-expanded={open === item.id}
                     aria-haspopup="true"
                     className={({ isActive }) =>
-                      `relative z-[1] flex h-9 items-center gap-1 rounded-xl px-3 text-[13.5px] xl:px-3.5 font-semibold transition ${
+                      `relative z-[1] flex h-9 items-center gap-1 rounded-xl px-2.5 text-[13.5px] xl:px-3.5 font-semibold transition ${
                         activeFor(item, isActive) || open === item.id
                           ? "text-[#111814] dark:text-[#eef1ec]"
                           : "text-[#111814]/60 hover:text-[#111814] dark:text-[#eef1ec]/55 dark:hover:text-[#eef1ec]"

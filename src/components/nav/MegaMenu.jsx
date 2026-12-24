@@ -18,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import useTilt from "@/hooks/useTilt";
+import { COUNTRY_GUIDES, CURRENCY_COUNTRY, GUIDES, guideTitle } from "@/data/guides";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
 import { sipFutureValue } from "@/utils/projections";
@@ -58,38 +59,6 @@ const TOOLS = [
   { to: "/financial-health-checkup", title: "Financial Health Checkup", Icon: HeartPulse },
   { to: "/debt-payoff-planner", title: "Debt Payoff Planner", Icon: PiggyBank },
 ];
-// The two guides for everyone, then one row per topic with a button per
-// country, so a new country is one more button rather than one more line.
-const GUIDES = [
-  { to: "/how-am-i-doing-financially-for-my-age", title: "How am I doing for my age?" },
-  { to: "/am-i-in-the-top-1-percent-globally", title: "Am I in the top 1% globally?" },
-];
-const COUNTRY_NAMES = { US: "the US", UK: "the UK", CA: "Canada", AU: "Australia", IN: "India" };
-const COUNTRY_GUIDES = [
-  {
-    topic: "Net worth by age",
-    links: [
-      { c: "US", to: "/net-worth-by-age-usa" },
-      { c: "UK", to: "/net-worth-by-age-uk" },
-      { c: "CA", to: "/net-worth-by-age-canada" },
-      { c: "AU", to: "/net-worth-by-age-australia" },
-    ],
-  },
-  {
-    topic: "Top 1% income",
-    links: [
-      { c: "US", to: "/top-1-percent-income-usa" },
-      { c: "UK", to: "/top-1-percent-income-uk" },
-      { c: "CA", to: "/top-1-percent-income-canada" },
-      { c: "AU", to: "/top-1-percent-income-australia" },
-      { c: "IN", to: "/am-i-in-the-top-1-percent-india", title: "Am I in the top 1% in India?" },
-    ],
-  },
-];
-// The visitor's country, as far as their currency setting says.
-const CURRENCY_COUNTRY = { USD: "US", GBP: "UK", CAD: "CA", AUD: "AU", INR: "IN" };
-const guideTitle = (topic, l) => l.title || `${topic} in ${COUNTRY_NAMES[l.c]}`;
-
 const heading = "text-[11px] font-bold uppercase tracking-[0.08em] text-[#111814]/45 dark:text-[#eef1ec]/40";
 const rowLink =
   "group/row flex items-start gap-3 rounded-xl p-2.5 transition hover:bg-[#111814]/[0.045] focus-visible:bg-[#111814]/[0.045] dark:hover:bg-[#eef1ec]/[0.06] dark:focus-visible:bg-[#eef1ec]/[0.06]";
