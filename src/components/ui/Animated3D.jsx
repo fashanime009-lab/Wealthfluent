@@ -69,7 +69,8 @@ export default function Animated3D({ name, label, className = "", aspect = "1000
       className={`hidden lg:block ${className}`}
       // The renders include a soft ground/wall shadow that otherwise ends in
       // a hard rectangle at the frame edge; fade the edges out.
-      style={{ aspectRatio: aspect, maskImage: fade, WebkitMaskImage: fade }}
+      // `fade` can be two gradients (sides, then top and bottom): both apply.
+      style={{ aspectRatio: aspect, maskImage: fade, WebkitMaskImage: fade, maskComposite: "intersect" }}
     >
       {mode === "still" && <img src={poster} alt="" className="h-full w-full" />}
       {(mode === "safari" || mode === "webm") && (

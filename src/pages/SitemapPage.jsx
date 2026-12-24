@@ -9,7 +9,7 @@ const sitemapSections = [
     pages: [
       { name: "Home", path: "/", description: "Main landing page" },
       { name: "Blog", path: "/blog", description: "Real numbers on investing, saving and planning" },
-      { name: "About Us", path: "/about", description: "Learn about FINAIW" },
+      { name: "About Us", path: "/about", description: "Who runs FINAIW, how to check our numbers, and what we got wrong" },
       { name: "Contact Us", path: "/contact", description: "Get in touch" },
       { name: "Help Center", path: "/help", description: "FAQs and support" },
       { name: "Feedback", path: "/feedback", description: "Share your thoughts" },
