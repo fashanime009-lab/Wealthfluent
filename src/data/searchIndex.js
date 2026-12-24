@@ -57,7 +57,7 @@ export const searchIndex = [
   // Tools
   { title: "All Tools", description: "Browse all tools", path: "/tools", category: "Tool" },
   { title: "Financial Goal Planner", description: "Plan several goals from one monthly amount, and see when each is ready", path: "/financial-goal-planner", category: "Tool" },
-  { title: "Investment Risk Analyzer", description: "A real risk-profiling quiz reconciled against your real finances", path: "/investment-risk-analyzer", category: "Tool" },
+  { title: "Investment Risk Analyzer", description: "Play through a real crash and find how much to hold in shares", path: "/investment-risk-analyzer", category: "Tool" },
   { title: "Financial Health Checkup", description: "Your score out of 100, what to do next, and how it changes", path: "/financial-health-checkup", category: "Tool" },
   { title: "Debt Payoff Strategy Planner", description: "Snowball vs avalanche debt payoff, simulated month by month", path: "/debt-payoff-planner", category: "Tool" },
   { title: "Goals", description: "Track your savings goals", path: "/goals", category: "Tool" },
