@@ -9,9 +9,12 @@ import VerdictChart from "@/components/verdict/VerdictChart";
 import VerdictContent from "@/components/verdict/VerdictContent";
 import { DEBT_VS_INVEST } from "@/data/verdictContent";
 import { calculateDebtVsInvest } from "@/verdict/logic/debtVsInvest";
+import { VERDICT_DEFAULTS } from "@/verdict/defaults";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
+
+const D = VERDICT_DEFAULTS.debtVsInvest;
 
 export default function DebtVsInvestPage() {
   const { settings } = useSettings();
@@ -20,12 +23,12 @@ export default function DebtVsInvestPage() {
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => DEBT_VS_INVEST(currency), [currency]);
 
-  const [debtBalance, setDebtBalance] = useState(() => inr(500000));
-  const [debtRate, setDebtRate] = useState(16);
-  const [minPayment, setMinPayment] = useState(() => inr(15000));
-  const [extra, setExtra] = useState(() => inr(10000));
-  const [investReturnPct, setInvestReturnPct] = useState(12);
-  const [years, setYears] = useState(5);
+  const [debtBalance, setDebtBalance] = useState(() => inr(D.debtBalance));
+  const [debtRate, setDebtRate] = useState(D.debtRate);
+  const [minPayment, setMinPayment] = useState(() => inr(D.minPayment));
+  const [extra, setExtra] = useState(() => inr(D.extra));
+  const [investReturnPct, setInvestReturnPct] = useState(D.investReturnPct);
+  const [years, setYears] = useState(D.years);
 
   const result = useMemo(
     () => calculateDebtVsInvest({ debtBalance, debtRate, minPayment, extra, investReturnPct, years }),

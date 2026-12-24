@@ -8,9 +8,12 @@ import VerdictResult from "@/components/verdict/VerdictResult";
 import VerdictContent from "@/components/verdict/VerdictContent";
 import { LEASE_VS_BUY } from "@/data/verdictContent";
 import { calculateLeaseVsBuy } from "@/verdict/logic/leaseVsBuy";
+import { VERDICT_DEFAULTS } from "@/verdict/defaults";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
+
+const D = VERDICT_DEFAULTS.leaseVsBuy;
 
 export default function LeaseVsBuyPage() {
   const { settings } = useSettings();
@@ -19,15 +22,15 @@ export default function LeaseVsBuyPage() {
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => LEASE_VS_BUY(currency), [currency]);
 
-  const [carPrice, setCarPrice] = useState(() => inr(1200000));
-  const [downPaymentPct, setDownPaymentPct] = useState(20);
-  const [loanRate, setLoanRate] = useState(9);
-  const [loanTenureYears, setLoanTenureYears] = useState(5);
-  const [monthlyLease, setMonthlyLease] = useState(() => inr(18000));
-  const [dueAtSigning, setDueAtSigning] = useState(() => inr(100000));
-  const [depreciationPct, setDepreciationPct] = useState(15);
-  const [investReturnPct, setInvestReturnPct] = useState(10);
-  const [years, setYears] = useState(5);
+  const [carPrice, setCarPrice] = useState(() => inr(D.carPrice));
+  const [downPaymentPct, setDownPaymentPct] = useState(D.downPaymentPct);
+  const [loanRate, setLoanRate] = useState(D.loanRate);
+  const [loanTenureYears, setLoanTenureYears] = useState(D.loanTenureYears);
+  const [monthlyLease, setMonthlyLease] = useState(() => inr(D.monthlyLease));
+  const [dueAtSigning, setDueAtSigning] = useState(() => inr(D.dueAtSigning));
+  const [depreciationPct, setDepreciationPct] = useState(D.depreciationPct);
+  const [investReturnPct, setInvestReturnPct] = useState(D.investReturnPct);
+  const [years, setYears] = useState(D.years);
 
   const result = useMemo(
     () => calculateLeaseVsBuy({ carPrice, downPaymentPct, loanRate, loanTenureYears, monthlyLease, dueAtSigning, depreciationPct, investReturnPct, years }),
