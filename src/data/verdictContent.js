@@ -10,7 +10,7 @@ import { VERDICT_DEFAULTS } from "@/verdict/defaults";
 import { calculateLeaseVsBuy } from "@/verdict/logic/leaseVsBuy";
 import { calculateInsuranceNeed } from "@/verdict/logic/insuranceNeed";
 import { calculateDebtVsInvest } from "@/verdict/logic/debtVsInvest";
-import { calculateTermVsEndowment } from "@/verdict/logic/termVsEndowment";
+import { calculateTermVsEndowment, termVsEndowmentTippingPoints } from "@/verdict/logic/termVsEndowment";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 
@@ -429,8 +429,11 @@ export function DEBT_VS_INVEST(currency) {
 
 export function TERM_VS_ENDOWMENT(currency) {
   const { inr, fmt } = currencyHelpers(currency);
-  const DEFAULT = { annualPremiumBudget: inr(40000), termPremium: inr(12000), years: 20, investReturnPct: 12, endowmentReturnPct: 5.5 };
+  const D = VERDICT_DEFAULTS.termVsEndowment;
+  const DEFAULT = { ...D, annualPremiumBudget: inr(D.annualPremiumBudget), termPremium: inr(D.termPremium) };
   const base = calculateTermVsEndowment(DEFAULT);
+  const tips = termVsEndowmentTippingPoints(DEFAULT);
+  const ahead = (r) => `${r.winner === "termInvest" ? "term plus investing" : "the endowment"} is ahead by about ${fmt(Math.abs(r.gap))}`;
   const ir8 = calculateTermVsEndowment({ ...DEFAULT, investReturnPct: 8 });
   const ir6 = calculateTermVsEndowment({ ...DEFAULT, investReturnPct: 6 });
   const y10 = calculateTermVsEndowment({ ...DEFAULT, years: 10 });
@@ -444,7 +447,7 @@ export function TERM_VS_ENDOWMENT(currency) {
       {
         title: "How this verdict is calculated",
         paragraphs: [
-          "Both paths spend the same total budget every year, so the comparison is on equal footing. In the first, you buy a term policy for its premium and invest everything else in the market. In the second, the whole budget goes into an endowment or ULIP policy, which grows at whatever return it delivers after its charges. Both are simulated year by year, and the tool compares the maturity value of each at the end of your horizon. Total premiums paid are identical.",
+          "Both paths spend the same total budget every year, so the comparison is on equal footing. In the first, you buy a term policy for its premium and invest everything else in the market. In the second, the whole budget goes into an endowment or ULIP policy, which grows at whatever return it delivers after its charges. Premiums are paid at the start of each year, as insurers ask for them. Both are simulated year by year, and the tool compares the maturity value of each at the end of your horizon. Total premiums paid are identical.",
         ],
       },
       {
@@ -480,15 +483,15 @@ export function TERM_VS_ENDOWMENT(currency) {
         grid: [
           {
             title: "Market return",
-            text: `The two tie at a market return of about 8.8%. Below that, the endowment's maturity value is higher on paper — by about ${fmt(Math.abs(ir8.gap))} at 8% and about ${fmt(Math.abs(ir6.gap))} at 6% — because it puts more of the budget to work each year.`,
+            text: `The two tie at a market return of about ${tips.investReturnPct.toFixed(1)}%. Below that, the endowment's maturity value is higher on paper — by about ${fmt(Math.abs(ir8.gap))} at 8% and about ${fmt(Math.abs(ir6.gap))} at 6% — because it puts more of the budget to work each year.`,
           },
           {
             title: "Endowment return",
-            text: "Against a 12% market, the endowment would need to net about 8.9% a year to match. That's why the return your specific policy actually delivers after charges is the number to find out.",
+            text: `Against a 12% market, the endowment would need to net about ${tips.endowmentReturnPct.toFixed(1)}% a year to match. That's why the return your specific policy actually delivers after charges is the number to find out.`,
           },
           {
             title: "Time horizon",
-            text: `Compounding needs time. At 10 years the two are nearly tied — the endowment is ahead by about ${fmt(Math.abs(y10.gap))} — while at 30 years term plus investing is ahead by about ${fmt(Math.abs(y30.gap))}.`,
+            text: `Compounding needs time. At 10 years the two are nearly tied: ${ahead(y10)}. At 30 years, ${ahead(y30)}.`,
           },
           {
             title: "Size of the term premium",
@@ -537,7 +540,7 @@ export function TERM_VS_ENDOWMENT(currency) {
       { q: "Isn't an endowment or ULIP better because it combines insurance and investment?", a: "Bundling is exactly the problem, not the benefit. The insurance portion inside these plans is far more expensive per unit of cover than a term plan, and the investment portion typically returns less than investing the same money directly — you end up with a mediocre version of both instead of a good version of either." },
       { q: "What if I've already bought an endowment or ULIP policy?", a: "Surrendering early usually comes with a real cost, so it's worth checking the surrender value and any remaining lock-in before deciding — this tool is best used before buying, to compare the two paths up front." },
       { q: "Does this account for the tax treatment of maturity proceeds?", a: "No — this only compares raw maturity value from the premium and assumed returns. Tax treatment on both sides can matter and depends on current rules and your specific policy, so it's worth checking separately." },
-      { q: "Isn't the endowment's return guaranteed?", a: `Parts of it may be, depending on the plan, and that predictability is a genuine benefit. But a guaranteed low return is still a low return: enter the effective return your policy actually delivers and see how far it sits below the break-even of about 8.9% against a 12% market.` },
+      { q: "Isn't the endowment's return guaranteed?", a: `Parts of it may be, depending on the plan, and that predictability is a genuine benefit. But a guaranteed low return is still a low return: enter the effective return your policy actually delivers and see how far it sits below the break-even of about ${tips.endowmentReturnPct.toFixed(1)}% against a 12% market.` },
       { q: "How do I work out an endowment plan's real return?", a: "Ask for the benefit illustration and surrender schedule, then calculate the effective annual return from the premiums you'd pay against the maturity amount it projects. That figure, after all charges, is what to enter as the endowment return." },
       { q: "How much cover should the term plan have?", a: "Enough to close the gap between what your dependents would need and what you already have. The Insurance Need verdict does this calculation from your income, loans, goals and savings, rather than guessing at a multiple of your salary." },
       { q: "Can I keep an existing policy and add a term plan?", a: "Yes, and that's common. Existing cover counts toward what you already have, so add term cover to close the remaining gap, and decide separately whether the older policy is worth continuing given its surrender value." },
