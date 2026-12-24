@@ -1,79 +1,173 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
-import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
-import { TOOL_TONES } from "@/data/toolTones";
-import { DEBTS, DEBT_EXTRA } from "@/data/toolExamples";
+import CalcSection from "@/components/calculators/CalcSection";
+import SliderField from "@/components/calculators/SliderField";
+import VerdictFAQ from "@/components/verdict/VerdictFAQ";
+import DebtCurve from "@/components/debt/DebtCurve";
+import DebtLevers from "@/components/debt/DebtLevers";
+import DebtList from "@/components/debt/DebtList";
+import DebtMonth from "@/components/debt/DebtMonth";
+import DebtOrder from "@/components/debt/DebtOrder";
+import DebtSchedule from "@/components/debt/DebtSchedule";
+import DebtStage from "@/components/debt/DebtStage";
+import { nextColor } from "@/components/debt/debtColors";
+import { card, field, green, ink, muted } from "@/components/debt/debtStyles";
+import { DEBT_EXTRA } from "@/data/toolExamples";
+import { currencies } from "@/data/currencies";
 import { useSettings } from "@/context/SettingsContext";
+import { compareDebtStrategies, extraNeeded } from "@/services/tools/debtPayoffStrategy";
+import {
+  addMonths,
+  clearedDebts,
+  compare,
+  deletePlan,
+  emptyPlan,
+  examplePlan,
+  freedUp,
+  loadPlan,
+  markPaid,
+  monthName,
+  monthsBetween,
+  run,
+  savePlan,
+  thisMonth,
+  undoPaid,
+} from "@/services/tools/debtPlan";
+import { trackEvent } from "@/lib/analytics";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
-import { currencies } from "@/data/currencies";
-import VerdictFAQ from "@/components/verdict/VerdictFAQ";
-import CalcSection from "@/components/calculators/CalcSection";
-import { Link } from "react-router-dom";
-
-const tone = TOOL_TONES.debtStrategy;
-const STORAGE_KEY = "finaiw-debt-payoff-planner";
 
 const FAQ_ITEMS = [
   { q: "Why do snowball and avalanche sometimes take the same number of months?", a: "When your extra payment is large relative to your balances, both strategies clear everything at close to the same pace — the difference is mainly in total interest paid, and in which debt disappears first (a real psychological factor snowball is built around)." },
   { q: "Which is better, snowball or avalanche?", a: "Avalanche always pays the same or less total interest, because the most expensive debt shrinks first. Snowball can pay a little more interest but clears small debts sooner, and those early wins help many people keep going. If the interest difference is small, pick the one you'll actually stick to." },
   { q: "Should I invest or pay off debt first?", a: "Compare the loan's interest rate with what you can realistically earn after tax. Credit card debt at 36% a year beats almost any investment return, so clear it first. A home loan at 8 to 9% is a closer call. The debt vs invest verdict on FINAIW works through that decision with your own numbers." },
-  { q: "Does the order I enter debts in matter?", a: "No — each strategy re-sorts your list internally: snowball by smallest balance first, avalanche by highest interest rate first, regardless of the order you typed them in." },
-  { q: "What if my minimum payments don't even cover the interest?", a: "That's negative amortization — the balance would grow forever no matter which strategy you pick. If the tool can't find a payoff month within 50 years, it'll tell you rather than show a misleading number; the fix is almost always more extra payment, not a better strategy." },
+  { q: "Does the order I enter debts in matter?", a: "No. The plan sorts them itself: smallest balance first for snowball, highest interest rate first for avalanche." },
+  { q: "What if my payments don't even cover the interest?", a: "Then the balance grows however long you pay. The planner tells you when that happens and works out the extra amount a month that would clear everything within 10 years." },
+  { q: "Is my debt information stored or shared?", a: "Your plan is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices. You can delete it with Start over, or from Settings." },
 ];
 
-function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+// 1, 2 or 5 followed by zeros: the nearest easy amount at or above `n`.
+function roundUp(n) {
+  const power = 10 ** Math.floor(Math.log10(Math.max(1, n)));
+  return [1, 2, 5, 10].find((m) => m * power >= n) * power;
 }
 
-function emptyDebt(currency) {
-  return {
-    id: `d_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    name: "",
-    balance: exampleAmount(100000, currency),
-    rate: 18,
-    minPayment: exampleAmount(3000, currency),
-  };
-}
+// Changes worth showing for this plan, each run through the full simulation.
+// `apply` is left out where the change isn't the visitor's to make here.
+function findLevers({ plan, debts, result, fmt, change }) {
+  if (!result.months) return [];
+  const more = roundUp(result.budget * 0.1);
+  const once = roundUp(result.budget * 2);
+  const lump = { amount: plan.lump.amount + once, month: plan.month };
+  const dearest = [...debts].sort((a, b) => b.rate - a.rate)[0];
+  const halfRate = Math.round(dearest.rate) / 2;
 
-function defaultDebts(currency) {
-  return DEBTS.map((d) => ({ ...d, balance: exampleAmount(d.balance, currency), minPayment: exampleAmount(d.minPayment, currency) }));
+  const options = [
+    { label: `${fmt(more)} more every month`, change: { extra: plan.extra + more }, apply: true },
+    // Only when no one-off is planned already, or this would move it.
+    plan.lump.amount === 0 && { label: `A one-off ${fmt(once)} in ${monthName(plan.month)}`, change: { lump }, apply: true, note: "A bonus, a tax refund or something you sell." },
+    dearest.rate >= 15 && {
+      label: `${dearest.name || "Your dearest debt"} at ${halfRate}%, not ${dearest.rate}%`,
+      change: { debts: plan.debts.map((d) => (d.id === dearest.id ? { ...d, rate: halfRate } : d)) },
+      note: "By moving it to a cheaper loan, or asking the lender. Count any transfer fee against this.",
+    },
+  ].filter(Boolean);
+
+  return options
+    .map((o) => {
+      const r = run(plan, o.change);
+      return {
+        label: o.label,
+        note: o.note,
+        months: r.months ? result.months - r.months : 0,
+        interest: result.totalInterest - r.totalInterest,
+        apply: o.apply ? () => change(o.change) : null,
+      };
+    })
+    .filter((o) => o.interest >= 1);
 }
 
 export default function DebtPayoffPlannerPage() {
   const { settings } = useSettings();
-  const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
-  const symbol = (currencies.find((c) => c.code === settings.currency) || currencies[0]).symbol;
+  const currency = settings.currency;
+  const fmt = (v) => formatCurrency(v, currency, settings.compactNumbers);
+  const symbol = (currencies.find((c) => c.code === currency) || currencies[0]).symbol;
+  const inr = (rupees) => exampleAmount(rupees, currency);
 
-  const [debts, setDebts] = useState(() => load()?.debts || defaultDebts(settings.currency));
-  const [extraMonthly, setExtraMonthly] = useState(() => load()?.extraMonthly ?? exampleAmount(DEBT_EXTRA, settings.currency));
-  const [editingId, setEditingId] = useState(null);
+  const [now] = useState(() => thisMonth());
+  const [saved, setSaved] = useState(() => loadPlan(now));
+  const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
+  const [canSave, setCanSave] = useState(true);
+  const [editing, setEditing] = useState(null);
+  const [at, setAt] = useState(0);
+  const [resetting, setResetting] = useState(false);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ debts, extraMonthly }));
-  }, [debts, extraMonthly]);
+  // The example follows the visitor's currency; their own amounts never change.
+  if (example.currency !== currency) setExample({ currency, plan: examplePlan(currency, now) });
 
-  const addDebt = () => {
-    const d = emptyDebt(settings.currency);
-    setDebts((ds) => [...ds, d]);
-    setEditingId(d.id);
+  const isExample = !saved;
+  const plan = saved ?? example.plan;
+
+  const own = (next) => {
+    if (!saved) trackEvent("debt_plan_started");
+    setSaved(next);
+    setCanSave(savePlan(next));
+    setAt(0);
   };
-  const updateDebt = (id, patch) => setDebts((ds) => ds.map((d) => (d.id === id ? { ...d, ...patch } : d)));
-  const removeDebt = (id) => setDebts((ds) => ds.filter((d) => d.id !== id));
+  // Trying things on the example stays on the example. Entering a debt makes
+  // the plan theirs.
+  const change = (patch) => {
+    if (saved) own({ ...plan, ...patch });
+    else {
+      setExample({ currency, plan: { ...plan, ...patch } });
+      setAt(0);
+    }
+  };
 
-  const result = useMemo(
-    () => (debts.length ? compareDebtStrategies({ debts, extraMonthly }) : null),
-    [debts, extraMonthly]
-  );
+  const addDebt = (name) => {
+    const id = `d_${Date.now()}`;
+    own({ ...plan, debts: [...plan.debts, { id, name, balance: 0, rate: 0, minPayment: 0, color: nextColor(plan.debts) }] });
+    setEditing(id);
+  };
+  const startOwn = () => {
+    own(emptyPlan(now));
+    setEditing(null);
+    document.getElementById("your-debts")?.scrollIntoView({ block: "start" });
+  };
+  const startOver = () => {
+    deletePlan();
+    setSaved(null);
+    setExample({ currency, plan: examplePlan(currency, now) });
+    setEditing(null);
+    setResetting(false);
+    setAt(0);
+  };
+
+  const debts = useMemo(() => plan.debts.filter((d) => d.balance > 0), [plan.debts]);
+  const clearedIds = useMemo(() => new Set(clearedDebts(plan).map((d) => d.id)), [plan]);
+  const sums = useMemo(() => {
+    const result = run(plan);
+    if (!result) return null;
+    return {
+      result,
+      baseline: run(plan, { extra: 0, lump: { ...plan.lump, amount: 0 } }),
+      compare: compare(plan),
+      needed: result.neverPaidOff ? extraNeeded({ debts: plan.debts, strategy: plan.strategy, freed: freedUp(plan), step: Math.max(1, exampleAmount(100, currency)) }) : 0,
+    };
+  }, [plan, currency]);
+
+  const finished = !sums && plan.log.length > 0;
+  const levers = sums ? findLevers({ plan, debts, result: sums.result, fmt, change }) : [];
+  const lumpMonth = monthsBetween(plan.month, plan.lump.month) < 0 ? plan.month : plan.lump.month;
 
   return (
-    <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
+    <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+      />
       <Seo
         title="Debt Payoff Planner: Snowball vs Avalanche"
         description="List your debts and compare snowball vs avalanche payoff month by month: total interest, your debt-free date and which strategy wins for your numbers."
@@ -89,288 +183,180 @@ export default function DebtPayoffPlannerPage() {
         ]}
       />
 
-      <div className="mx-auto max-w-[920px] px-5 py-16 sm:px-8 lg:px-12">
-        <span className="text-[13px] font-semibold text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]" style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}>
-          Tool, not a calculator
-        </span>
-        <h1 className="font-display mt-2 text-[32px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[40px]">
-          Debt Payoff Strategy Planner
+      <div className="relative mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:px-12">
+        <Link
+          to="/tools"
+          className={`inline-flex rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold transition hover:bg-[#047857]/15 dark:bg-[#34d399]/10 ${green}`}
+        >
+          Tools · debt
+        </Link>
+        <h1 className={`font-display mt-4 text-[38px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[48px] ${ink}`}>
+          Debt payoff planner: <span className={green}>see the month you&apos;re free</span>
         </h1>
-        <p className="mt-4 max-w-[64ch] text-[15px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-          Enter every debt you're actually carrying — not one at a time. This runs a real month-by-month
-          simulation of both snowball (smallest balance first) and avalanche (highest rate first), so you see
-          the actual total interest and payoff timeline for each, not a rule of thumb.
+        <p className="mt-4 max-w-[60ch] text-[15.5px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+          Put in every debt you carry. You get one plan: what to pay each month, which debt to hit first, and the month the last one is
+          gone.
         </p>
 
-        <ExtraPaymentInput extraMonthly={extraMonthly} setExtraMonthly={setExtraMonthly} symbol={symbol} />
-
-        <DebtBuilder
-          debts={debts}
-          editingId={editingId}
-          setEditingId={setEditingId}
-          onAdd={addDebt}
-          onUpdate={updateDebt}
-          onRemove={removeDebt}
-          fmt={fmt}
-        />
-
-        {result && <StrategyComparison result={result} debts={debts} fmt={fmt} />}
-
-        <Methodology />
-
-        <DebtGuide />
-
-        <VerdictFAQ items={FAQ_ITEMS} className="mt-14" />
-      </div>
-    </div>
-  );
-}
-
-function ExtraPaymentInput({ extraMonthly, setExtraMonthly, symbol }) {
-  const id = useId();
-  return (
-    <div className="mt-10 border-l-4 p-6" style={{ borderColor: tone.bright, backgroundColor: tone.panel }}>
-      <label htmlFor={`${id}-number`} className="text-[12px] font-semibold" style={{ color: tone.bright }}>
-        Extra monthly amount available, beyond everyone's minimum
-      </label>
-      <div className="mt-2 flex items-baseline gap-3">
-        <span className="font-mono-tech text-[22px] font-medium text-[#eef1ec]">{symbol}</span>
-        <input
-          id={`${id}-number`}
-          type="number"
-          value={extraMonthly}
-          onChange={(e) => setExtraMonthly(Math.max(0, Number(e.target.value) || 0))}
-          className="font-mono-tech w-40 border-b border-[#eef1ec]/25 bg-transparent text-[22px] font-medium tabular-nums text-[#eef1ec] outline-none"
-        />
-      </div>
-      <input
-        type="range"
-        aria-label="Extra monthly amount, slider"
-        min={0}
-        max={100000}
-        step={500}
-        value={extraMonthly}
-        onChange={(e) => setExtraMonthly(Number(e.target.value))}
-        className="instrument-range-panel mt-4 w-full"
-      />
-    </div>
-  );
-}
-
-function DebtBuilder({ debts, editingId, setEditingId, onAdd, onUpdate, onRemove, fmt }) {
-  return (
-    <div className="mt-10">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">
-          Your debts ({debts.length})
-        </h2>
-        <button
-          type="button"
-          onClick={onAdd}
-          className="text-[13px] font-semibold text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]"
-          style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}
-        >
-          + Add a debt
-        </button>
-      </div>
-
-      {debts.length === 0 && (
-        <p className="mt-4 border border-[#111814]/12 p-6 text-center text-[13px] text-[#111814]/60 dark:border-[#eef1ec]/12 dark:text-[#eef1ec]/50">
-          Add every loan, credit card, or line of credit you're paying off.
-        </p>
-      )}
-
-      <div className="mt-4 space-y-3">
-        {debts.map((d) =>
-          editingId === d.id ? (
-            <DebtEditor key={d.id} debt={d} onUpdate={onUpdate} onDone={() => setEditingId(null)} onRemove={onRemove} />
+        <div className={`mt-6 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 ${card}`}>
+          {isExample ? (
+            <>
+              <p className={`text-[14px] leading-6 ${ink}`}>
+                <strong>This is an example.</strong> Move anything to see how it works, then put in your own debts.
+              </p>
+              <button type="button" onClick={startOwn} className="h-10 rounded-full bg-[#047857] px-5 text-[14px] font-bold text-white transition hover:bg-[#065f46]">
+                Start my own plan
+              </button>
+            </>
           ) : (
-            <button
-              key={d.id}
-              type="button"
-              onClick={() => setEditingId(d.id)}
-              className="flex w-full items-center justify-between gap-4 border border-[#111814]/12 p-4 text-left transition hover:border-[var(--tone)] dark:border-[#eef1ec]/12"
-              style={{ "--tone": tone.light }}
-            >
-              <div className="min-w-0">
-                <p className="truncate text-[14px] font-semibold text-[#111814] dark:text-[#eef1ec]">
-                  {d.name || "Untitled debt"}
-                </p>
-                <p className="text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-                  {d.rate}% APR · min {fmt(d.minPayment)}/mo
-                </p>
-              </div>
-              <span className="font-mono-tech flex-shrink-0 text-[15px] tabular-nums text-[#111814] dark:text-[#eef1ec]">
-                {fmt(d.balance)}
-              </span>
-            </button>
-          )
-        )}
-      </div>
-    </div>
-  );
-}
-
-function DebtEditor({ debt, onUpdate, onDone, onRemove }) {
-  return (
-    <div className="border p-5" style={{ borderColor: tone.light }}>
-      <input
-        aria-label="Debt name"
-        value={debt.name}
-        onChange={(e) => onUpdate(debt.id, { name: e.target.value })}
-        placeholder="e.g. Credit Card, Car Loan, Personal Loan"
-        className="w-full border-b border-[#111814]/15 bg-transparent pb-2 text-[15px] font-semibold text-[#111814] outline-none dark:border-[#eef1ec]/15 dark:text-[#eef1ec]"
-      />
-
-      <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <NumberField label="Balance" value={debt.balance} onChange={(v) => onUpdate(debt.id, { balance: v })} min={0} step={1000} />
-        <NumberField label="Interest rate (% APR)" value={debt.rate} onChange={(v) => onUpdate(debt.id, { rate: v })} min={0} max={60} step={0.5} />
-        <NumberField label="Minimum monthly payment" value={debt.minPayment} onChange={(v) => onUpdate(debt.id, { minPayment: v })} min={0} step={100} />
-      </div>
-
-      <div className="mt-5 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => onRemove(debt.id)}
-          className="text-[12.5px] font-semibold text-red-600 dark:text-red-400"
-        >
-          Remove
-        </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="inline-flex h-9 items-center px-4 text-[13px] font-semibold text-white"
-          style={{ backgroundColor: tone.light }}
-        >
-          Done
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function NumberField({ label, value, onChange, min, max, step }) {
-  const id = useId();
-  return (
-    <div>
-      <label htmlFor={id} className="text-[12px] font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">{label}</label>
-      <input
-        id={id}
-        type="number"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(e) => onChange(Number(e.target.value) || 0)}
-        className="mt-1.5 w-full border border-[#111814]/15 bg-transparent px-3 py-2 font-mono-tech text-[13.5px] tabular-nums text-[#111814] outline-none focus:border-[var(--tone)] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]"
-        style={{ "--tone": tone.light }}
-      />
-    </div>
-  );
-}
-
-function StrategyComparison({ result, debts, fmt }) {
-  const { snowball, avalanche, interestSaved, monthsSaved, totalBalance } = result;
-  const nameById = Object.fromEntries(debts.map((d) => [d.id, d.name || "Untitled debt"]));
-
-  // Strictly greater/less than zero, not >=/<= — a tie (interestSaved
-  // === 0) should badge neither card as winning, or "Lower interest"
-  // reads as a lie sitting right next to two identical numbers.
-  const avalancheWins = interestSaved !== null && interestSaved > 0;
-  const snowballWins = interestSaved !== null && interestSaved < 0;
-
-  return (
-    <div className="mt-12">
-      <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">
-        {fmt(totalBalance)} across {debts.length} debt{debts.length === 1 ? "" : "s"} — here's how each strategy plays out
-      </h2>
-
-      {(snowball.neverPaidOff || avalanche.neverPaidOff) && (
-        <p className="mt-4 border border-amber-500/25 bg-amber-500/[0.06] p-4 text-[13.5px] text-amber-700 dark:border-amber-400/20 dark:text-amber-400">
-          At this extra payment amount, at least one strategy doesn't pay off within 50 years — your minimum
-          payments likely aren't covering the interest. Try increasing the extra monthly amount above.
-        </p>
-      )}
-
-      <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <StrategyCard
-          title="Snowball"
-          sub="Smallest balance first"
-          strategy={snowball}
-          nameById={nameById}
-          fmt={fmt}
-          highlight={snowballWins}
-        />
-        <StrategyCard
-          title="Avalanche"
-          sub="Highest interest rate first"
-          strategy={avalanche}
-          nameById={nameById}
-          fmt={fmt}
-          highlight={avalancheWins}
-        />
-      </div>
-
-      {interestSaved !== null && (
-        <p className="mt-6 text-[13.5px] leading-6 text-[#111814]/65 dark:text-[#eef1ec]/65">
-          {interestSaved === 0
-            ? "Both strategies cost the same total interest for your numbers — pick whichever keeps you motivated."
-            : `Avalanche saves ${fmt(Math.abs(interestSaved))} in total interest${
-                monthsSaved > 0 ? ` and finishes ${monthsSaved} month${monthsSaved === 1 ? "" : "s"} sooner` : ""
-              } compared to snowball. Snowball clears your first debt faster${
-                snowball.months && avalanche.months ? "" : ""
-              }, which is the whole point of it — real momentum, at a real (usually small) cost.`}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function StrategyCard({ title, sub, strategy, nameById, fmt, highlight }) {
-  return (
-    <div
-      className="border p-6"
-      style={{ borderColor: highlight ? tone.light : "rgba(17,24,20,0.12)", backgroundColor: highlight ? tone.panel : "transparent" }}
-    >
-      <div className="flex items-baseline justify-between">
-        <h3 className={`font-display text-[16px] font-bold ${highlight ? "text-[#eef1ec]" : "text-[#111814] dark:text-[#eef1ec]"}`}>
-          {title}
-        </h3>
-        {highlight && (
-          <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: tone.bright }}>
-            Lower interest
-          </span>
-        )}
-      </div>
-      <p className={`mt-1 text-[12.5px] ${highlight ? "text-[#eef1ec]/55" : "text-[#111814]/60 dark:text-[#eef1ec]/50"}`}>{sub}</p>
-
-      <div className="mt-5 grid grid-cols-2 gap-4">
-        <div>
-          <p className={`font-mono-tech text-[20px] font-medium tabular-nums ${highlight ? "text-[#eef1ec]" : "text-[#111814] dark:text-[#eef1ec]"}`}>
-            {strategy.months ?? "50+ yrs"}
-          </p>
-          <p className={`text-[11.5px] ${highlight ? "text-[#eef1ec]/50" : "text-[#111814]/60 dark:text-[#eef1ec]/50"}`}>months to debt-free</p>
+            <>
+              <p className={`text-[14px] leading-6 ${ink}`} role="status">
+                {canSave ? (
+                  <>
+                    <strong>Your plan is saved on this device.</strong> Nothing is sent to us.
+                  </>
+                ) : (
+                  <>
+                    <strong>Your browser isn&apos;t letting us save this plan.</strong> Download it below before you leave.
+                  </>
+                )}
+              </p>
+              {resetting ? (
+                <span className="flex items-center gap-4">
+                  <button type="button" onClick={() => setResetting(false)} className={`h-10 text-[13.5px] font-semibold ${muted}`}>Keep it</button>
+                  <button type="button" onClick={startOver} className="h-10 rounded-full bg-[#b42318] px-5 text-[13.5px] font-bold text-white">Yes, delete my plan</button>
+                </span>
+              ) : (
+                <button type="button" onClick={() => setResetting(true)} className={`h-10 text-[13.5px] font-semibold ${muted}`}>Start over</button>
+              )}
+            </>
+          )}
         </div>
-        <div>
-          <p className={`font-mono-tech text-[20px] font-medium tabular-nums ${highlight ? "text-[#eef1ec]" : "text-[#111814] dark:text-[#eef1ec]"}`}>
-            {fmt(strategy.totalInterest)}
-          </p>
-          <p className={`text-[11.5px] ${highlight ? "text-[#eef1ec]/50" : "text-[#111814]/60 dark:text-[#eef1ec]/50"}`}>total interest paid</p>
-        </div>
-      </div>
 
-      <div className="mt-5 border-t pt-4" style={{ borderColor: highlight ? "rgba(238,241,236,0.12)" : "rgba(17,24,20,0.1)" }}>
-        <p className={`text-[11px] font-semibold uppercase tracking-wide ${highlight ? "text-[#eef1ec]/50" : "text-[#111814]/60 dark:text-[#eef1ec]/50"}`}>
-          Payoff order
-        </p>
-        <ol className="mt-2 space-y-1">
-          {strategy.payoffOrder.map((id, i) => (
-            <li key={id} className={`text-[12.5px] ${highlight ? "text-[#eef1ec]/75" : "text-[#111814]/70 dark:text-[#eef1ec]/70"}`}>
-              {i + 1}. {nameById[id]}
-              {strategy.payoffMonth[id] ? ` — month ${strategy.payoffMonth[id]}` : ""}
-            </li>
-          ))}
-        </ol>
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="lg:order-2 lg:sticky lg:top-[88px]">
+            {sums ? (
+              <DebtStage
+                plan={plan}
+                debts={debts}
+                result={sums.result}
+                baseline={sums.baseline}
+                at={sums.result.months ? Math.min(at, sums.result.months) : 0}
+                setAt={setAt}
+                fmt={fmt}
+                needed={sums.needed}
+                onUseNeeded={() => change({ extra: sums.needed })}
+              />
+            ) : (
+              <section className="rounded-3xl bg-[radial-gradient(560px_320px_at_88%_6%,#1b4a39_0%,#0f201a_58%,#0d1a15_100%)] p-7 sm:p-9">
+                <p className="font-display text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-[#34d399]">
+                  {finished ? "You're debt-free." : "Your plan starts with one debt"}
+                </p>
+                <p className="mt-3 max-w-[46ch] text-[15px] leading-7 text-[#eef1ec]/75">
+                  {finished
+                    ? `You made ${plan.log.length} payment${plan.log.length === 1 ? "" : "s"} and cleared everything on this plan. The money you were paying each month is yours again.`
+                    : "Add what you owe, its interest rate and what you pay each month. Your debts appear here as towers, and you'll see them come down."}
+                </p>
+                {finished && (
+                  <button type="button" onClick={() => own(undoPaid(plan))} className="mt-5 h-10 rounded-full border border-white/25 px-5 text-[13.5px] font-bold text-[#eef1ec]">
+                    Undo the last payment
+                  </button>
+                )}
+              </section>
+            )}
+          </div>
+
+          <div id="your-debts" className="scroll-mt-24 space-y-6 lg:order-1">
+            <DebtList
+              debts={plan.debts}
+              editing={editing}
+              setEditing={setEditing}
+              onAdd={addDebt}
+              onChange={(id, patch) => own({ ...plan, debts: plan.debts.map((d) => (d.id === id ? { ...d, ...patch } : d)) })}
+              onRemove={(id) => {
+                own({ ...plan, debts: plan.debts.filter((d) => d.id !== id) });
+                setEditing(null);
+              }}
+              clearedIds={clearedIds}
+              fmt={fmt}
+              symbol={symbol}
+            />
+
+            <div className={`space-y-6 p-5 sm:p-6 ${card}`}>
+              <SliderField
+                label="Extra you can pay a month"
+                value={plan.extra}
+                onChange={(extra) => change({ extra })}
+                min={0}
+                max={inr(50000)}
+                step={inr(500)}
+                format={fmt}
+                hint="On top of every debt's own payment."
+              />
+              <SliderField
+                label="One-off payment"
+                value={plan.lump.amount}
+                onChange={(amount) => change({ lump: { amount, month: lumpMonth } })}
+                min={0}
+                max={inr(500000)}
+                step={inr(5000)}
+                format={fmt}
+                hint="A bonus, tax refund or gift you'd put towards debt."
+              />
+              {plan.lump.amount > 0 && (
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="debt-lump-month" className={`text-[14px] font-semibold ${ink}`}>Paid in</label>
+                  <select
+                    id="debt-lump-month"
+                    value={lumpMonth}
+                    onChange={(e) => change({ lump: { ...plan.lump, month: e.target.value } })}
+                    className={`h-10 px-2.5 text-[14px] font-semibold ${field} ${ink}`}
+                  >
+                    {Array.from({ length: Math.max(24, monthsBetween(plan.month, lumpMonth) + 1) }, (_, i) => addMonths(plan.month, i)).map((m) => (
+                      <option key={m} value={m}>{monthName(m)}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {sums && <DebtOrder plan={plan} debts={debts} compare={sums.compare} onChange={(strategy) => change({ strategy })} fmt={fmt} />}
+          </div>
+        </div>
+
+        {sums && (
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            <DebtMonth
+              plan={plan}
+              result={sums.result}
+              debts={debts}
+              isExample={isExample}
+              now={now}
+              fmt={fmt}
+              onPaid={() => own(markPaid(plan))}
+              onUndo={() => own(undoPaid(plan))}
+              onCatchUp={() => own({ ...plan, month: now })}
+              onStart={startOwn}
+            />
+            <DebtLevers levers={levers} fmt={fmt} />
+            {sums.result.months && (
+              <>
+                <div className="lg:col-span-2">
+                  <DebtCurve plan={plan} result={sums.result} baseline={sums.baseline} at={Math.min(at, sums.result.months)} setAt={setAt} fmt={fmt} />
+                </div>
+                <div className="min-w-0 lg:col-span-2">
+                  <DebtSchedule plan={plan} debts={debts} result={sums.result} fmt={fmt} />
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="mx-auto max-w-[860px]">
+          <Methodology />
+          <DebtGuide />
+          <VerdictFAQ items={FAQ_ITEMS} className="mt-14" />
+        </div>
       </div>
     </div>
   );
@@ -378,15 +364,14 @@ function StrategyCard({ title, sub, strategy, nameById, fmt, highlight }) {
 
 function Methodology() {
   return (
-    <div className="mt-14 border-t border-[#111814]/10 pt-8 dark:border-[#eef1ec]/10">
-      <h2 className="font-display text-[15px] font-bold text-[#111814] dark:text-[#eef1ec]">How this is computed</h2>
-      <p className="mt-2 max-w-[62ch] text-[13px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-        Both strategies simulate month by month: interest accrues on every balance, minimum payments go out to
-        every debt, and your extra amount goes entirely to the highest-priority debt still standing — smallest
-        balance for snowball, highest rate for avalanche. Once a debt is paid off, its minimum payment doesn't
-        disappear — it rolls into the pool applied to the next debt, which is what makes payoff accelerate over
-        time instead of staying flat. This is a planning model based on the numbers you enter, not personalized
-        financial advice.
+    <div className={`mt-14 p-6 ${card}`}>
+      <h2 className={`font-display text-[17px] font-bold ${ink}`}>How this is worked out</h2>
+      <p className={`mt-2 text-[13.5px] leading-6 ${muted}`}>
+        Month by month: interest is added to every balance, each debt gets its own payment, and your extra money goes to one debt until
+        it&apos;s gone. The total you pay stays the same until the end, so whatever a cleared debt no longer needs moves to the next one.
+        &quot;Only the minimums&quot; works the same way without your extra money. It assumes your rates and payments don&apos;t change. In
+        real life a card&apos;s minimum falls as the balance does, and lenders may charge fees for paying early. This is a planning tool, not
+        personal financial advice.
       </p>
     </div>
   );
@@ -395,13 +380,12 @@ function Methodology() {
 // Worked example for the guide, run through the real simulation so the
 // numbers always match the tool. The page's own default debts are a case
 // where both strategies agree, so this uses one where they differ.
-const EXAMPLE_EXTRA = DEBT_EXTRA;
 const EXAMPLE_DEBTS = [
   { id: "consumer", name: "Consumer loan", balance: 40000, rate: 16, minPayment: 3000 },
   { id: "card", name: "Credit card", balance: 150000, rate: 36, minPayment: 6000 },
   { id: "personal", name: "Personal loan", balance: 300000, rate: 14, minPayment: 8000 },
 ];
-const EXAMPLE = compareDebtStrategies({ debts: EXAMPLE_DEBTS, extraMonthly: EXAMPLE_EXTRA });
+const EXAMPLE = compareDebtStrategies({ debts: EXAMPLE_DEBTS, extraMonthly: DEBT_EXTRA });
 
 function DebtGuide() {
   const { settings } = useSettings();
@@ -431,7 +415,7 @@ function DebtGuide() {
           {EXAMPLE_DEBTS[0].rate}%, {inr(EXAMPLE_DEBTS[1].balance)} on a credit card at{" "}
           {EXAMPLE_DEBTS[1].rate}% and {inr(EXAMPLE_DEBTS[2].balance)} on a personal loan at{" "}
           {EXAMPLE_DEBTS[2].rate}%, with {inr(EXAMPLE.totalMinPayments)} of minimum payments and{" "}
-          {inr(EXAMPLE_EXTRA)} extra each month.
+          {inr(DEBT_EXTRA)} extra each month.
         </p>
         <p>
           Snowball clears the consumer loan in month {snowball.payoffMonth.consumer}, an early win,
