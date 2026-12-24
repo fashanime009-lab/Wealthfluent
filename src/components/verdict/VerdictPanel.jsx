@@ -16,7 +16,7 @@ const BAR = { green: "bg-[#34d399]", gold: "bg-[#f2c14e]" };
  * figure     the formatted lead
  * headline   lead and figure as one sentence, used when the result is saved
  * reasoning  one or two plain sentences on why
- * sides      [{ label, value, color: "green" | "gold", rest?: { label, value } }]
+ * sides      [{ label, value, color: "green" | "gold", rest?: { label, value }, note? }]
  *            `rest` is drawn as an outline after the bar: money that is there
  *            but isn't yours, such as the loan still owed on a home
  */
@@ -74,6 +74,7 @@ export default function VerdictPanel({ tone, lead, figure, headline, reasoning, 
                   {side.rest.label} <span className="font-mono-tech tabular-nums">{fmt(side.rest.value)}</span>
                 </p>
               )}
+              {side.note && <p className="mt-1.5 text-[12.5px] text-[#eef1ec]/60">{side.note}</p>}
             </div>
           ))}
         </div>

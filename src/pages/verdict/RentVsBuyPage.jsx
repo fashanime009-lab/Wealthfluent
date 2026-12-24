@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
 import Seo, { SITE_URL } from "@/components/seo/Seo";
 import ShareResult from "@/components/share/ShareResult";
 import { drawVerdictShareCard } from "@/components/share/drawVerdictShareCard";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
 import Animated3D from "@/components/ui/Animated3D";
 import SliderField from "@/components/calculators/SliderField";
+import FlipCard from "@/components/verdict/FlipCard";
+import MoreInputs from "@/components/verdict/MoreInputs";
 import VerdictPanel from "@/components/verdict/VerdictPanel";
 import VerdictLines from "@/components/verdict/VerdictLines";
 import VerdictContent from "@/components/verdict/VerdictContent";
@@ -57,23 +58,6 @@ function HeroTowers({ money }) {
         The example below, after {D.years} years. Each floor or coin is {money(unit)}.
       </p>
     </div>
-  );
-}
-
-// Sliders most people leave alone, folded away behind a line that shows
-// what they're set to.
-function MoreInputs({ title, summary, children }) {
-  return (
-    <details className="group rounded-xl bg-[#f6f7f3] dark:bg-[#0b1210]">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-        <span className="min-w-0">
-          <span className={`block text-[14px] font-semibold ${ink}`}>{title}</span>
-          <span className={`mt-0.5 block text-[12.5px] leading-5 ${muted}`}>{summary}</span>
-        </span>
-        <ChevronDown size={18} aria-hidden="true" className={`flex-none transition-transform group-open:rotate-180 ${muted}`} />
-      </summary>
-      <div className="space-y-7 px-4 pb-5 pt-3">{children}</div>
-    </details>
   );
 }
 
@@ -217,25 +201,7 @@ export default function RentVsBuyPage() {
             </div>
           </div>
 
-          <div className="space-y-6">
-            <div className={`p-6 sm:p-7 ${card}`}>
-              <h2 className={`font-display text-[20px] font-bold tracking-[-0.01em] ${ink}`}>What would flip it to {other}</h2>
-              <p className={`mt-1 text-[13.5px] leading-6 ${muted}`}>Change one of these, keep the rest, and the two sides tie here.</p>
-              <dl className="mt-4 space-y-2.5">
-                {flips.map((f) => (
-                  <div key={f.label} className="flex items-center justify-between gap-4 rounded-xl bg-[#f6f7f3] px-4 py-3 dark:bg-[#0b1210]">
-                    <dt className="min-w-0">
-                      <span className={`block text-[13.5px] font-semibold ${ink}`}>{f.label}</span>
-                      <span className={`block text-[12.5px] ${muted}`}>Yours: {f.now}</span>
-                    </dt>
-                    <dd className={`text-right font-semibold tabular-nums ${f.at === null ? `text-[13px] ${muted}` : `font-mono-tech text-[16px] ${green}`}`}>
-                      {f.at === null ? "Won't flip it" : f.show(f.at)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
+          <FlipCard other={other} flips={flips} />
         </div>
 
         <div className="mt-6">

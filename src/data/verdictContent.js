@@ -334,7 +334,8 @@ export function INSURANCE_NEED(currency) {
 
 export function DEBT_VS_INVEST(currency) {
   const { inr, fmt } = currencyHelpers(currency);
-  const DEFAULT = { debtBalance: inr(500000), debtRate: 16, minPayment: inr(15000), extra: inr(10000), investReturnPct: 12, years: 5 };
+  const D = VERDICT_DEFAULTS.debtVsInvest;
+  const DEFAULT = { ...D, debtBalance: inr(D.debtBalance), minPayment: inr(D.minPayment), extra: inr(D.extra) };
   const base = calculateDebtVsInvest(DEFAULT);
   const r6 = calculateDebtVsInvest({ ...DEFAULT, debtRate: 6 });
   const r8 = calculateDebtVsInvest({ ...DEFAULT, debtRate: 8 });
