@@ -2,14 +2,18 @@ import { useSettings } from "../context/SettingsContext";
 import { formatCurrency } from "../utils/currency";
 import { assumptionsFor, defaultFor } from "@/data/calculatorDefaults";
 import useDefaultableField, { useAssumptionField, useFieldBounds } from "@/hooks/useDefaultableField";
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcField from "@/components/calculators/CalcField";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
-import CalcStat from "@/components/calculators/CalcStat";
+import PostResultPrompt from "@/components/calculators/PostResultPrompt";
+import SliderField from "@/components/calculators/SliderField";
+import Doublings from "@/components/lumpsum/Doublings";
+import LumpStage from "@/components/lumpsum/LumpStage";
+import LumpTable from "@/components/lumpsum/LumpTable";
+import NowOrSpread from "@/components/lumpsum/NowOrSpread";
+import PlanLevers from "@/components/plan/PlanLevers";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import { growLump, monthsToDouble } from "@/services/calculators/lumpsum";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
 import { calcStrongClass } from "@/components/calculators/calcStyles";
@@ -34,12 +38,27 @@ const sipFVOf = (monthly, annualReturn, years) => {
 
 const FAQ_ITEMS = [
   { q: "What is a lumpsum investment?", a: "A lumpsum investment is a single, one-time investment of a large amount — a bonus, maturity proceeds, or savings — rather than smaller amounts invested regularly. The whole amount starts compounding from day one." },
-  { q: "Is lumpsum better than SIP?", a: "If the money is already available, a steady-return calculation always favours investing it all at once, since every unit starts earning sooner. A SIP's real advantage isn't a higher return — it's spreading your entry points so you're not investing everything right before a downturn, which a fixed-return calculator like this one can't show." },
+  { q: "Is lumpsum better than SIP?", a: "If the money is already available, a steady-return calculation always favours investing it all at once, since every unit starts earning sooner. A SIP's real advantage isn't a higher return — it's spreading your entry points so you're not investing everything right before a downturn, which a fixed return can't show. The comparison on this page tests both on real US markets since 1928." },
   { q: "How is compounding frequency assumed here?", a: "Monthly, to match the convention used by this site's SIP Calculator — so a lumpsum and a SIP result are directly comparable on the same assumption. Some calculators assume annual compounding instead, which gives a slightly different number for the same inputs; always check which convention you're comparing against." },
   { q: "Is lumpsum investment taxed differently from SIP?", a: "No — a lumpsum investment in mutual funds is taxed the same way as SIP units: as capital gains, short or long-term depending on the holding period, not as income. The tax treatment doesn't change based on whether you invested all at once or in installments." },
   { q: "What's a realistic return rate to assume?", a: "That depends entirely on where the lumpsum goes — equity, debt, or a mix. There's no single 'correct' rate; run the calculator at a conservative and an optimistic rate to see the range, rather than trusting one number." },
   { q: "What is an STP?", a: "A systematic transfer plan. You put the lumpsum into a low-risk fund, such as a liquid fund, and a fixed amount moves automatically into an equity fund every week or month. It spreads your entry into the market like a SIP, while the money waiting to be moved still earns a modest return." },
 ];
+
+// Changes that would leave the visitor with more, each worked out in full.
+function findLevers({ inputs, value, fmt, bounds, set }) {
+  const { amount, rate, years } = inputs;
+  const levers = [];
+  const add = (label, change, note, apply) => {
+    const next = growLump({ ...inputs, ...change }).value;
+    if (next - value >= 1) levers.push({ label, result: `${fmt(next - value)} more, ${fmt(next)} in all`, note, apply });
+  };
+  if (years + 5 <= bounds.years.max) add("Leave it 5 years longer", { years: years + 5 }, "Without putting in anything more.", () => set.years(years + 5));
+  if (rate + 1 <= bounds.rate.max) add("Pay 1% less in fund fees", { rate: rate + 1 }, "If the fund earns the same before fees. Compare the expense ratio before you pick one.", () => set.rate(rate + 1));
+  const extra = Math.max(1, Math.round((amount * 0.2) / bounds.amount.step)) * bounds.amount.step;
+  if (amount + extra <= bounds.amount.max) add(`Put in ${fmt(extra)} more`, { amount: amount + extra }, `${fmt(amount + extra)} from the start.`, () => set.amount(amount + extra));
+  return levers;
+}
 
 export default function LumpsumCalculatorPage() {
   const [lumpsum, setLumpsum] = useDefaultableField("lumpsum", "principal");
@@ -48,20 +67,19 @@ export default function LumpsumCalculatorPage() {
   const principalBounds = useFieldBounds("lumpsum", "principal");
   const annualReturnBounds = useFieldBounds("lumpsum", "annualReturn");
   const yearsBounds = useFieldBounds("lumpsum", "years");
+  const [prices, setPrices] = useAssumptionField("inflation");
   const { settings } = useSettings();
-
-  const result = useMemo(() => {
-    const r = annualReturn / 12 / 100;
-    const n = years * 12;
-    const futureValue = lumpsum * Math.pow(1 + r, n);
-    return {
-      futureValue: Math.round(futureValue),
-      returns: Math.round(futureValue - lumpsum),
-    };
-  }, [lumpsum, annualReturn, years]);
 
   const fmt = (v) => formatCurrency(v, settings.currency);
   const { equityReturn } = assumptionsFor(settings.currency);
+
+  const inputs = { amount: lumpsum, rate: annualReturn, years };
+  const { rows, value } = growLump(inputs);
+  const doubles = monthsToDouble(annualReturn);
+  const levers =
+    lumpsum > 0
+      ? findLevers({ inputs, value, fmt, bounds: { amount: principalBounds, rate: annualReturnBounds, years: yearsBounds }, set: { amount: setLumpsum, rate: setAnnualReturn, years: setYears } })
+      : [];
 
   // Worked examples from this currency's default amount and return
   // assumption (they used to be FX-converted rupees at a fixed 12%).
@@ -98,63 +116,63 @@ export default function LumpsumCalculatorPage() {
           description: "Calculate the future value of a one-time mutual fund investment, compounded monthly.",
           steps: [
             { name: "Enter your lumpsum amount", text: "Enter the one-time amount you're investing in the Lumpsum amount field." },
-            { name: "Enter the expected rate of return", text: "Enter your expected annual rate of return as a percentage in the Expected Rate of Return field." },
-            { name: "Enter the investment duration", text: "Enter how many years the investment will grow in the Investment Duration field." },
+            { name: "Enter the expected rate of return", text: "Enter your expected annual rate of return as a percentage in the Expected return a year field." },
+            { name: "Enter the investment duration", text: "Enter how many years the investment will grow in the Time field." },
             { name: "View your result instantly", text: "The calculator instantly shows the future value of your investment." },
           ],
         }),
       ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Investment planning"
-            title="Lumpsum Calculator"
-            description="Find the future value of a one-time investment, compounded monthly."
-          />
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Investing · works worldwide</span>
+          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+            Lumpsum <span className={green}>Calculator</span>
+          </h1>
+          <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            See what a one-time investment becomes, compounded monthly. Then settle the harder question: put it all in today, or bit by bit?
+          </p>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField label="Lumpsum amount" value={lumpsum} onChange={setLumpsum} {...principalBounds} format={fmt} />
-              <CalcField label="Expected Rate of Return (p.a.) %" value={annualReturn} onChange={setAnnualReturn} {...annualReturnBounds} suffix="%" hint="Sample value. Enter your own." />
-              <CalcField label="Investment Duration (In Years)" value={years} onChange={setYears} {...yearsBounds} suffix=" Years" />
-            </div>
-
-            <div className="space-y-6">
-              <CalcResultPanel label="Future value of your investment" value={fmt(result.futureValue)} />
-
-              <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat label="Your Investment" value={fmt(lumpsum)} share={result.futureValue > 0 ? (lumpsum / result.futureValue) * 100 : 0} tone="signal" />
-                <div className="py-3.5">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[13.5px] text-[#111814]/65 dark:text-[#eef1ec]/65">Estimated Returns</span>
-                    <span
-                      className={`font-mono-tech text-[15px] tabular-nums ${
-                        result.returns >= 0 ? "text-[#047857] dark:text-[#34d399]" : "text-red-600 dark:text-red-400"
-                      }`}
-                    >
-                      {result.returns >= 0 ? "+" : "-"}
-                      {fmt(Math.abs(result.returns))}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-[3px] rounded-full bg-[#111814]/10 dark:bg-[#eef1ec]/12">
-                    <div
-                      className={`h-full rounded-full opacity-70 dark:opacity-80 ${
-                        result.returns >= 0 ? "bg-[#047857] dark:bg-[#34d399]" : "bg-red-600 dark:bg-red-400"
-                      }`}
-                      style={{ width: `${lumpsum > 0 ? Math.min(Math.abs((result.returns / lumpsum) * 100), 100) : 0}%` }}
-                    />
-                  </div>
-                </div>
+          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+            <div className={`p-6 sm:p-7 ${card}`}>
+              <div className="space-y-7">
+                <SliderField label="Lumpsum amount" value={lumpsum} onChange={setLumpsum} {...principalBounds} format={fmt} />
+                <SliderField label="Expected return a year" value={annualReturn} onChange={setAnnualReturn} {...annualReturnBounds} suffix="%" hint="Sample value. Enter your own." />
+                <SliderField label="Time" value={years} onChange={setYears} {...yearsBounds} suffix={years === 1 ? " yr" : " yrs"} />
               </div>
-
-              <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                Illustrative only — assumes a smooth, constant monthly-compounding return for the full period. Real
-                fund returns vary from year to year and can be negative.
-              </p>
+              <div className="mt-7 border-t border-[#111814]/10 pt-6 dark:border-[#eef1ec]/10">
+                <SliderField label="Prices rise each year by" value={prices} onChange={setPrices} min={0} max={15} step={0.5} suffix="%" hint="Only used to show what the money would buy today." />
+              </div>
+            </div>
+            <div className="lg:sticky lg:top-24">
+              <LumpStage amount={lumpsum} value={value} rate={annualReturn} years={years} today={value / (1 + prices / 100) ** years} inflation={prices} fmt={fmt} />
+              {value > 0 && (
+                <div className="mt-4">
+                  <PostResultPrompt label="Future value of your investment" value={fmt(value)} route="/lumpsum-calculator" />
+                </div>
+              )}
             </div>
           </div>
+
+          {lumpsum > 0 && (
+            <div className="mt-6 space-y-5 lg:space-y-6">
+              <NowOrSpread amount={lumpsum} fmt={fmt} />
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
+                <PlanLevers title="What would leave you with more" intro="One change at a time, worked out on your money." levers={levers} />
+                {doubles !== null && <Doublings amount={lumpsum} months={doubles} years={years} fmt={fmt} />}
+              </div>
+              <LumpTable rows={rows} inflation={prices} fmt={fmt} />
+            </div>
+          )}
+          <p className={`mt-6 max-w-[80ch] text-[12.5px] leading-5 ${muted}`}>
+            Illustrative only. The steady view assumes a smooth, constant monthly-compounding return for the full period. Real
+            fund returns vary from year to year and can be negative.
+          </p>
 
           <div className="mt-16">
 
