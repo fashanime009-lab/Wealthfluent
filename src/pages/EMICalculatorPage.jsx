@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
@@ -5,66 +6,20 @@ import { formatCurrency } from "../utils/currency";
 import { useSettings } from "../context/SettingsContext";
 import useDefaultableField, { useFieldBounds } from "@/hooks/useDefaultableField";
 import { defaultFor } from "@/data/calculatorDefaults";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcField from "@/components/calculators/CalcField";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
-import CalcStat from "@/components/calculators/CalcStat";
+import { byYear, emiOf, repay } from "@/services/calculators/loan";
+import { currencies } from "@/data/currencies";
+import { exampleAmount } from "@/utils/exampleAmounts";
+import LoanSchedule from "@/components/loan/LoanSchedule";
+import LoanStage from "@/components/loan/LoanStage";
+import OfferCheck from "@/components/loan/OfferCheck";
+import PlanLevers from "@/components/plan/PlanLevers";
+import { inYears } from "@/components/plan/time";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import SliderField from "@/components/calculators/SliderField";
 import CalcSection from "@/components/calculators/CalcSection";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
-
-// Shared by the worked examples in the body copy below, mirroring the live
-// calculator's own reducing-balance formula so the figures render in
-// whichever currency formatCurrency() is given.
-function emiOf(principal, annualRate, years) {
-  const r = annualRate / 12 / 100;
-  const n = years * 12;
-  return Math.round(r === 0 ? principal / n : (principal * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1));
-}
-
-// Interest, principal and closing balance for each year of a loan repaid
-// with a fixed EMI. The EMI is rounded to a whole unit, which leaves a few
-// units unpaid at the end; the last year clears them so the table ends at 0.
-function amortizeByYear(principal, annualRate, years, emi) {
-  const r = annualRate / 12 / 100;
-  let balance = principal;
-  const rows = [];
-  for (let year = 1; year <= years; year++) {
-    let interest = 0;
-    let principalPaid = 0;
-    for (let m = 0; m < 12 && balance > 0; m++) {
-      const i = balance * r;
-      const p = Math.min(emi - i, balance);
-      interest += i;
-      principalPaid += p;
-      balance -= p;
-    }
-    if (year === years) {
-      principalPaid += balance;
-      balance = 0;
-    }
-    rows.push({ year, interest, principal: principalPaid, balance });
-  }
-  return rows;
-}
-
-// Months to repay, and total interest, when `prepay` is paid on top of the
-// EMI after month `afterMonth` and the EMI stays the same.
-function repayWithPrepayment(principal, annualRate, emi, prepay, afterMonth) {
-  const r = annualRate / 12 / 100;
-  let balance = principal;
-  let interest = 0;
-  let months = 0;
-  while (balance > 0.5 && months < 1200) {
-    const i = balance * r;
-    balance -= Math.min(emi - i, balance);
-    interest += i;
-    months += 1;
-    if (months === afterMonth) balance -= prepay;
-  }
-  return { months, interest };
-}
 
 const roundTo = (value, step) => Math.round(value / step) * step;
 
@@ -113,6 +68,31 @@ const FAQ_ITEMS = [
   { q: "Is a fixed or floating interest rate better for EMI?", a: "Fixed rates keep your EMI unchanged for the loan's life but are usually priced higher upfront. Floating rates track a benchmark and can rise or fall, which changes your EMI (or tenure) over time — most long-tenure loans like home loans are floating." },
 ];
 
+// Ways to pay less for this loan, each worked out in full on top of any
+// extra already being paid.
+function findLevers({ inputs, monthly, yearly, plan, fmt, setMonthly, setYearly, setRate, setYears }) {
+  const levers = [];
+  const add = (label, change, apply, note) => {
+    const next = repay({ ...inputs, monthly, yearly, ...change });
+    const saved = plan.interest - next.interest;
+    const early = plan.months - next.months;
+    if (saved >= 1) levers.push({ label, result: `Saves ${fmt(saved)} in interest${early > 0 ? `, done ${inYears(early)} sooner` : ""}`, note: note?.(next), apply });
+  };
+  const { emi } = plan;
+  if (yearly < emi) add("Pay one extra EMI every year", { yearly: emi }, () => setYearly(emi), () => `${fmt(emi)} once a year, from a bonus for example.`);
+  const tenth = Math.round(emi / 10);
+  if (monthly < tenth) add("Pay 10% more each month", { monthly: tenth }, () => setMonthly(tenth), () => `${fmt(tenth)} more a month.`);
+  if (inputs.years > 5) {
+    const years = inputs.years - 5;
+    add(`Borrow for ${years} ${years === 1 ? "year" : "years"} instead of ${inputs.years}`, { years }, () => setYears(years), (next) => `The EMI goes up to ${fmt(next.emi)}.`);
+  }
+  if (inputs.rate > 1) {
+    const rate = Math.round((inputs.rate - 0.5) * 100) / 100;
+    add(`Get the rate down to ${rate}%`, { rate }, () => setRate(rate), (next) => `Ask your lender, or compare others. The EMI becomes ${fmt(next.emi)}.`);
+  }
+  return levers;
+}
+
 export default function EMICalculatorPage() {
   const [loanAmount, setLoanAmount] = useDefaultableField("emi", "loan");
   const [interestRate, setInterestRate] = useDefaultableField("emi", "rate");
@@ -125,22 +105,20 @@ export default function EMICalculatorPage() {
   const currency = settings.currency;
   const fmt = (v) => formatCurrency(v, currency);
 
-  const monthlyRate = interestRate / 12 / 100;
-  const months = loanYears * 12;
+  // Extra payments, and how far the 3D has been played (null: to the end).
+  // Extras belong to one currency, so changing it in Settings clears them.
+  const [extra, setExtra] = useState({ currency, monthly: 0, yearly: 0 });
+  const { monthly, yearly } = extra.currency === currency ? extra : { monthly: 0, yearly: 0 };
+  const setMonthly = (v) => setExtra({ currency, monthly: v, yearly });
+  const setYearly = (v) => setExtra({ currency, monthly, yearly: v });
+  const [at, setAt] = useState(null);
 
-  // A 0% loan (an interest-free EMI offer) makes the standard formula 0/0.
-  // The limit as the rate reaches zero is simply principal / months.
-  const emi = Math.round(
-    monthlyRate === 0
-      ? loanAmount / months
-      : (loanAmount * monthlyRate * Math.pow(1 + monthlyRate, months)) /
-          (Math.pow(1 + monthlyRate, months) - 1)
-  );
-
-  const totalPayment = emi * months;
-  const totalInterest = totalPayment - loanAmount;
-  const principalShare = totalPayment > 0 ? (loanAmount / totalPayment) * 100 : 0;
-  const interestShare = totalPayment > 0 ? (totalInterest / totalPayment) * 100 : 0;
+  const inputs = { loan: loanAmount, rate: interestRate, years: loanYears };
+  const plain = repay(inputs);
+  const plan = repay({ ...inputs, monthly, yearly });
+  const perYear = byYear(plan.rows);
+  const levers = findLevers({ inputs, monthly, yearly, plan, fmt, setMonthly, setYearly, setRate: setInterestRate, setYears: setLoanYears });
+  const symbol = currencies.find((c) => c.code === currency)?.symbol;
 
   // Fixed worked examples for the body copy below, independent of the live
   // inputs above — but using the same mortgage-scale default and rate as
@@ -152,10 +130,10 @@ export default function EMICalculatorPage() {
   const exampleEmi3yr = emiOf(examplePrincipal, exampleRate, 3);
   const exampleEmi7yr = emiOf(examplePrincipal, exampleRate, 7);
   const exampleEmi10yr = emiOf(examplePrincipal, exampleRate, 10);
-  const exampleInterest3yr = exampleEmi3yr * 36 - examplePrincipal;
-  const exampleInterest5yr = exampleEmi5yr * 60 - examplePrincipal;
-  const exampleInterest7yr = exampleEmi7yr * 84 - examplePrincipal;
-  const exampleInterest10yr = exampleEmi10yr * 120 - examplePrincipal;
+  const exampleInterest3yr = repay({ loan: examplePrincipal, rate: exampleRate, years: 3 }).interest;
+  const exampleInterest5yr = repay({ loan: examplePrincipal, rate: exampleRate, years: 5 }).interest;
+  const exampleInterest7yr = repay({ loan: examplePrincipal, rate: exampleRate, years: 7 }).interest;
+  const exampleInterest10yr = repay({ loan: examplePrincipal, rate: exampleRate, years: 10 }).interest;
   const exampleMonthlyR = (exampleRate / 12 / 100).toFixed(6);
   const emiDropPercent = Math.round((1 - exampleEmi10yr / exampleEmi5yr) * 100);
   const interestRatio = exampleInterest10yr / exampleInterest5yr;
@@ -165,13 +143,15 @@ export default function EMICalculatorPage() {
   const tenureRows = [...new Set([3, 5, 7, 10, 20, exampleYears])]
     .sort((a, b) => a - b)
     .map((years) => {
-      const e = emiOf(examplePrincipal, exampleRate, years);
-      return { years, emi: e, interest: e * years * 12 - examplePrincipal, total: e * years * 12 };
+      const { emi, interest, total } = repay({ loan: examplePrincipal, rate: exampleRate, years });
+      return { years, emi, interest, total };
     });
 
   // Amortization of the default example loan, shown at milestone years.
-  const exampleEmi = emiOf(examplePrincipal, exampleRate, exampleYears);
-  const schedule = amortizeByYear(examplePrincipal, exampleRate, exampleYears, exampleEmi);
+  const example = { loan: examplePrincipal, rate: exampleRate, years: exampleYears };
+  const withoutPrepay = repay(example);
+  const exampleEmi = withoutPrepay.emi;
+  const schedule = byYear(withoutPrepay.rows);
   const milestoneRows = schedule.filter((row) => row.year === 1 || row.year % 5 === 0 || row.year === exampleYears);
   const year1 = schedule[0];
   const balanceAfter10 = schedule[Math.min(10, exampleYears) - 1].balance;
@@ -180,9 +160,8 @@ export default function EMICalculatorPage() {
 
   // One prepayment of 5% of the loan at the end of year 1, EMI unchanged.
   const prepayAmount = examplePrincipal * 0.05;
-  const withPrepay = repayWithPrepayment(examplePrincipal, exampleRate, exampleEmi, prepayAmount, 12);
+  const withPrepay = repay({ ...example, once: { amount: prepayAmount, month: 12 } });
   const prepayMonthsSaved = exampleYears * 12 - withPrepay.months;
-  const withoutPrepay = repayWithPrepayment(examplePrincipal, exampleRate, exampleEmi, 0, 12);
   const prepayInterestSaved = withoutPrepay.interest - withPrepay.interest;
 
   const faqItems = [
@@ -217,40 +196,60 @@ export default function EMICalculatorPage() {
         ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Loan & interest"
-            title="Loan EMI Calculator"
-            description="Calculate monthly EMI payments for home loans, personal loans, car loans, and other financing options instantly."
-          />
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Loans · works worldwide</span>
+          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+            Loan EMI <span className={green}>Calculator</span>
+          </h1>
+          <p className="mt-4 max-w-[56ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            The monthly payment on any loan, how much of it is interest, and how to pay less of it.
+          </p>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField label="Loan amount" value={loanAmount} onChange={setLoanAmount} {...loanBounds} format={fmt} />
-              <CalcField label="Interest rate (p.a.)" value={interestRate} onChange={setInterestRate} {...rateBounds} suffix="%" hint="Sample value. Enter your own." />
-              <CalcField label="Loan duration" value={loanYears} onChange={setLoanYears} {...yearsBounds} suffix=" yrs" />
-            </div>
-
-            <div className="space-y-6">
-              <CalcResultPanel label="Monthly EMI" value={fmt(emi)} />
-              <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat label="Principal amount" value={fmt(loanAmount)} share={principalShare} tone="signal" />
-                <CalcStat label="Total interest" value={fmt(totalInterest)} share={interestShare} />
-                <CalcStat label="Total payment" value={fmt(totalPayment)} share={100} />
+          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+            <div className={`p-6 sm:p-7 ${card}`}>
+              <div className="space-y-7">
+                <SliderField label="Loan amount" value={loanAmount} onChange={setLoanAmount} {...loanBounds} format={fmt} />
+                <SliderField label="Interest rate a year" value={interestRate} onChange={setInterestRate} {...rateBounds} suffix="%" hint="Sample value. Enter your own." />
+                <SliderField label="Years to repay" value={loanYears} onChange={setLoanYears} {...yearsBounds} suffix={loanYears === 1 ? " yr" : " yrs"} />
               </div>
-              <p className="text-[13.5px] leading-6 text-[#111814]/75 dark:text-[#eef1ec]/75">
-                Have spare cash? See whether prepaying this loan or investing the money comes out ahead:{" "}
-                <Link to="/verdict/debt-vs-invest" className={inlineLink}>
-                  Run the Debt vs Invest verdict →
-                </Link>
-              </p>
-              <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                These figures are illustrative only and don't represent actual loan terms or guaranteed approvals.
-                Interest rates and loan terms vary by lender policy and borrower eligibility.
-              </p>
+              <div className="mt-7 border-t border-[#111814]/10 pt-6 dark:border-[#eef1ec]/10">
+                <h2 className={`font-display text-[18px] font-bold ${ink}`}>Pay a bit extra?</h2>
+                <p className={`mt-1 text-[13.5px] leading-6 ${muted}`}>The EMI stays the same and the loan ends sooner. Check your lender&apos;s rules on prepaying.</p>
+                <div className="mt-5 space-y-7">
+                  <SliderField label="Extra every month" value={monthly} onChange={setMonthly} min={0} max={exampleAmount(50000, currency)} step={exampleAmount(1000, currency)} format={fmt} />
+                  <SliderField label="Extra once a year" value={yearly} onChange={setYearly} min={0} max={exampleAmount(500000, currency)} step={exampleAmount(10000, currency)} format={fmt} />
+                </div>
+              </div>
+            </div>
+            <div className="lg:sticky lg:top-24">
+              <LoanStage loan={loanAmount} years={loanYears} plan={plan} plain={plain} perYear={perYear} at={at} setAt={setAt} fmt={fmt} />
             </div>
           </div>
+
+          {loanAmount > 0 && (
+            <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
+              <PlanLevers title="What makes this loan cheaper" intro="One change at a time, worked out on your loan." levers={levers} />
+              <OfferCheck key={currency} loan={loanAmount} rate={interestRate} years={loanYears} fmt={fmt} symbol={symbol} />
+              <div className="lg:col-span-2">
+                <LoanSchedule plan={plan} perYear={perYear} fmt={fmt} />
+              </div>
+            </div>
+          )}
+          <p className="mt-6 text-[14px] leading-6 text-[#111814]/75 dark:text-[#eef1ec]/75">
+            Have spare cash? See whether prepaying this loan or investing the money comes out ahead:{" "}
+            <Link to="/verdict/debt-vs-invest" className={inlineLink}>
+              Run the Debt vs Invest verdict →
+            </Link>
+          </p>
+          <p className="mt-2 max-w-[80ch] text-[12.5px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
+            These figures are illustrative only and don&apos;t represent actual loan terms or guaranteed approvals. Interest
+            rates and loan terms vary by lender policy and borrower eligibility.
+          </p>
 
           <div className="mt-16">
 
