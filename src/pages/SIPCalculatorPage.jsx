@@ -1,17 +1,20 @@
 import { costAveraging } from "@/utils/exampleAmounts";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
-import { useFinance } from "../context/FinanceContext";
 import { useSettings } from "../context/SettingsContext";
 
 import { formatCurrency } from "../utils/currency";
 import useExampleCurrency from "@/hooks/useExampleCurrency";
 import useDefaultableField, { useAssumptionField, useFieldBounds } from "@/hooks/useDefaultableField";
 import SliderField from "@/components/calculators/SliderField";
-import Animated3D from "@/components/ui/Animated3D";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
+import PlanLevers from "@/components/plan/PlanLevers";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import Milestones from "@/components/sip/Milestones";
+import SipStage from "@/components/sip/SipStage";
+import SipTable from "@/components/sip/SipTable";
+import { growSip, milestones, sipInHistory } from "@/services/calculators/sip";
 import CalcSection from "@/components/calculators/CalcSection";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
@@ -25,16 +28,10 @@ const SIP_VS_LUMP_SUM_PATH = "/learn/sip-vs-lump-sum";
 const linkClass =
   "font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25";
 
-// Shared by the worked examples in the body copy below, so the figures
-// render in whichever currency formatCurrency() is given. sipFV mirrors the
-// future-value-of-an-annuity-due formula used by the live calculator above;
-// lumpFV compounds a one-time amount at the same monthly rate, for the
-// lump-sum comparison.
-const sipFV = (monthly, annualReturn, years) => {
-  const r = annualReturn / 12 / 100;
-  const n = years * 12;
-  return r === 0 ? monthly * n : Math.round(monthly * ((Math.pow(1 + r, n) - 1) / r) * (1 + r));
-};
+// The worked examples in the body copy below, from the same engine as the
+// calculator. lumpFV compounds a one-time amount at the same monthly rate, for
+// the lump-sum comparison.
+const sipFV = (monthly, rate, years) => Math.round(growSip({ monthly, rate, years }).value);
 const lumpFV = (principal, annualReturn, years) =>
   Math.round(principal * Math.pow(1 + annualReturn / 12 / 100, years * 12));
 
@@ -47,8 +44,24 @@ const faqItems = (currency) => [
   { q: "Should I stop my SIP when markets fall?", a: `Generally no — a falling market means your fixed SIP amount buys more units at a lower price, which is the entire point of ${costAveraging(currency)}. Stopping during a downturn is one of the most common ways investors damage their own long-term returns.` },
 ];
 
+// Changes that would leave the visitor with more, each worked out in full.
+function findLevers({ inputs, plan, fmt, bounds, setMonthly, setYears, setRate, setStep }) {
+  if (!(inputs.monthly > 0)) return [];
+  const levers = [];
+  const add = (label, change, note, apply) => {
+    const next = growSip({ ...inputs, ...change });
+    const more = next.value - plan.value;
+    if (more >= 1) levers.push({ label, result: `${fmt(more)} more, ${fmt(next.value)} in all`, note: typeof note === "function" ? note(next) : note, apply });
+  };
+  if (inputs.step < 10) add("Raise it 10% every year", { step: 10 }, (next) => `The last year's SIP would be ${fmt(next.rows.at(-1).paid)} a month.`, () => setStep(10));
+  if (inputs.years + 5 <= bounds.years.max) add("Stay in 5 years longer", { years: inputs.years + 5 }, (next) => `You'd put in ${fmt(next.invested - plan.invested)} more yourself.`, () => setYears(inputs.years + 5));
+  const extra = Math.max(1, Math.round((inputs.monthly * 0.2) / bounds.monthly.step)) * bounds.monthly.step;
+  if (inputs.monthly + extra <= bounds.monthly.max) add(`Put in ${fmt(extra)} more a month`, { monthly: inputs.monthly + extra }, `${fmt(inputs.monthly + extra)} a month from the start.`, () => setMonthly(inputs.monthly + extra));
+  if (inputs.rate + 1 <= bounds.rate.max) add("Pay 1% less in fund fees", { rate: inputs.rate + 1 }, "If the fund earns the same before fees. Compare the expense ratio before you pick one.", () => setRate(inputs.rate + 1));
+  return levers;
+}
+
 export default function SIPCalculatorPage() {
-  const { setSipData } = useFinance();
   const { settings } = useSettings();
 
   const currency = settings.currency;
@@ -61,21 +74,23 @@ export default function SIPCalculatorPage() {
   const monthlyBounds = useFieldBounds("sip", "monthly");
   const annualReturnBounds = useFieldBounds("sip", "annualReturn");
   const yearsBounds = useFieldBounds("sip", "years");
-  const [showInvestModal, setShowInvestModal] = useState(false);
+  const [step, setStep] = useState(0);
+  const [inflation, setInflation] = useAssumptionField("inflation");
 
-  // Calculations
-  const monthlyRate = annualReturn / 12 / 100;
-  const months = years * 12;
-  const investedAmount = monthlyInvestment * months;
-  const futureValue =
-    annualReturn === 0
-      ? investedAmount
-      : Math.round(
-          monthlyInvestment *
-            ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate) *
-            (1 + monthlyRate)
-        );
-  const estimatedReturns = futureValue - investedAmount;
+  const inputs = { monthly: monthlyInvestment, rate: annualReturn, years, step };
+  const plan = growSip(inputs);
+  const history = sipInHistory(inputs);
+  const marks = milestones(plan.rows);
+  const levers = findLevers({
+    inputs,
+    plan,
+    fmt,
+    bounds: { monthly: monthlyBounds, years: yearsBounds, rate: annualReturnBounds },
+    setMonthly: setMonthlyInvestment,
+    setYears,
+    setRate: setAnnualReturn,
+    setStep,
+  });
 
   // Fixed worked examples for the body copy below — independent of the live
   // inputs above so the prose stays stable while someone plays with the
@@ -89,16 +104,6 @@ export default function SIPCalculatorPage() {
   const lumpExample = lumpFV(exampleLumpPrincipal, 12, 5);
   const exampleSipMonthly = inr(10000);
   const sipExample = sipFV(exampleSipMonthly, 12, 5);
-
-  // Update context
-  useEffect(() => {
-    setSipData({
-      monthlyInvestment,
-      annualReturn,
-      years,
-      futureValue,
-    });
-  }, [monthlyInvestment, annualReturn, years, futureValue, setSipData]);
 
   return (
     <>
@@ -118,118 +123,59 @@ export default function SIPCalculatorPage() {
           name: "How to Use the SIP Calculator",
           description: "Calculate what your monthly SIP investment grows to using real compound math.",
           steps: [
-            { name: "Enter your SIP amount", text: "Enter how much you plan to invest every month in the SIP Amount field." },
-            { name: "Enter the expected rate of return", text: "Enter your expected annual rate of return as a percentage in the Expected Rate of Return field." },
-            { name: "Enter the investment duration", text: "Enter how many years you'll invest for in the Investment Duration field." },
+            { name: "Enter your SIP amount", text: "Enter how much you plan to invest every month in the Monthly SIP field." },
+            { name: "Enter the expected rate of return", text: "Enter your expected annual rate of return as a percentage in the Expected return a year field." },
+            { name: "Enter the investment duration", text: "Enter how many years you'll invest for in the Time field." },
             { name: "View your result instantly", text: "The calculator instantly shows the future value of your investment, your total investment and estimated returns." },
           ],
         }),
       ]}
       />
 
-      <div className="relative bg-[#eef1ec] dark:bg-[#0b1210]">
-        {/* Warm glow behind the hero, fading into the page colour */}
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
         />
-        <div className="relative mx-auto max-w-5xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
-          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1fr_400px]">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold text-[#047857] dark:bg-[#34d399]/10 dark:text-[#34d399]">
-                  Investing · works worldwide
-                </span>
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Investing · works worldwide</span>
+          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+            SIP <span className={green}>Calculator</span>
+          </h1>
+          <p className="mt-4 max-w-[58ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            See what a monthly SIP grows into, then see how the same SIP would have ended in real markets, good and bad.
+          </p>
+
+          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+            <div className={`p-6 sm:p-7 ${card}`}>
+              <div className="space-y-7">
+                <SliderField label="Monthly SIP" value={monthlyInvestment} onChange={setMonthlyInvestment} {...monthlyBounds} format={fmt} />
+                <SliderField label="Expected return a year" value={annualReturn} onChange={setAnnualReturn} {...annualReturnBounds} suffix="%" hint="Sample value. Enter your own." />
+                <SliderField label="Time" value={years} onChange={setYears} {...yearsBounds} suffix={years === 1 ? " yr" : " yrs"} />
               </div>
-              <h1 className="font-display mt-4 text-[40px] font-extrabold leading-none tracking-[-0.03em] text-[#111814] dark:text-[#eef1ec] sm:text-[58px]">
-                SIP Calculator
-              </h1>
-              <p className="mt-4 max-w-[48ch] text-[15.5px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-                See what a monthly SIP grows into. Move the sliders and the answer updates instantly, with the
-                maths explained below.
-              </p>
+              <div className="mt-7 space-y-7 border-t border-[#111814]/10 pt-6 dark:border-[#eef1ec]/10">
+                <SliderField label="Raise the SIP every year by" value={step} onChange={setStep} min={0} max={25} step={1} suffix="%" hint="As your pay goes up, for example." />
+                <SliderField label="Prices rise each year by" value={inflation} onChange={setInflation} min={0} max={15} step={0.5} suffix="%" hint="Only used to show what the money would buy today." />
+              </div>
             </div>
-            <div className="relative hidden lg:block">
-              {/* Plays the page's own default example: ₹5,000 a month at 12%
-                  for 15 years, one coin per ₹1 lakh. */}
-              <Animated3D
-                name="sip-calculator"
-                label="3D coin stacks for ₹5,000 a month at 12%, one coin per ₹1 lakh: green coins are money put in, gold coins are growth. By 15 years growth is 64% of about ₹25.2 lakh."
-                className="-my-10"
-              />
-              {/* Live, from the sliders below */}
-              <div className="absolute left-0 top-1/2 -translate-x-1/3 -translate-y-1/2 rounded-xl bg-[#ffffff]/95 px-4 py-3 shadow-[0_14px_30px_-12px_rgba(60,50,20,0.3)] dark:bg-[#13201b]/95 dark:shadow-none dark:ring-1 dark:ring-[#eef1ec]/10">
-                <p className="text-[12px] font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Your money grows</p>
-                <p className="font-mono-tech text-[22px] font-semibold tabular-nums text-[#047857] dark:text-[#34d399]">
-                  {investedAmount > 0 ? (futureValue / investedAmount).toFixed(1) : "1.0"}×
-                </p>
-              </div>
+            <div className="lg:sticky lg:top-24">
+              <SipStage plan={plan} history={history} years={years} rate={annualReturn} today={plan.value / (1 + inflation / 100) ** years} inflation={inflation} fmt={fmt} />
             </div>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-6 lg:mt-6 lg:grid-cols-[1fr_1.05fr]">
-            <div className="space-y-7 rounded-2xl border border-[#111814]/10 bg-[#ffffff] p-6 shadow-[0_20px_40px_-28px_rgba(40,40,20,0.25)] dark:border-[#eef1ec]/10 dark:bg-[#0f1714] sm:p-7">
-              <SliderField label="Monthly SIP" value={monthlyInvestment} onChange={setMonthlyInvestment} {...monthlyBounds} format={fmt} />
-              <SliderField label="Expected return a year" value={annualReturn} onChange={setAnnualReturn} {...annualReturnBounds} suffix="%" hint="Sample value. Enter your own." />
-              <SliderField label="Time" value={years} onChange={setYears} {...yearsBounds} suffix=" yrs" />
+          {monthlyInvestment > 0 && (
+            <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
+              <PlanLevers title="What would leave you with more" intro="One change at a time, worked out on your SIP." levers={levers} />
+              {marks && <Milestones marks={marks} fmt={fmt} />}
+              <div className="lg:col-span-2">
+                <SipTable rows={plan.rows} fmt={fmt} />
+              </div>
             </div>
-
-            <div className="space-y-5">
-              <CalcResultPanel
-                size="lg"
-                label={`In ${years} ${years === 1 ? "year" : "years"}, your SIP grows to`}
-                value={fmt(futureValue)}
-              >
-                {/* Green = money put in, gold = growth (same colours as the 3D coins) */}
-                <div className="mt-5 flex h-[11px] overflow-hidden rounded-full bg-[#d6a52a]">
-                  <div
-                    className="h-full bg-[#6fcf9f]"
-                    style={{ width: `${futureValue > 0 ? Math.min(100, (investedAmount / futureValue) * 100) : 100}%` }}
-                  />
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-white/10 bg-[#ffffff]/[0.03] px-3.5 py-2.5">
-                    <p className="flex items-center gap-1.5 text-[12px] text-[#eef1ec]/65">
-                      <span className="h-2 w-2 rounded-full bg-[#6fcf9f]" />
-                      You invest
-                    </p>
-                    <p className="font-mono-tech mt-1 text-[16px] font-semibold tabular-nums text-[#eef1ec]">{fmt(investedAmount)}</p>
-                  </div>
-                  <div className="rounded-xl border border-white/10 bg-[#ffffff]/[0.03] px-3.5 py-2.5">
-                    <p className="flex items-center gap-1.5 text-[12px] text-[#eef1ec]/65">
-                      <span className="h-2 w-2 rounded-full bg-[#d6a52a]" />
-                      Growth
-                    </p>
-                    <p className={`font-mono-tech mt-1 text-[16px] font-semibold tabular-nums ${estimatedReturns >= 0 ? "text-[#f2c14e]" : "text-red-400"}`}>
-                      {estimatedReturns >= 0 ? "+" : "-"}
-                      {fmt(Math.abs(estimatedReturns))}
-                    </p>
-                  </div>
-                </div>
-                {futureValue > 0 && estimatedReturns > 0 && (
-                  <p className="mt-4 text-[12.5px] text-[#eef1ec]/65">
-                    Growth is <span className="font-semibold text-[#f2c14e]">{Math.round((estimatedReturns / futureValue) * 100)}%</span> of
-                    the final amount.
-                    {estimatedReturns / futureValue >= 0.5 ? " That's compounding doing most of the work." : ""}
-                  </p>
-                )}
-              </CalcResultPanel>
-
-              <button
-                type="button"
-                onClick={() => setShowInvestModal(true)}
-                className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-[#047857] text-[14px] font-semibold text-white transition hover:bg-[#065f46]"
-              >
-                Start Investing Smarter
-              </button>
-
-              <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                <span className="font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Disclaimer:</span>{" "}
-                Please note that these calculators are for illustrations only and do not represent actual returns.
-                Stock Market does not have a fixed rate of return and it is not possible to predict the rate of return.
-              </p>
-            </div>
-          </div>
+          )}
+          <p className={`mt-6 max-w-[80ch] text-[12.5px] leading-5 ${muted}`}>
+            Please note that these calculators are for illustrations only and do not represent actual returns. The stock
+            market does not have a fixed rate of return and it is not possible to predict the rate of return.
+          </p>
 
           {/* SEO Content */}
           <div className="mt-16">
@@ -353,84 +299,6 @@ export default function SIPCalculatorPage() {
 
             <VerdictFAQ items={FAQ_ITEMS} className="border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10" />
           </div>
-
-          {/* Investment Modal */}
-          {showInvestModal && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#111814]/60 p-4 backdrop-blur-sm dark:bg-black/70">
-              <div className="relative w-full max-w-2xl border border-[#111814]/12 bg-[#ffffff] p-8 dark:border-[#eef1ec]/12 dark:bg-[#0e1512]">
-                {/* Close Button */}
-                <button
-                  onClick={() => setShowInvestModal(false)}
-                  className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center border border-[#111814]/15 text-[18px] leading-none text-[#111814]/60 transition hover:border-[#111814]/30 hover:text-[#111814] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]/60 dark:hover:border-[#eef1ec]/30 dark:hover:text-[#eef1ec]"
-                >
-                  ×
-                </button>
-
-                <div>
-                  <p className="text-[13px] font-semibold text-[#047857] dark:text-[#34d399]">
-                    Smart Wealth Plan
-                  </p>
-                  <h2 className="font-display mt-2 text-[26px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-                    Your SIP Could Grow To
-                  </h2>
-                  <h3 className="font-mono-tech mt-2 text-[42px] font-medium leading-none tabular-nums text-[#047857] dark:text-[#34d399]">
-                    {fmt(futureValue)}
-                  </h3>
-
-                  <div className="mt-8 grid grid-cols-3 gap-4">
-                    <div className="border border-[#111814]/12 p-4 text-center dark:border-[#eef1ec]/12">
-                      <p className="text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">Monthly SIP</p>
-                      <p className="font-mono-tech mt-1 text-[18px] font-semibold tabular-nums text-[#111814] dark:text-[#eef1ec]">
-                        {fmt(monthlyInvestment)}
-                      </p>
-                    </div>
-                    <div className="border border-[#111814]/12 p-4 text-center dark:border-[#eef1ec]/12">
-                      <p className="text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">Expected Return</p>
-                      <p className="font-mono-tech mt-1 text-[18px] font-semibold tabular-nums text-[#047857] dark:text-[#34d399]">
-                        {annualReturn}%
-                      </p>
-                    </div>
-                    <div className="border border-[#111814]/12 p-4 text-center dark:border-[#eef1ec]/12">
-                      <p className="text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">Investment Time</p>
-                      <p className="font-mono-tech mt-1 text-[18px] font-semibold tabular-nums text-[#111814] dark:text-[#eef1ec]">
-                        {years} Years
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Tip */}
-                  <div className="mt-6 border border-[#111814]/12 p-5 dark:border-[#eef1ec]/12">
-                    <h4 className="text-[13.5px] font-bold text-[#111814] dark:text-[#eef1ec]">
-                      Tip
-                    </h4>
-                    <p className="mt-1 text-[13.5px] leading-6 text-[#111814]/65 dark:text-[#eef1ec]/65">
-                      If you increase your monthly investment by just 2,000 units every year,
-                      your long-term wealth potential could increase dramatically
-                      through compound growth.
-                    </p>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-                    <button
-                      onClick={() => {
-                        setShowInvestModal(false);
-                        setTimeout(() => {
-                          window.scrollTo({
-                            top: document.body.scrollHeight,
-                            behavior: "smooth",
-                          });
-                        }, 200);
-                      }}
-                      className="flex-1 border border-[#111814]/20 py-3.5 text-[15px] font-semibold text-[#111814] transition hover:border-[#047857] hover:text-[#047857] dark:border-[#eef1ec]/20 dark:text-[#eef1ec] dark:hover:border-[#34d399] dark:hover:text-[#34d399]"
-                    >
-                      Continue Exploring
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </>

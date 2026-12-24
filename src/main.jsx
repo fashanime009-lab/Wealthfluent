@@ -5,8 +5,6 @@ import App from "./App";
 import "./index.css";
 import { WorkspaceProvider } from "./context/WorkspaceContext";
 
-import { FinanceProvider } from "./context/FinanceContext";
-
 import { SettingsProvider } from "./context/SettingsContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { clearPrerenderedSeoTags } from "./utils/prerender";
@@ -69,13 +67,11 @@ mountAfterFirstPaint(() => {
     <React.StrictMode>
       <HelmetProvider>
         <ThemeProvider>
-          <FinanceProvider>
-            <SettingsProvider>
-              <WorkspaceProvider>
-                <App />
-              </WorkspaceProvider>
-            </SettingsProvider>
-          </FinanceProvider>
+          <SettingsProvider>
+            <WorkspaceProvider>
+              <App />
+            </WorkspaceProvider>
+          </SettingsProvider>
         </ThemeProvider>
       </HelmetProvider>
     </React.StrictMode>
