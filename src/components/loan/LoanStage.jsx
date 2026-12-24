@@ -1,5 +1,6 @@
 import PlanPlayer from "@/components/plan/PlanPlayer";
 import { inYears } from "@/components/plan/time";
+import { stage } from "@/components/plan/styles";
 import LoanBlocks from "./LoanBlocks";
 import { GOLD, GREEN } from "./colors";
 
@@ -28,7 +29,7 @@ export default function LoanStage({ loan, years, plan, plain, perYear, at, setAt
   return (
     <section
       aria-label="Your loan"
-      className="rounded-3xl bg-[radial-gradient(560px_320px_at_88%_6%,#1b4a39_0%,#0f201a_58%,#0d1a15_100%)] p-6 shadow-[0_30px_50px_-28px_rgba(0,0,0,0.55)] sm:p-7"
+      className={stage}
     >
       <div aria-live="polite">
         <p className="font-display text-[17px] font-bold text-[#eef1ec]">Your monthly EMI</p>
