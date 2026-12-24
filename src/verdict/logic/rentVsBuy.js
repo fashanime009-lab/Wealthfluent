@@ -1,3 +1,5 @@
+import { tippingPoint } from "./tippingPoint.js";
+
 // Rent vs Buy — net worth comparison.
 // Method: both buyer and renter start with the same capital (the down payment)
 // and the same monthly budget. The buyer puts capital into the home and pays
@@ -107,27 +109,11 @@ export function calculateRentVsBuy({
   };
 }
 
-// The value of one input at which the two sides tie, everything else kept as
-// it is, or null if no value in the range does it.
-function tippingPoint(inputs, key, low, high) {
-  const buyingWins = (value) => calculateRentVsBuy({ ...inputs, [key]: value }).gap > 0;
-  const atHigh = buyingWins(high);
-  if (buyingWins(low) === atHigh) return null;
-  let lo = low;
-  let hi = high;
-  for (let i = 0; i < 30; i++) {
-    const mid = (lo + hi) / 2;
-    if (buyingWins(mid) === atHigh) hi = mid;
-    else lo = mid;
-  }
-  return (lo + hi) / 2;
-}
-
 /** What rent, home growth or investment return would have to be for a tie. */
 export function rentVsBuyTippingPoints(inputs) {
   return {
-    monthlyRent: tippingPoint(inputs, "monthlyRent", 0, inputs.homePrice * 0.02),
-    homeAppreciationPct: tippingPoint(inputs, "homeAppreciationPct", 0, 20),
-    investReturnPct: tippingPoint(inputs, "investReturnPct", 0, 25),
+    monthlyRent: tippingPoint(calculateRentVsBuy, inputs, "monthlyRent", 0, inputs.homePrice * 0.02),
+    homeAppreciationPct: tippingPoint(calculateRentVsBuy, inputs, "homeAppreciationPct", 0, 20),
+    investReturnPct: tippingPoint(calculateRentVsBuy, inputs, "investReturnPct", 0, 25),
   };
 }
