@@ -55,6 +55,8 @@ export function myAnswers({ age, income, saving, netWorth, currency }) {
       // The FIRE page's target age has to be after today's.
       prefill: { fire: { ...fire, retirementAge: Math.min(80, Math.max(age + 1, freeAt ?? 60)) } },
     },
+    // No answer of its own: these open the Retirement Calculator.
+    retire: { prefill: { retirement: { age, retireAge: Math.max(GROW_TO_AGE, age + 1), saved: Math.max(0, netWorth), monthly: saving, spending } } },
     cushion: {
       months: spending > 0 ? netWorth / spending : null,
       prefill: { emergencyFund: { monthlyExpenses: spending, currentSavings: netWorth, monthlySaving: saving } },

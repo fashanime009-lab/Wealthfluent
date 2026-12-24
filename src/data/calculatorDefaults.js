@@ -78,7 +78,14 @@ export const DEFAULTS = {
   },
   retirement: {
     monthly: { INR: 15000, USD: 1000, GBP: 600, EUR: 600, JPY: 50000, AUD: 1400, CAD: 1400, FALLBACK: 600 },
-    years: { INR: 25, USD: 25, GBP: 25, EUR: 25, JPY: 25, AUD: 25, CAD: 25, FALLBACK: 25 },
+    age: { INR: 35, USD: 35, GBP: 35, EUR: 35, JPY: 35, AUD: 35, CAD: 35, FALLBACK: 35 },
+    retireAge: { INR: 60, USD: 60, GBP: 60, EUR: 60, JPY: 60, AUD: 60, CAD: 60, FALLBACK: 60 },
+    lastAge: { INR: 90, USD: 90, GBP: 90, EUR: 90, JPY: 90, AUD: 90, CAD: 90, FALLBACK: 90 },
+    saved: { INR: 0, USD: 0, GBP: 0, EUR: 0, JPY: 0, AUD: 0, CAD: 0, FALLBACK: 0 },
+    // Today's prices. About 3⅓ times the monthly investment, the same ratio
+    // as the page's written example.
+    spending: { INR: 50000, USD: 3300, GBP: 2000, EUR: 2000, JPY: 170000, AUD: 4700, CAD: 4700, FALLBACK: 2000 },
+    pension: { INR: 0, USD: 0, GBP: 0, EUR: 0, JPY: 0, AUD: 0, CAD: 0, FALLBACK: 0 },
   },
   swp: {
     corpus: { INR: 5000000, USD: 500000, GBP: 350000, EUR: 350000, JPY: 30000000, AUD: 700000, CAD: 700000, FALLBACK: 350000 },

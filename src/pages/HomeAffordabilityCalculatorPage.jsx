@@ -10,6 +10,7 @@ import DayOneCash from "@/components/home-afford/DayOneCash";
 import HomeStage from "@/components/home-afford/HomeStage";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
+import PostResultPrompt from "@/components/calculators/PostResultPrompt";
 import SliderField from "@/components/calculators/SliderField";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
@@ -123,6 +124,7 @@ export default function HomeAffordabilityCalculatorPage() {
       fmt(Math.round(stressed.monthlyCashAfterEMI)),
     ];
   });
+  const emi = calculateHomeAffordability(inputs).estimatedEMI;
   return (
     <>
       <Seo
@@ -186,6 +188,11 @@ export default function HomeAffordabilityCalculatorPage() {
             </div>
             <div className="lg:sticky lg:top-24">
               <HomeStage inputs={inputs} rise={rise} setRise={setRise} fmt={fmt} />
+              {emi > 0 && (
+                <div className="mt-4">
+                  <PostResultPrompt label="Estimated Monthly EMI" value={fmt(emi)} route="/home-affordability-calculator" />
+                </div>
+              )}
             </div>
           </div>
 
