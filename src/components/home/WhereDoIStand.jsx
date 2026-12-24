@@ -1,13 +1,8 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId } from "react";
 import { Link } from "react-router-dom";
-import { useSettings } from "@/context/SettingsContext";
-import { defaultFor } from "@/data/calculatorDefaults";
-import { boundsFor } from "@/data/calculatorFieldBounds";
 import { formatCurrency } from "@/utils/currency";
-import { useDefaultableValue } from "@/hooks/useDefaultableField";
 import useAnimatedNumber from "@/hooks/useAnimatedNumber";
-import { trackEvent } from "@/lib/analytics";
-import { calculateWhereDoIStand, SAVINGS_RATE_GOAL } from "@/services/calculators/whereDoIStand";
+import { SAVINGS_RATE_GOAL } from "@/services/calculators/whereDoIStand";
 
 // The home page's main tool: four sliders in, one big answer out — where
 // your net worth ranks among every adult in the world — plus your income
@@ -16,44 +11,6 @@ import { calculateWhereDoIStand, SAVINGS_RATE_GOAL } from "@/services/calculator
 // so they're combined here. The maths lives in
 // services/calculators/whereDoIStand.js and reuses each tool's own service,
 // so the answers match the deeper pages linked underneath.
-
-// Money sliders move through "nice" amounts (…, 40k, 50k, 60k, 75k, 1L, …)
-// instead of a straight line, so small and large amounts are both easy to
-// reach on one slider: a ₹3 lakh balance on a straight ₹0–₹2 crore slider
-// would sit at the far left edge.
-const MANTISSAS = [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 7.5];
-
-function niceStops(lo, hi, withZero = false) {
-  const stops = withZero ? [0] : [];
-  for (let p = Math.floor(Math.log10(lo)); p <= Math.ceil(Math.log10(hi)); p++) {
-    for (const m of MANTISSAS) {
-      const v = Math.round(m * 10 ** p);
-      if (v >= lo && v <= hi) stops.push(v);
-    }
-  }
-  return stops;
-}
-
-function nearestIndex(stops, value) {
-  let best = 0;
-  stops.forEach((s, i) => {
-    if (Math.abs(s - value) < Math.abs(stops[best] - value)) best = i;
-  });
-  return best;
-}
-
-// Ranges come from the same per-currency bounds the Wealth Age Calculator
-// uses (calculatorFieldBounds.js), so they're in each currency's own scale.
-function stopsFor(currency) {
-  const income = boundsFor("wealthAge", "monthlyIncome", currency).max;
-  const saving = boundsFor("wealthAge", "monthlySavings", currency).max;
-  const pool = boundsFor("wealthAge", "investments", currency).max;
-  return {
-    monthlyIncome: niceStops(income / 200, income),
-    monthlySavings: niceStops(saving / 1000, saving, true),
-    netWorth: niceStops(pool / 1000, pool * 5),
-  };
-}
 
 function Slider({ label, display, value, min, max, onChange, valueText }) {
   const id = useId();
@@ -86,69 +43,10 @@ function Slider({ label, display, value, min, max, onChange, valueText }) {
 
 const oneDecimal = (v) => Math.round(v * 10) / 10;
 
-// onPercentile (optional) receives the net worth percentile whenever it
-// changes, for the home page's 3D skyline pin.
-export default function WhereDoIStand({ onPercentile }) {
-  const { settings } = useSettings();
-  const currency = settings.currency;
+export default function WhereDoIStand({ me, standing: r }) {
+  const { currency, age, income, saving, netWorth, stops, idx, setAge, setAmount } = me;
   const money = (v) => formatCurrency(v, currency);
-  const stops = useMemo(() => stopsFor(currency), [currency]);
-
-  const [age, setAgeRaw] = useState(() => defaultFor("wealthAge", "age", currency));
-  // Money values follow the currency setting until the visitor moves a
-  // slider (same behaviour as every calculator's defaults).
-  const [amounts, setAmountsRaw] = useDefaultableValue((curr) => ({
-    monthlyIncome: defaultFor("wealthAge", "monthlyIncome", curr),
-    monthlySavings: defaultFor("wealthAge", "monthlySavings", curr),
-    netWorth: defaultFor("wealthAge", "investments", curr) - defaultFor("wealthAge", "debt", curr),
-  }));
-
-  // One analytics event the first time someone moves a slider, so we can
-  // see whether visitors actually use the tool (only sent with consent).
-  const tracked = useRef(false);
-  const noteUse = (field) => {
-    if (!tracked.current) {
-      tracked.current = true;
-      trackEvent("where_do_i_stand_used", { field });
-    }
-  };
-  const setAge = (v) => {
-    noteUse("age");
-    setAgeRaw(v);
-  };
-  const setAmount = (field, index) => {
-    noteUse(field);
-    setAmountsRaw((prev) => ({ ...prev, [field]: stops[field][index] }));
-  };
-
-  // Snap to the slider's own stops so the number shown is always one the
-  // slider can land on.
-  const idx = {
-    monthlyIncome: nearestIndex(stops.monthlyIncome, amounts.monthlyIncome),
-    monthlySavings: nearestIndex(stops.monthlySavings, Math.min(amounts.monthlySavings, amounts.monthlyIncome)),
-    netWorth: nearestIndex(stops.netWorth, amounts.netWorth),
-  };
-  const income = stops.monthlyIncome[idx.monthlyIncome];
-  const saving = Math.min(stops.monthlySavings[idx.monthlySavings], income);
-  const netWorth = stops.netWorth[idx.netWorth];
-
-  const r = useMemo(
-    () =>
-      calculateWhereDoIStand({
-        age,
-        monthlyIncome: income,
-        monthlySavings: saving,
-        investments: netWorth,
-        debt: 0,
-        currencyCode: currency,
-      }),
-    [age, income, saving, netWorth, currency],
-  );
-
   const wealthPct = r.wealthRank.percentile ?? 0;
-  useEffect(() => {
-    onPercentile?.(wealthPct);
-  }, [wealthPct, onPercentile]);
   const animatedPct = useAnimatedNumber(wealthPct);
   const shownPct = wealthPct >= 99 ? animatedPct.toFixed(1) : Math.round(animatedPct);
 

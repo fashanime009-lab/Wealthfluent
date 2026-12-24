@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useSettings } from "@/context/SettingsContext";
 import { defaultFor, assumptionsFor } from "@/data/calculatorDefaults";
 import { boundsFor } from "@/data/calculatorFieldBounds";
+import usePrefill from "./usePrefill";
 
 // Returns [value, setValue] like useState, except the value starts at
 // resolve(currency) and keeps tracking the current currency's value for as
@@ -34,9 +35,11 @@ export function useDefaultableValue(resolve) {
   return [value, setValue];
 }
 
-// Convenience wrapper for a plain per-calculator default from DEFAULTS.
+// Convenience wrapper for a plain per-calculator default from DEFAULTS, or
+// the visitor's own number when they came from a link that carries it.
 export default function useDefaultableField(calculatorKey, field) {
-  return useDefaultableValue((currency) => defaultFor(calculatorKey, field, currency));
+  const prefill = usePrefill(calculatorKey);
+  return useDefaultableValue((currency) => prefill(currency)[field] ?? defaultFor(calculatorKey, field, currency));
 }
 
 // Convenience wrapper for a shared rate from ASSUMPTIONS — e.g.
@@ -55,8 +58,9 @@ export function useAssumptionField(assumptionKey) {
 // only the untouched fields and leave a mismatched mix; the whole form stops
 // following currency changes together.
 export function useDefaultableObject(calculatorKey, fields) {
+  const prefill = usePrefill(calculatorKey);
   const buildFor = (currency) =>
-    Object.fromEntries(fields.map((field) => [field, defaultFor(calculatorKey, field, currency)]));
+    Object.fromEntries(fields.map((field) => [field, prefill(currency)[field] ?? defaultFor(calculatorKey, field, currency)]));
   return useDefaultableValue(buildFor);
 }
 

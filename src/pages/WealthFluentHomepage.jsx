@@ -1,10 +1,10 @@
+import { useMemo } from "react";
 import Hero from "../components/home/Hero";
-import QuestionCards from "../components/home/QuestionCards";
 import FinancialStatusWidget from "../components/home/FinancialStatusWidget";
-import StatsStrip from "../components/home/StatsStrip";
-import CalculatorsSection from "../components/home/calculators/CalculatorsSection";
+import AllCalculators from "../components/home/AllCalculators";
+import MyAnswers from "../components/home/MyAnswers";
+import PlanningTools from "../components/home/PlanningTools";
 import WorkspacePanel from "../components/home/WorkspacePanel";
-import HowItWorks from "../components/home/HowItWorks";
 import LearningSection from "../components/home/LearningSection";
 import ToolFinder from "../components/home/ToolFinder";
 import HomeFAQ from "../components/home/HomeFAQ";
@@ -12,8 +12,21 @@ import Seo from "@/components/seo/Seo";
 import { organizationSchema, websiteSchema, faqSchema } from "@/components/seo/schema";
 import { HOME_FAQ_ITEMS } from "@/data/homeFaq";
 import { TOTAL_CALCULATORS } from "@/data/calculators";
+import useMyNumbers from "@/hooks/useMyNumbers";
+import { myAnswers } from "@/services/calculators/myAnswers";
+import { calculateWhereDoIStand } from "@/services/calculators/whereDoIStand";
 
+// One set of numbers, four sliders at the top, answers the whole page: first
+// where the visitor stands, then what those numbers already say.
 export default function WealthFluentHomepage() {
+  const me = useMyNumbers();
+  const { age, income, saving, netWorth, currency } = me;
+  const standing = useMemo(
+    () => calculateWhereDoIStand({ age, monthlyIncome: income, monthlySavings: saving, investments: netWorth, debt: 0, currencyCode: currency }),
+    [age, income, saving, netWorth, currency],
+  );
+  const answers = useMemo(() => myAnswers({ age, income, saving, netWorth, currency }), [age, income, saving, netWorth, currency]);
+
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
       <Seo
@@ -28,22 +41,17 @@ export default function WealthFluentHomepage() {
         ]}
       />
 
-      <Hero />
-      <QuestionCards />
-      <CalculatorsSection />
-      <WorkspacePanel />
-
-      {/* The visitor's own status (from their saved profile, on this
-          device) next to what the site is, in four numbers. */}
-      <section className="mx-auto max-w-[1240px] px-5 pt-12 sm:px-8 sm:pt-16 lg:px-12">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <FinancialStatusWidget />
-          <StatsStrip />
-        </div>
+      <Hero me={me} standing={standing} />
+      <MyAnswers me={me} answers={answers} />
+      {/* Only for people who have saved their numbers on this device. */}
+      <section className="mx-auto max-w-[860px] px-5 pb-10 empty:hidden sm:px-8">
+        <FinancialStatusWidget />
       </section>
-      <HowItWorks />
-      <LearningSection />
       <ToolFinder />
+      <PlanningTools />
+      <WorkspacePanel />
+      <AllCalculators />
+      <LearningSection />
       <HomeFAQ />
     </div>
   );

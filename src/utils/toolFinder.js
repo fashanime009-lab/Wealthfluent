@@ -32,6 +32,9 @@ export function matchTool(query) {
   const queryTokens = tokenize(query);
   if (queryTokens.length === 0) return null;
 
+  // "This or that?" is what the verdicts are for, so they win a close match.
+  const choosing = / (or|vs|versus) /.test(normalizedQuery);
+
   let best = null;
 
   for (const tool of TOOL_FINDER_INDEX) {
@@ -43,6 +46,10 @@ export function matchTool(query) {
       if (normalizedPhrase.includes(" ") && normalizedQuery.includes(normalizedPhrase)) {
         score += 6;
         matchedTerms.add(phrase);
+      } else if (queryTokens.includes(normalizedPhrase)) {
+        // A one-word keyword ("sip", "ppf") names the tool outright, so it's
+        // enough by itself together with the word match below.
+        score += 2;
       }
     }
 
@@ -67,6 +74,8 @@ export function matchTool(query) {
         }
       }
     }
+
+    if (choosing && score > 0 && tool.category === "verdict") score += 4;
 
     if (score > 0 && (!best || score > best.score)) {
       best = { tool, score, matchedTerms: Array.from(matchedTerms) };

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { TOTAL_CALCULATORS } from "@/data/calculators";
 import ProofStrip from "./ProofStrip";
@@ -16,9 +15,7 @@ const primaryBtn =
 const secondaryLink =
   "text-[14px] font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25";
 
-export default function Hero() {
-  const [percentile, setPercentile] = useState(null);
-
+export default function Hero({ me, standing }) {
   return (
     <section className="relative">
       <div
@@ -48,11 +45,11 @@ export default function Hero() {
             </div>
           </div>
 
-          <WealthSkyline percentile={percentile} />
+          <WealthSkyline percentile={standing.wealthRank.percentile} />
         </div>
 
-        <div className="mt-6 lg:-mt-2">
-          <WhereDoIStand onPercentile={setPercentile} />
+        <div id="your-numbers" className="mt-6 scroll-mt-24 lg:-mt-2">
+          <WhereDoIStand me={me} standing={standing} />
         </div>
 
         {/* On phones the buttons come after the tool. */}

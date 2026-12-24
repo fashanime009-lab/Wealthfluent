@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import { MOST_POPULAR_TOOLS } from "@/data/mostPopularTools";
 import { matchTool } from "@/utils/toolFinder";
 import { CATEGORY_COLORS } from "@/data/categoryColors";
 
@@ -10,89 +13,73 @@ import { CATEGORY_COLORS } from "@/data/categoryColors";
 const VERDICT_TONE = { name: "Verdict", bright: "#34d399", panel: "#052e22" };
 
 function toneFor(category) {
-  return category === "verdict" ? VERDICT_TONE : CATEGORY_COLORS[category];
+  if (category === "verdict") return VERDICT_TONE;
+  return CATEGORY_COLORS[category] ?? { ...VERDICT_TONE, name: category === "tax" ? "Tax & Salary" : "Planning tool" };
 }
 
-const PROMPTS = [
-  "Should I pay off my loan or invest?",
-  "How much do I need to retire?",
-  "Buying vs renting a home",
-  "What's my net worth?",
-  "Do I need insurance?",
-];
+// The hero already answers "how rich are you compared to the world?", so that
+// question is swapped for the next most useful one.
+const QUESTIONS = MOST_POPULAR_TOOLS.map((tool) =>
+  tool.route === "/net-worth-percentile"
+    ? { question: "How much do I need to retire?", label: "Retirement Calculator", route: "/retirement-calculator" }
+    : tool,
+);
 
+/** Type a question, or pick one of the most common ones. */
 export default function ToolFinder() {
   const [query, setQuery] = useState("");
   const match = useMemo(() => matchTool(query), [query]);
   const showFallback = query.trim().length >= 3 && !match;
 
   return (
-    <section className="mx-auto max-w-[1240px] px-5 py-12 sm:px-8 sm:py-16 lg:px-12">
-      <div className="relative overflow-hidden rounded-3xl border border-[#111814]/10 bg-[#ffffff] p-6 dark:border-[#eef1ec]/10 dark:bg-[#0f1714] sm:p-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(520px_300px_at_100%_0%,#dfeee4_0%,transparent_100%)] dark:bg-[radial-gradient(520px_300px_at_100%_0%,#13241d_0%,transparent_100%)]"
-        />
-      <div className="relative max-w-[720px]">
-        <span className="inline-block rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold text-[#047857] dark:bg-[#34d399]/10 dark:text-[#34d399]">
-          Not sure where to start?
-        </span>
-        <h2 className="font-display mt-3 text-[26px] font-extrabold leading-[1.1] tracking-[-0.02em] text-[#111814] dark:text-[#eef1ec] sm:text-[34px]">
-          Tell us what you're trying to figure out
-        </h2>
-        <p className="mt-3 text-[14.5px] leading-7 text-[#111814]/60 dark:text-[#eef1ec]/60">
-          Type a real question and we'll point you to the right tool. Matching happens entirely in
-          your browser — nothing you type here is stored or sent anywhere.
-        </p>
-
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. should I pay off my car loan or invest the extra cash?"
-          aria-label="What are you trying to figure out?"
-          className="mt-6 w-full rounded-xl border border-[#111814]/15 bg-[#eef1ec]/60 px-4 py-4 dark:bg-[#0b1210] text-[14.5px] text-[#111814] outline-none transition placeholder:text-[#111814]/35 focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:placeholder:text-[#eef1ec]/35 dark:focus:border-[#34d399]"
-        />
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          {PROMPTS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setQuery(p)}
-              className="rounded-full border border-[#111814]/15 bg-[#ffffff] px-3.5 py-1.5 text-[12.5px] dark:bg-[#0f1714] text-[#111814]/65 transition hover:border-[#047857]/40 hover:text-[#111814] dark:border-[#eef1ec]/15 dark:text-[#eef1ec]/65 dark:hover:border-[#34d399]/40 dark:hover:text-[#eef1ec]"
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-
-        <div className="mt-2 min-h-[132px]">
-          {match && <ResultCard match={match} />}
-
-          {showFallback && (
-            <div className="mt-4 rounded-xl border border-[#111814]/15 px-5 py-4 dark:border-[#eef1ec]/15">
-              <p className="text-[13.5px] text-[#111814]/65 dark:text-[#eef1ec]/65">
-                Nothing matched that exactly — browse{" "}
-                <Link
-                  to="/calculators"
-                  className="font-semibold text-[#047857] underline decoration-[#047857]/30 underline-offset-2 dark:text-[#34d399] dark:decoration-[#34d399]/30"
-                >
+    <section className="mx-auto max-w-[1240px] px-5 py-10 sm:px-8 sm:py-14 lg:px-12">
+      <div className={`p-5 sm:p-9 ${card}`}>
+        <div>
+          <h2 className={`font-display text-[26px] font-extrabold leading-[1.1] tracking-[-0.02em] sm:text-[34px] ${ink}`}>Got a different question?</h2>
+          <p className={`mt-2 max-w-[70ch] text-[14.5px] leading-7 ${muted}`}>
+            Type it the way you&apos;d ask a friend. We match it to a tool in your browser, and nothing you type is stored or sent.
+          </p>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Should I pay off my car loan or invest?"
+            aria-label="What are you trying to figure out?"
+            className="mt-5 h-14 w-full rounded-xl border border-[#111814]/15 bg-[#eef1ec]/60 px-4 text-[15px] text-[#111814] outline-none transition placeholder:text-[#111814]/55 focus:border-[#047857] dark:border-[#eef1ec]/15 dark:bg-[#0b1210] dark:text-[#eef1ec] dark:placeholder:text-[#eef1ec]/55 dark:focus:border-[#34d399]"
+          />
+          <div aria-live="polite">
+            {match && <ResultCard match={match} />}
+            {showFallback && (
+              <p className={`mt-4 text-[14px] leading-6 ${muted}`}>
+                Nothing matched that. Try other words, or see{" "}
+                <Link to="/calculators" className={`font-semibold underline decoration-current/30 underline-offset-2 ${green}`}>
                   all calculators
                 </Link>{" "}
-                or{" "}
-                <Link
-                  to="/verdict"
-                  className="font-semibold text-[#047857] underline decoration-[#047857]/30 underline-offset-2 dark:text-[#34d399] dark:decoration-[#34d399]/30"
-                >
+                and{" "}
+                <Link to="/verdict" className={`font-semibold underline decoration-current/30 underline-offset-2 ${green}`}>
                   all verdicts
                 </Link>
                 .
               </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+        <div className="mt-7">
+          <p className={`text-[13.5px] font-semibold ${muted}`}>Asked most often</p>
+          <ul className="mt-2 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+            {QUESTIONS.map((q) => (
+              <li key={q.route} className="border-t border-[#111814]/8 dark:border-[#eef1ec]/10">
+                <Link to={q.route} className="group flex min-h-[56px] items-center justify-between gap-4 py-2.5">
+                  <span>
+                    <span className={`block text-[15.5px] font-semibold leading-snug ${ink}`}>{q.question}</span>
+                    <span className={`text-[12.5px] ${muted}`}>{q.label}</span>
+                  </span>
+                  <ArrowRight size={17} aria-hidden="true" className={`flex-none transition-transform group-hover:translate-x-1 ${green}`} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
