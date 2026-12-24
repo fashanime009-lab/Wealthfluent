@@ -20,7 +20,7 @@ export default function OpenCalculator({ fmt }) {
         <Animated3D
           name="about-calculator"
           label={`3D calculator opening to show the loan formula inside its lid. A loan of ${parts[0].value} and its ${parts[1].value} of interest are stacked in the case.`}
-          fade="radial-gradient(50.5% 53% at 50% 50%, #000 86%, transparent 100%)"
+          fade="linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 8%, #000 88%, transparent)"
         />
         {parts.map((p) => (
           <div
