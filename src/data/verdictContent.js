@@ -7,7 +7,7 @@
 // rather than importing RENT_VS_BUY directly.
 import { calculateRentVsBuy, rentVsBuyTippingPoints } from "@/verdict/logic/rentVsBuy";
 import { VERDICT_DEFAULTS } from "@/verdict/defaults";
-import { calculateLeaseVsBuy } from "@/verdict/logic/leaseVsBuy";
+import { calculateLeaseVsBuy, leaseVsBuyTippingPoints } from "@/verdict/logic/leaseVsBuy";
 import { calculateInsuranceNeed } from "@/verdict/logic/insuranceNeed";
 import { calculateDebtVsInvest } from "@/verdict/logic/debtVsInvest";
 import { calculateTermVsEndowment, termVsEndowmentTippingPoints } from "@/verdict/logic/termVsEndowment";
@@ -124,12 +124,15 @@ export function RENT_VS_BUY(currency) {
 
 export function LEASE_VS_BUY(currency) {
   const { inr, fmt } = currencyHelpers(currency);
-  const DEFAULT = { carPrice: inr(1200000), downPaymentPct: 20, loanRate: 9, loanTenureYears: 5, monthlyLease: inr(18000), dueAtSigning: inr(100000), depreciationPct: 15, investReturnPct: 10, years: 5 };
+  const D = VERDICT_DEFAULTS.leaseVsBuy;
+  const DEFAULT = { ...D, carPrice: inr(D.carPrice), monthlyLease: inr(D.monthlyLease), dueAtSigning: inr(D.dueAtSigning) };
   const base = calculateLeaseVsBuy(DEFAULT);
   const resalePct = (base.carResaleValue / DEFAULT.carPrice) * 100;
   const downPayment = DEFAULT.carPrice * 0.2;
   const leaseGapVsEmi = base.emi - DEFAULT.monthlyLease;
-  const leaseTip = inr(16000);
+  const tips = leaseVsBuyTippingPoints(DEFAULT);
+  const leaseTip = tips.monthlyLease;
+  const depTip = `${tips.depreciationPct.toFixed(1)}%`;
   const dep25 = calculateLeaseVsBuy({ ...DEFAULT, depreciationPct: 25 });
   const rate12 = calculateLeaseVsBuy({ ...DEFAULT, loanRate: 12 });
   const rate7 = calculateLeaseVsBuy({ ...DEFAULT, loanRate: 7 });
@@ -143,8 +146,8 @@ export function LEASE_VS_BUY(currency) {
       {
         title: "How this verdict is calculated",
         paragraphs: [
-          "Both paths begin with the same pot of cash, so whichever option needs less upfront invests the difference. The buyer pays the down payment, finances the rest with a loan and pays the EMI each month. The lessee pays the due-at-signing amount and then a monthly lease, and owns nothing at the end. Each month the lessee also invests the gap between the buyer's EMI and the lease payment — or draws from that portfolio if the lease is the higher of the two.",
-          "At the end of your time horizon the tool compares net worth. The buyer's is the car's depreciated resale value — the price reduced by the annual depreciation rate for each year you hold it — minus any loan still owed. The lessee's is simply the investment portfolio. If you keep the car longer than the loan runs, the buyer's payments stop while the lessee's keep going, which is why holding period matters so much here.",
+          "Both paths begin with the same pot of cash, so whichever option needs less upfront invests the difference. The buyer pays the down payment, finances the rest with a loan and pays the EMI each month. The lessee pays the due-at-signing amount and then a monthly lease, and owns nothing at the end. Each month, whoever pays less invests the difference: the lessee while the EMI is higher than the lease, the buyer when it's lower or once the loan is paid off.",
+          "At the end of your time horizon the tool compares net worth. The buyer's is the car's depreciated resale value — the price reduced by the annual depreciation rate for each year you hold it — minus any loan still owed, plus anything they invested. The lessee's is simply the investment portfolio. If you keep the car longer than the loan runs, the buyer's payments stop while the lessee's keep going, which is why holding period matters so much here.",
         ],
       },
       {
@@ -166,7 +169,7 @@ export function LEASE_VS_BUY(currency) {
           },
           {
             title: "Depreciation",
-            text: `Buying's edge disappears at roughly 20.6% depreciation a year. Push it to 25% and leasing wins by about ${fmt(Math.abs(dep25.gap))}. Models that lose value steeply in the early years are the ones where leasing makes the most sense.`,
+            text: `Buying's edge disappears at roughly ${depTip} depreciation a year. Push it to 25% and leasing wins by about ${fmt(Math.abs(dep25.gap))}. Models that lose value steeply in the early years are the ones where leasing makes the most sense.`,
           },
           {
             title: "Loan interest rate",
@@ -210,7 +213,7 @@ export function LEASE_VS_BUY(currency) {
       { q: "Doesn't leasing always cost more in the end?", a: "Not always — it depends on the specific car's depreciation rate and your investment return. Fast-depreciating cars make leasing more attractive." },
       { q: "What about mileage limits and wear-and-tear charges?", a: "This tool doesn't model those — if you drive well above typical limits, factor in likely lease-end penalties by adding them to your monthly lease cost." },
       { q: "Which numbers should I take from a real quote?", a: "The monthly lease payment and the amount due at signing come straight from the quote; the price, loan rate and tenure from the dealer or your bank. Depreciation is the one to research yourself — check what a used example of the same model sells for after a few years, then work back to a yearly rate." },
-      { q: "Is leasing ever clearly better?", a: "Yes. With the default inputs it wins when the monthly lease falls below about " + fmt(leaseTip) + ", or when the car loses value faster than roughly 20.6% a year. It also tends to suit anyone who wants a newer car every two to three years, which no net-worth comparison can price." },
+      { q: "Is leasing ever clearly better?", a: "Yes. With the default inputs it wins when the monthly lease falls below about " + fmt(leaseTip) + ", or when the car loses value faster than roughly " + depTip + " a year. It also tends to suit anyone who wants a newer car every two to three years, which no net-worth comparison can price." },
       { q: "What if I buy a used car instead?", a: `A used car has already absorbed the steepest part of depreciation, so try a lower depreciation rate. At 10% a year buying's lead over leasing grows to about ${fmt(Math.abs(usedDep10.gap))}, and at 8% to about ${fmt(Math.abs(usedDep8.gap))}, with the other defaults unchanged.` },
       { q: "Why does the down payment affect the leasing side?", a: "Because the tool assumes both paths start with the same cash. Whichever option needs less upfront keeps the rest and invests it, so a bigger down payment gives the lessee more to invest, and a lease that costs more at signing than your down payment gives the buyer the spare cash instead." },
     ],
