@@ -1,85 +1,18 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Compass, Gauge, Globe2, HeartPulse, PiggyBank, Target } from "lucide-react";
+import { ArrowRight, Compass, Globe2 } from "lucide-react";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema } from "@/components/seo/schema";
 import Animated3D from "@/components/ui/Animated3D";
 import MostPopularRow from "@/components/calculators/MostPopularRow";
 import { useSettings } from "@/context/SettingsContext";
 import { COUNTRY_GUIDES, COUNTRY_NAMES, CURRENCY_COUNTRY, GUIDES, guideTitle } from "@/data/guides";
-import { DEBTS, DEBT_EXTRA, GOAL_BUDGET, GOALS, HEALTH_PROFILE, RISK_TEST } from "@/data/toolExamples";
+import { HEALTH, PLANNING_TOOLS } from "@/data/planningTools";
 import dialPoints from "@/data/toolsDialPoints.json";
-import { computeFinancialHealth, healthLevel } from "@/engine/financialProfile";
-import { planGoals } from "@/services/tools/goalPlanEngine";
-import { LEVELS, limits } from "@/services/tools/riskPlan";
-import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
+import { healthLevel } from "@/engine/financialProfile";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 
-// Every example on this page is worked out by the tool it links to, from
-// the numbers in data/toolExamples.js. Nothing here is typed in by hand.
-const HEALTH = computeFinancialHealth(HEALTH_PROFILE);
 const HEALTH_LABEL = healthLevel(HEALTH.score).label;
-const WEAKEST = HEALTH.breakdown.reduce((low, part) => (part.score < low.score ? part : low));
-
-const WITH_EXTRA = compareDebtStrategies({ debts: DEBTS, extraMonthly: DEBT_EXTRA }).avalanche;
-const MINIMUM_ONLY = compareDebtStrategies({ debts: DEBTS, extraMonthly: 0 }).avalanche;
-
-const PLAN = planGoals({ goals: GOALS.map((g) => ({ ...g, due: g.months, rate: 5 })), monthly: GOAL_BUDGET });
-
-const RISK = limits(RISK_TEST.answers, null);
-const riskBar = (label, level, good) => ({ label, pct: LEVELS[level].mix.shares, value: `${LEVELS[level].mix.shares}% in shares`, good });
-
-const TOOLS = [
-  {
-    path: "/financial-health-checkup",
-    Icon: HeartPulse,
-    chip: "Check my finances",
-    title: "Financial Health Checkup",
-    desc: "One score out of 100, the step to take next, and a record of how it moves each time you check.",
-    setup: (fmt) => `${fmt(HEALTH_PROFILE.monthlyIncome)} a month coming in, ${fmt(HEALTH_PROFILE.monthlyExpenses)} going out`,
-    bars: () => HEALTH.breakdown.map((p) => ({ label: p.label, pct: (p.score / p.max) * 100, value: `${p.score}/${p.max}` })),
-    result: () => `${HEALTH.score} out of 100. ${WEAKEST.label} is the weakest part.`,
-  },
-  {
-    path: "/debt-payoff-planner",
-    Icon: PiggyBank,
-    chip: "Clear my debts",
-    title: "Debt Payoff Strategy Planner",
-    desc: "Every debt you carry, worked through month by month: smallest first, or highest interest first.",
-    setup: (fmt) => `${fmt(DEBTS[0].balance)} on a card at ${DEBTS[0].rate}% and a ${fmt(DEBTS[1].balance)} loan at ${DEBTS[1].rate}%`,
-    bars: (fmt) => [
-      { label: "Time to clear, no extra", pct: 100, value: `${MINIMUM_ONLY.months} months`, good: false },
-      { label: `Time with ${fmt(DEBT_EXTRA)} extra a month`, pct: (WITH_EXTRA.months / MINIMUM_ONLY.months) * 100, value: `${WITH_EXTRA.months} months`, good: true },
-      { label: "Interest, no extra", pct: 100, value: fmt(MINIMUM_ONLY.totalInterest), good: false },
-      { label: "Interest with the extra", pct: (WITH_EXTRA.totalInterest / MINIMUM_ONLY.totalInterest) * 100, value: fmt(WITH_EXTRA.totalInterest), good: true },
-    ],
-    result: (fmt) => `The extra saves ${fmt(MINIMUM_ONLY.totalInterest - WITH_EXTRA.totalInterest)} in interest.`,
-  },
-  {
-    path: "/financial-goal-planner",
-    Icon: Target,
-    chip: "Plan several goals",
-    title: "Financial Goal Planner",
-    desc: "All your goals and one monthly amount: what to save for each, month by month, and when each one is ready.",
-    setup: (fmt) => `${fmt(GOAL_BUDGET)} a month for three goals due in a year, each already started`,
-    bars: () => GOALS.map((g) => ({ label: `${g.name}, ready in`, pct: (PLAN.reached[g.id] / PLAN.months) * 100, value: `${PLAN.reached[g.id]} months`, good: PLAN.onTime.includes(g.id) })),
-    result: () => `${PLAN.onTime.length} of ${GOALS.length} goals ready on time, and a date for the other.`,
-  },
-  {
-    path: "/investment-risk-analyzer",
-    Icon: Gauge,
-    chip: "Find my risk level",
-    title: "Investment Risk Analyzer",
-    desc: "Play through a real market crash with your own amount, then see the most it makes sense to hold in shares.",
-    setup: () => "Money needed in 10 to 15 years, 1 to 3 months of cash, and calm in the crash test",
-    bars: () => [
-      riskBar("Your time allows", RISK.time, true),
-      riskBar("Your finances allow", RISK.money, false),
-      riskBar("Your nerve allows", RISK.nerve, true),
-    ],
-    result: () => `Up to ${LEVELS[RISK.final].mix.shares}% in shares: the lowest limit decides.`,
-  },
-];
 
 const ink = "text-[#111814] dark:text-[#eef1ec]";
 const muted = "text-[#111814]/60 dark:text-[#eef1ec]/60";
@@ -199,7 +132,7 @@ export default function ToolsPage() {
       <section className="relative mx-auto grid max-w-[1240px] items-center gap-8 px-5 pb-10 pt-14 sm:px-8 lg:grid-cols-[1fr_560px] lg:px-10 lg:pt-8">
         <div>
           <span className={`inline-flex items-center rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>
-            {TOOLS.length} planning tools · free · no sign-up
+            {PLANNING_TOOLS.length} planning tools · free · no sign-up
           </span>
           <h1 className={`font-display mt-5 text-[clamp(38px,5vw,60px)] font-extrabold leading-[1.03] tracking-[-0.035em] ${ink}`}>
             Finance planning tools <span className={green}>for the whole picture.</span>
@@ -210,7 +143,7 @@ export default function ToolsPage() {
           </p>
           <p className={`mt-7 text-[14px] font-semibold ${ink}`}>What do you want to do?</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {TOOLS.map(({ path, chip, Icon }) => (
+            {PLANNING_TOOLS.map(({ path, chip, Icon }) => (
               <Link
                 key={path}
                 to={path}
@@ -227,7 +160,7 @@ export default function ToolsPage() {
 
       <div className="relative mx-auto max-w-[1240px] px-5 pb-20 sm:px-8 lg:px-10">
         <div className="grid gap-4 md:grid-cols-2">
-          {TOOLS.map((tool) => (
+          {PLANNING_TOOLS.map((tool) => (
             <ToolCard key={tool.path} tool={tool} fmt={fmt} />
           ))}
         </div>

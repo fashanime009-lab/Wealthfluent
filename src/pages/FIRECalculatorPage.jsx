@@ -3,6 +3,8 @@ import { formatCurrency } from "../utils/currency";
 import { sipFutureValue } from "@/utils/projections";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import { fireAgeOf } from "@/services/calculators/fire";
+import usePrefill from "@/hooks/usePrefill";
 import { useDefaultableObjectCustom, useFieldBounds } from "@/hooks/useDefaultableField";
 import { defaultFor, assumptionsFor } from "@/data/calculatorDefaults";
 import Seo from "@/components/seo/Seo";
@@ -44,6 +46,7 @@ function yearsToFire(s, rr) {
 
 export default function FIRECalculatorPage() {
   const { settings } = useSettings();
+  const prefill = usePrefill("fire");
   const [formData, setFormData] = useDefaultableObjectCustom((currency) => ({
     currentAge: defaultFor("fire", "currentAge", currency),
     retirementAge: defaultFor("fire", "retirementAge", currency),
@@ -52,6 +55,7 @@ export default function FIRECalculatorPage() {
     monthlyInvestment: defaultFor("fire", "monthlyInvestment", currency),
     expectedReturn: assumptionsFor(currency).equityReturn,
     inflationRate: assumptionsFor(currency).inflation,
+    ...prefill(currency),
   }));
 
   const results = useMemo(() => {
@@ -96,17 +100,7 @@ export default function FIRECalculatorPage() {
     // The age at which projected wealth first covers 25× that year's
     // (inflated) expenses. The old "you could achieve financial freedom in
     // N years" just repeated retirement age − current age.
-    let fireAge = null;
-    for (let i = 0; i <= 60; i++) {
-      const wealth =
-        sipFutureValue(formData.monthlyInvestment, i, formData.expectedReturn) +
-        formData.currentSavings * Math.pow(1 + formData.expectedReturn / 100, i);
-      const target = formData.monthlyExpenses * Math.pow(1 + formData.inflationRate / 100, i) * 12 * 25;
-      if (wealth >= target) {
-        fireAge = formData.currentAge + i;
-        break;
-      }
-    }
+    const fireAge = fireAgeOf(formData);
 
     // Coast FIRE: what you'd need invested today to reach the FIRE number by
     // the target age with no further contributions.

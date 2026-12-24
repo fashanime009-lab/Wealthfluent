@@ -84,13 +84,7 @@ export default function FinancialStatusWidget() {
       </div>
     );
   }
-  if (!profile || !health) {
-    return (
-      <div ref={cardRef} id="your-status" className="h-full scroll-mt-28">
-        <EmptyStatus onStart={openEditor} />
-      </div>
-    );
-  }
+  if (!profile || !health) return null;
 
   const before = justSaved?.score;
   const change =
@@ -193,63 +187,6 @@ export default function FinancialStatusWidget() {
           className="inline-flex h-11 items-center rounded-full px-5 text-[13.5px] font-bold text-[#111814] ring-1 ring-[#111814]/12 transition hover:ring-[#111814]/30 dark:text-[#eef1ec] dark:ring-[#eef1ec]/15"
         >
           Full checkup
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-// Honest empty state — no fake score, no fake numbers, just a real path in.
-function EmptyStatus({ onStart }) {
-  return (
-    <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-[#ffffff] p-6 shadow-[0_22px_44px_-36px_rgba(20,40,30,0.45)] ring-1 ring-[#111814]/6 dark:bg-[#0f1714] dark:shadow-none dark:ring-[#eef1ec]/10 sm:p-7">
-      <img
-        src="/3d/nav-icon-target.webp"
-        alt=""
-        aria-hidden="true"
-        width="140"
-        height="140"
-        loading="lazy"
-        className="pointer-events-none absolute -right-3 top-10 h-32 w-32 drop-shadow-[0_12px_12px_rgba(10,40,30,0.25)] sm:h-36 sm:w-36"
-      />
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] font-bold uppercase tracking-[0.1em] text-[#111814]/45 dark:text-[#eef1ec]/40">Your financial status</span>
-        <span className="rounded-full bg-[#111814]/[0.05] px-3 py-1 text-[11.5px] font-bold text-[#111814]/55 dark:bg-[#eef1ec]/8 dark:text-[#eef1ec]/50">
-          Not set up
-        </span>
-      </div>
-
-      <div className="relative mt-7 py-2 pr-28 sm:pr-36">
-        <h3 className="font-display text-[24px] font-extrabold leading-tight tracking-[-0.015em] text-[#111814] dark:text-[#eef1ec]">
-          See your real financial status
-        </h3>
-        <p className="mt-2 max-w-xs text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-          Five numbers — income, expenses, assets, debt, emergency fund — for a genuine health score, not a guess.
-        </p>
-      </div>
-
-      <ol className="mt-4 grid grid-cols-5 gap-1.5" aria-label="What you'll enter">
-        {["Income", "Expenses", "Assets", "Debt", "Emergency fund"].map((x, i) => (
-          <li key={x} className="rounded-xl bg-[#f4f7f2] px-2 py-2.5 text-center dark:bg-[#ffffff]/[0.04]">
-            <span className="font-mono-tech block text-[11px] font-bold text-[#047857] dark:text-[#34d399]">{i + 1}</span>
-            <span className="mt-0.5 block text-[11px] leading-tight text-[#111814]/65 dark:text-[#eef1ec]/60">{x}</span>
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-auto flex flex-wrap gap-2 pt-6">
-        <button
-          type="button"
-          onClick={onStart}
-          className="inline-flex h-11 items-center rounded-full bg-[#047857] px-5 text-[13.5px] font-bold text-white shadow-[0_10px_20px_-10px_rgba(4,120,87,0.9)] transition hover:-translate-y-px hover:bg-[#065f46] dark:bg-[#34d399] dark:text-[#0b1210]"
-        >
-          Set it up
-        </button>
-        <Link
-          to="/goals"
-          className="inline-flex h-11 items-center rounded-full px-5 text-[13.5px] font-bold text-[#111814] ring-1 ring-[#111814]/12 transition hover:ring-[#111814]/30 dark:text-[#eef1ec] dark:ring-[#eef1ec]/15"
-        >
-          My goals
         </Link>
       </div>
     </div>
