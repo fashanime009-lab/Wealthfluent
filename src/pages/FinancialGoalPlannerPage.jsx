@@ -1,151 +1,225 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
-import { monthsUntil, monthsToReach, compareStrategies } from "@/engine/goalOptimizerEngine";
-import { TOOL_TONES } from "@/data/toolTones";
-import { GOAL_BUDGET, GOALS } from "@/data/toolExamples";
-import { TONE_COLOR } from "@/components/verdict/palette";
+import CalcSection from "@/components/calculators/CalcSection";
+import SliderField from "@/components/calculators/SliderField";
+import VerdictFAQ from "@/components/verdict/VerdictFAQ";
+import GoalDates from "@/components/goalplan/GoalDates";
+import GoalList from "@/components/goalplan/GoalList";
+import GoalMonth from "@/components/goalplan/GoalMonth";
+import GoalOrder from "@/components/goalplan/GoalOrder";
+import GoalStage from "@/components/goalplan/GoalStage";
+import LumpField from "@/components/plan/LumpField";
+import PlanBanner from "@/components/plan/PlanBanner";
+import PlanLevers from "@/components/plan/PlanLevers";
+import PlanTable from "@/components/plan/PlanTable";
+import { nextColor } from "@/components/plan/colors";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import { inYears } from "@/components/plan/time";
+import { currencies } from "@/data/currencies";
+import { GOALS, GOAL_BUDGET } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
+import { affordableTarget, monthlyNeeded, planGoals } from "@/services/tools/goalPlanEngine";
+import {
+  deletePlan,
+  emptyPlan,
+  engineInputs,
+  examplePlan,
+  goalName,
+  importGoals,
+  importable,
+  loadPlan,
+  markSaved,
+  newGoal,
+  planCsv,
+  run,
+  savePlan,
+  syncLinked,
+  undoSaved,
+} from "@/services/tools/goalPlan";
+import { addMonths, monthName, thisMonth } from "@/services/tools/months";
+import { trackEvent } from "@/lib/analytics";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
-import { currencies } from "@/data/currencies";
-import CalcSection from "@/components/calculators/CalcSection";
-import VerdictFAQ from "@/components/verdict/VerdictFAQ";
-
-const tone = TOOL_TONES.goalPlanner;
-const STORAGE_KEY = "finaiw-goal-optimizer";
-
-const RISK_LABELS = { conservative: "Conservative (5%)", moderate: "Moderate (9%)", aggressive: "Aggressive (13%)" };
-const STRATEGY_META = {
-  equal: { label: "Equal split", note: "Same amount to every goal, regardless of what it needs." },
-  priority: { label: "Priority order", note: "Fully funds your single most important goal first, then the next." },
-  optimized: { label: "Optimized", note: "Provably maximizes how much of your priorities get funded for this budget." },
-};
-
-// Worked example for the guide below, run through the real engine at load
-// so the numbers in the text always match what the tool itself would show.
-const EXAMPLE = compareStrategies(GOALS, GOAL_BUDGET);
-const exampleGoal = (strategy, id) => EXAMPLE[strategy].allocations.find((g) => g.id === id);
 
 const FAQ_ITEMS = [
   {
-    q: "What does the goal planner actually optimize?",
-    a: "It splits one fixed monthly budget across all your goals so that as much as possible of what you marked important, and soon, gets funded. Each goal's importance (1 to 5) is weighted by how soon it is due, and the planner funds the goals that return the most of that weighted value for the money first.",
+    q: "How does the planner split my money between goals?",
+    a: "Each month, every goal gets the amount it needs to be ready by its date, starting with the soonest. When a goal is reached, its money moves on to the others. If the dates can't all be met, the planner keeps the most important ones it can and tells you when the rest will be ready.",
   },
   {
     q: "Why not just fund my most important goal first?",
-    a: "Because one expensive goal can swallow the whole budget while cheaper goals that matter almost as much get nothing. The worked example on this page shows this: priority order funds only the wedding and scores far lower than the optimized split, which fully funds two goals and still puts money toward the wedding.",
+    a: "You can: choose \"Most important first\". But one expensive goal can take all the money while smaller goals miss dates they could have made. The planner shows both ways side by side, so you can see what each one costs you.",
   },
   {
-    q: "Which growth profile should I pick for each goal?",
-    a: "Match it to the time left. For goals due within about three years, conservative (5% assumed growth) is safer, because there isn't time to recover from a market fall. Moderate (9%) suits medium-term goals, and aggressive (13%) only goals many years away. A higher assumed rate lowers the monthly amount the tool asks for, so don't pick one your investments can't realistically earn.",
+    q: "What growth rate should I use for each goal?",
+    a: "Match it to the time left. For goals within about three years, use what a savings account or deposit pays, because there isn't time to recover from a market fall. Higher rates only make sense for goals many years away, and they're never guaranteed. A higher rate lowers the amount the planner asks for, so don't pick one your savings can't realistically earn.",
   },
   {
     q: "Is my data saved or shared?",
-    a: "Your goals and budget are saved only in your own browser so they're still there next time. They are never sent to FINAIW's servers or anyone else. Clearing your browser data removes them.",
+    a: "Your plan is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices. You can delete it with Start over, or from Settings.",
   },
   {
     q: "What if my budget can't cover all my goals?",
-    a: "That's the normal case, and it's what the tool is for. It shows exactly how much each goal gets and how many months each will take at that pace. If a goal is underfunded, you can push its date back, lower the target, raise the monthly budget, or accept that a lower-priority goal waits.",
+    a: "That's common, and it's what the tool is for. It shows which goals will be ready on time, how late the others would be, and what would fix it: how much more to save, a date that works, or a cost you can afford by the date you want.",
   },
 ];
 
-function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
+// A round step for amounts in this currency: 500 rupees, 50 dollars.
+const stepFor = (currency) => Math.max(1, exampleAmount(500, currency));
+
+// Changes worth showing for this plan, each run through the full simulation.
+function findLevers({ plan, goals, result, needed, fmt, change, step }) {
+  const inputs = engineInputs(plan);
+  if (result.allOnTime) {
+    return needed > 0 && needed < plan.monthly
+      ? [
+          {
+            label: `Save ${fmt(needed)} a month instead`,
+            result: `Every date is still met, and ${fmt(plan.monthly - needed)} a month is free for something else`,
+            apply: () => change({ monthly: needed }),
+          },
+        ]
+      : [];
   }
-}
 
-function defaultDate(monthsAhead) {
-  const d = new Date();
-  d.setMonth(d.getMonth() + monthsAhead);
-  return d.toISOString().slice(0, 10);
-}
+  const count = (r) => (r.allOnTime ? "Every goal ready on time" : `${r.onTime.length} of ${goals.length} goals ready on time`);
+  const levers = [];
+  if (needed > 0) levers.push({ label: `Save ${fmt(needed)} a month`, result: "Every goal ready on time", apply: () => change({ monthly: needed }) });
 
-function emptyGoal(currency) {
-  return {
-    id: `g_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    name: "",
-    targetAmount: exampleAmount(500000, currency),
-    currentAmount: 0,
-    targetDate: defaultDate(24),
-    importance: 3,
-    riskProfile: "moderate",
-  };
+  // The late goal that matters most.
+  const late = goals.filter((g) => !result.onTime.includes(g.id)).sort((a, b) => b.importance - a.importance || a.due - b.due)[0];
+  const edit = (patch) => ({ goals: plan.goals.map((g) => (g.id === late.id ? { ...g, ...patch } : g)) });
+  if (result.reached[late.id]) {
+    const due = addMonths(plan.month, result.reached[late.id] - 1);
+    const moved = run(plan, edit({ due }));
+    if (moved.onTime.length > result.onTime.length) {
+      levers.push({ label: `Move ${goalName(late)} to ${monthName(due)}`, result: count(moved), apply: () => change(edit({ due })) });
+    }
+  }
+  const target = affordableTarget({ ...inputs, id: late.id, step });
+  // Worth suggesting only if it leaves most of the goal.
+  if (target >= late.target / 2 && target > late.saved && target < late.target) {
+    levers.push({
+      label: `Spend ${fmt(target)} on ${goalName(late)}, not ${fmt(late.target)}`,
+      result: "Every goal ready on time",
+      apply: () => change(edit({ target, since: plan.month })),
+    });
+  }
+  if (plan.stepUp < 10) {
+    const raised = run(plan, { stepUp: 10 });
+    const sooner = (result.months ?? 600) - (raised.months ?? 600);
+    if (raised.onTime.length > result.onTime.length || sooner > 0) {
+      levers.push({
+        label: "Raise the amount 10% every year",
+        result: raised.onTime.length > result.onTime.length ? count(raised) : `The last goal is ready ${inYears(sooner)} sooner`,
+        note: "For example, whenever your pay goes up.",
+        apply: () => change({ stepUp: 10 }),
+      });
+    }
+  }
+  return levers;
 }
 
 export default function FinancialGoalPlannerPage() {
   const { settings } = useSettings();
-  const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
-  const symbol = (currencies.find((c) => c.code === settings.currency) || currencies[0]).symbol;
+  const currency = settings.currency;
+  const fmt = (v) => formatCurrency(v, currency, settings.compactNumbers);
+  const symbol = (currencies.find((c) => c.code === currency) || currencies[0]).symbol;
+  const inr = (rupees) => exampleAmount(rupees, currency);
+  const step = stepFor(currency);
 
-  // Goals sent over from /goals ("Plan the split") are added once each,
-  // matched by the goal they came from, so sending again doesn't duplicate.
+  // Goals sent over from /goals ("Plan the split").
   const location = useLocation();
   const navigate = useNavigate();
-  const [imported] = useState(() => location.state?.importGoals || null);
-  const [goals, setGoals] = useState(() => {
-    const saved = load()?.goals || [];
-    if (!imported?.length) return saved;
-    const have = new Set(saved.map((g) => g.fromGoalId).filter(Boolean));
-    const added = imported
-      .filter((g) => !have.has(g.id))
-      .map((g) => ({
-        ...emptyGoal(settings.currency),
-        name: g.title,
-        targetAmount: g.targetAmount,
-        currentAmount: g.currentAmount,
-        targetDate: g.targetDate || defaultDate(24),
-        fromGoalId: g.id,
-      }));
-    // refresh amounts of ones already here
-    const byId = Object.fromEntries(imported.map((g) => [g.id, g]));
-    const updated = saved.map((g) =>
-      g.fromGoalId && byId[g.fromGoalId] ? { ...g, currentAmount: byId[g.fromGoalId].currentAmount, targetAmount: byId[g.fromGoalId].targetAmount } : g
-    );
-    return [...updated, ...added];
+  const [sent] = useState(() => location.state?.importGoals ?? null);
+
+  const [now] = useState(() => thisMonth());
+  const [saved, setSaved] = useState(() => {
+    const plan = loadPlan(now);
+    if (sent?.length) return importGoals(plan ?? emptyPlan(now), sent, nextColor);
+    return plan && syncLinked(plan);
   });
+  const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
+  const [canSave, setCanSave] = useState(true);
+  const [editing, setEditing] = useState(null);
+  const [at, setAt] = useState(0);
+
   useEffect(() => {
-    if (!imported) return;
+    if (!sent) return;
+    savePlan(saved);
     navigate(location.pathname, { replace: true, state: null });
-    document.getElementById("planner-goals")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("planner-goals")?.scrollIntoView({ block: "start" });
+    // Once, for the goals this visit arrived with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [budget, setBudget] = useState(() => load()?.budget ?? exampleAmount(GOAL_BUDGET, settings.currency));
-  const [editingId, setEditingId] = useState(null);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ goals, budget }));
-  }, [goals, budget]);
+  // The example follows the visitor's currency; their own amounts never change.
+  if (example.currency !== currency) setExample({ currency, plan: examplePlan(currency, now) });
 
-  const goalsWithMonths = useMemo(
-    () => goals.map((g) => ({ ...g, months: monthsUntil(g.targetDate) || 1 })),
-    [goals]
-  );
+  const isExample = !saved;
+  const plan = saved ?? example.plan;
 
-  const comparison = useMemo(
-    () => (goalsWithMonths.length ? compareStrategies(goalsWithMonths, budget) : null),
-    [goalsWithMonths, budget]
-  );
-
-  const addGoal = () => {
-    const g = emptyGoal(settings.currency);
-    setGoals((gs) => [...gs, g]);
-    setEditingId(g.id);
+  const own = (next) => {
+    if (!saved) trackEvent("goal_plan_started");
+    setSaved(next);
+    setCanSave(savePlan(next));
+    setAt(0);
+  };
+  // Trying things on the example stays on the example. Entering or editing a
+  // goal makes the plan theirs.
+  const change = (patch) => {
+    if (saved) own({ ...plan, ...patch });
+    else {
+      setExample({ currency, plan: { ...plan, ...patch } });
+      setAt(0);
+    }
   };
 
-  const updateGoal = (id, patch) => setGoals((gs) => gs.map((g) => (g.id === id ? { ...g, ...patch } : g)));
-  const removeGoal = (id) => setGoals((gs) => gs.filter((g) => g.id !== id));
+  const addGoal = (name) => {
+    const id = `g_${Date.now()}`;
+    own({ ...plan, goals: [...plan.goals, { ...newGoal(plan.month), id, name, color: nextColor(plan.goals) }] });
+    setEditing(id);
+  };
+  const startOwn = () => {
+    own(emptyPlan(now));
+    setEditing(null);
+    document.getElementById("planner-goals")?.scrollIntoView({ block: "start" });
+  };
+  const startOver = () => {
+    deletePlan();
+    setSaved(null);
+    setExample({ currency, plan: examplePlan(currency, now) });
+    setEditing(null);
+    setAt(0);
+  };
+
+  const sums = useMemo(() => {
+    const inputs = engineInputs(plan);
+    const results = { ontime: planGoals({ ...inputs, order: "ontime" }), important: planGoals({ ...inputs, order: "important" }) };
+    const result = results[plan.order];
+    if (!result) return null;
+    // Each goal as the engine sees it this month, with its name and colour.
+    const goals = inputs.goals.filter((g) => g.target > 0).map((g) => ({ ...plan.goals.find((p) => p.id === g.id), ...g }));
+    return { goals, results, result, needed: monthlyNeeded({ ...inputs, step }) };
+  }, [plan, step]);
+
+  const finished = sums?.result.months === 0;
+  const working = sums && !finished;
+  const levers = working && plan.monthly > 0 ? findLevers({ plan, ...sums, fmt, change, step }) : [];
+  const waiting = isExample ? 0 : importable(plan).length;
+  const shownAt = sums?.result.months ? Math.min(at, sums.result.months) : 0;
 
   return (
-    <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
+    <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+      />
       <Seo
         title="Financial Goal Planner: Split Your Monthly Budget"
-        description="Plan several money goals at once: enter your goals and monthly budget and see the split that funds the most of what matters, vs simpler strategies."
+        description="Plan several money goals at once: enter your goals and monthly budget, and see what to save for each one every month and when it will be ready."
         path="/financial-goal-planner"
         keywords="financial goal planner, goal optimizer, budget allocation tool, multi-goal planning"
         jsonLd={[
@@ -158,349 +232,159 @@ export default function FinancialGoalPlannerPage() {
         ]}
       />
 
-      <div className="mx-auto max-w-[920px] px-5 py-16 sm:px-8 lg:px-12">
-        <span className="text-[13px] font-semibold text-[color:var(--tone-light)] dark:text-[color:var(--tone-bright)]" style={{ "--tone-light": tone.light, "--tone-bright": tone.bright }}>
-          Tool, not a calculator
-        </span>
-        <h1 className="font-display mt-2 text-[32px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[40px]">
-          Financial Goal Planner
-        </h1>
-        <p className="mt-4 max-w-[64ch] text-[15px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-          Build your own goals here, set what you can actually put toward them each month, and this
-          runs a real fractional-knapsack optimizer — the same allocation model used in resource
-          planning — to find the split of your budget that gets you the most of what you said
-          matters. It's compared against two naive strategies so you can see exactly how much better
-          it does, not just told to trust it.
-        </p>
-
-        <BudgetInput budget={budget} setBudget={setBudget} symbol={symbol} />
-
-        <GoalBuilder
-          goals={goalsWithMonths}
-          editingId={editingId}
-          setEditingId={setEditingId}
-          onAdd={addGoal}
-          onUpdate={updateGoal}
-          onRemove={removeGoal}
-          fmt={fmt}
-        />
-
-        {comparison && (
-          <>
-            <StrategyComparison comparison={comparison} />
-            <OptimizedBreakdown allocations={comparison.optimized.allocations} fmt={fmt} />
-          </>
-        )}
-
-        <Methodology />
-        <GoalPlannerGuide />
-      </div>
-    </div>
-  );
-}
-
-function BudgetInput({ budget, setBudget, symbol }) {
-  const id = useId();
-  return (
-    <div className="mt-10 border-l-4 p-6" style={{ borderColor: tone.bright, backgroundColor: tone.panel }}>
-      <label htmlFor={id} className="text-[12px] font-semibold" style={{ color: tone.bright }}>
-        Monthly budget available for goals
-      </label>
-      <div className="mt-2 flex items-baseline gap-3">
-        <span className="font-mono-tech text-[22px] text-[#eef1ec]/50">{symbol}</span>
-        <input
-          id={id}
-          type="number"
-          min={0}
-          step={500}
-          value={budget}
-          onChange={(e) => setBudget(Math.max(0, Number(e.target.value) || 0))}
-          className="font-mono-tech w-full max-w-[220px] border-b border-[#eef1ec]/25 bg-transparent pb-1 text-[28px] font-medium tabular-nums text-[#eef1ec] outline-none focus:border-[#eef1ec]/60"
-        />
-      </div>
-      <p className="mt-2 text-[12.5px] text-[#eef1ec]/50">
-        Enter this directly — a fixed number you know you can commit every month, not pulled from
-        anywhere else.
-      </p>
-    </div>
-  );
-}
-
-function GoalBuilder({ goals, editingId, setEditingId, onAdd, onUpdate, onRemove, fmt }) {
-  return (
-    <div id="planner-goals" className="mt-10 scroll-mt-28">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">Your goals</h2>
-        <button
-          type="button"
-          onClick={onAdd}
-          className="inline-flex h-10 items-center px-4 text-[13px] font-semibold text-white transition"
-          style={{ backgroundColor: tone.light }}
+      <div className="relative mx-auto max-w-6xl px-5 py-10 sm:px-8 lg:px-12">
+        <Link
+          to="/tools"
+          className={`inline-flex rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold transition hover:bg-[#047857]/15 dark:bg-[#34d399]/10 ${green}`}
         >
-          Add a goal
-        </button>
-      </div>
-
-      {goals.length === 0 ? (
-        <p className="mt-5 border border-dashed border-[#111814]/20 px-5 py-8 text-center text-[13.5px] text-[#111814]/60 dark:border-[#eef1ec]/20 dark:text-[#eef1ec]/55">
-          No goals yet — add one to see how the optimizer would split your budget.
+          Tools · goals
+        </Link>
+        <h1 className={`font-display mt-4 text-[38px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[48px] ${ink}`}>
+          Financial goal planner: <span className={green}>one budget, every goal</span>
+        </h1>
+        <p className="mt-4 max-w-[60ch] text-[15.5px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+          Put in what you&apos;re saving for and what you can save each month. You get one plan: how much goes to each goal, and the month each
+          one is ready.
         </p>
-      ) : (
-        <div className="mt-5 space-y-3">
-          {goals.map((goal) =>
-            editingId === goal.id ? (
-              <GoalEditor
-                key={goal.id}
-                goal={goal}
-                onChange={(patch) => onUpdate(goal.id, patch)}
-                onDone={() => setEditingId(null)}
-                onRemove={() => {
-                  onRemove(goal.id);
-                  setEditingId(null);
-                }}
+
+        <PlanBanner isExample={isExample} canSave={canSave} what="goals" onStart={startOwn} onReset={startOver} />
+
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="lg:order-2 lg:sticky lg:top-[88px]">
+            {working ? (
+              <GoalStage
+                plan={plan}
+                goals={sums.goals}
+                result={sums.result}
+                needed={sums.needed}
+                at={shownAt}
+                setAt={setAt}
+                fmt={fmt}
+                onUseNeeded={() => change({ monthly: sums.needed })}
               />
             ) : (
-              <GoalSummaryRow key={goal.id} goal={goal} fmt={fmt} onEdit={() => setEditingId(goal.id)} />
-            )
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
+              <section className="rounded-3xl bg-[radial-gradient(560px_320px_at_88%_6%,#1b4a39_0%,#0f201a_58%,#0d1a15_100%)] p-7 sm:p-9">
+                <p className="font-display text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-[#34d399]">
+                  {finished ? "Every goal is ready." : "Your plan starts with one goal"}
+                </p>
+                <p className="mt-3 max-w-[46ch] text-[15px] leading-7 text-[#eef1ec]/75">
+                  {finished
+                    ? "You've saved everything on this plan. Add your next goal when you're ready."
+                    : "Add what you're saving for, what it costs and when you need it. Each goal appears here as a jar, and you'll see it fill."}
+                </p>
+                {finished && plan.log.length > 0 && (
+                  <button type="button" onClick={() => own(undoSaved(plan))} className="mt-5 h-10 rounded-full border border-white/25 px-5 text-[13.5px] font-bold text-[#eef1ec]">
+                    Undo the last month
+                  </button>
+                )}
+              </section>
+            )}
+          </div>
 
-function GoalSummaryRow({ goal, fmt, onEdit }) {
-  return (
-    <button
-      type="button"
-      onClick={onEdit}
-      className="flex w-full flex-col gap-2 border border-[#111814]/15 p-4 text-left transition hover:border-[#111814]/30 dark:border-[#eef1ec]/15 dark:hover:border-[#eef1ec]/30 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="min-w-0">
-        <p className="font-display text-[14.5px] font-bold text-[#111814] dark:text-[#eef1ec]">
-          {goal.name || "Untitled goal"}
-        </p>
-        <p className="mt-0.5 text-[12.5px] text-[#111814]/60 dark:text-[#eef1ec]/55">
-          {fmt(goal.currentAmount)} of {fmt(goal.targetAmount)} · {goal.months} mo · {RISK_LABELS[goal.riskProfile]}
-        </p>
-      </div>
-      <ImportanceDots value={goal.importance} readOnly />
-    </button>
-  );
-}
-
-function GoalEditor({ goal, onChange, onDone, onRemove }) {
-  const id = useId();
-  const inputClass =
-    "mt-1.5 w-full border border-[#111814]/15 bg-transparent px-3 py-2.5 font-mono-tech text-[13.5px] tabular-nums text-[#111814] outline-none focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:focus:border-[#34d399]";
-  const labelClass = "text-[12px] font-medium text-[#111814]/60 dark:text-[#eef1ec]/60";
-
-  return (
-    <div className="border p-5" style={{ borderColor: tone.light }}>
-      <div>
-        <label htmlFor={`${id}-name`} className={labelClass}>Goal name</label>
-        <input
-          id={`${id}-name`}
-          type="text"
-          value={goal.name}
-          onChange={(e) => onChange({ name: e.target.value })}
-          placeholder="e.g. Down payment for a house"
-          className="mt-1.5 w-full border border-[#111814]/15 bg-transparent px-3 py-2.5 text-[14px] text-[#111814] outline-none focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:focus:border-[#34d399]"
-        />
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${id}-target`} className={labelClass}>Target amount</label>
-          <input
-            id={`${id}-target`}
-            type="number"
-            min={0}
-            value={goal.targetAmount}
-            onChange={(e) => onChange({ targetAmount: Number(e.target.value) || 0 })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${id}-saved`} className={labelClass}>Already saved</label>
-          <input
-            id={`${id}-saved`}
-            type="number"
-            min={0}
-            value={goal.currentAmount}
-            onChange={(e) => onChange({ currentAmount: Number(e.target.value) || 0 })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${id}-date`} className={labelClass}>Target date</label>
-          <input
-            id={`${id}-date`}
-            type="date"
-            value={goal.targetDate}
-            onChange={(e) => onChange({ targetDate: e.target.value })}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor={`${id}-growth`} className={labelClass}>Assumed growth</label>
-          <select
-            id={`${id}-growth`}
-            value={goal.riskProfile}
-            onChange={(e) => onChange({ riskProfile: e.target.value })}
-            className={inputClass}
-          >
-            {Object.entries(RISK_LABELS).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <label className={labelClass}>How much does this matter to you?</label>
-        <div className="mt-2">
-          <ImportanceDots value={goal.importance} onChange={(v) => onChange({ importance: v })} />
-        </div>
-      </div>
-
-      <div className="mt-5 flex items-center justify-between border-t border-[#111814]/10 pt-4 dark:border-[#eef1ec]/10">
-        <button type="button" onClick={onRemove} className="text-[12.5px] font-semibold text-[#9a3412] dark:text-[#d9552e]">
-          Remove goal
-        </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="inline-flex h-9 items-center px-4 text-[12.5px] font-semibold text-white"
-          style={{ backgroundColor: tone.light }}
-        >
-          Done
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ImportanceDots({ value, onChange, readOnly }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          disabled={readOnly}
-          onClick={(e) => {
-            e.stopPropagation();
-            onChange?.(n);
-          }}
-          aria-label={`Importance ${n} of 5`}
-          className={`h-3 w-3 rounded-full border-[1.5px] transition ${
-            n <= value ? "" : "border-[#111814]/30 dark:border-[#eef1ec]/30"
-          }`}
-          style={
-            n <= value
-              ? { backgroundColor: tone.light, borderColor: tone.light, cursor: readOnly ? "default" : "pointer" }
-              : { cursor: readOnly ? "default" : "pointer" }
-          }
-        />
-      ))}
-    </div>
-  );
-}
-
-function StrategyComparison({ comparison }) {
-  const order = ["equal", "priority", "optimized"];
-  return (
-    <div className="mt-14">
-      <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">
-        Three ways to split your budget
-      </h2>
-      <p className="mt-1.5 text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">
-        Same goals, same money — scored by how much of what you said matters actually gets funded.
-      </p>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {order.map((key) => {
-          const strat = comparison[key];
-          const meta = STRATEGY_META[key];
-          const fundedCount = strat.allocations.filter((g) => g.allocated >= g.requiredMonthly - 0.5).length;
-          const isBest = key === "optimized";
-          return (
-            <div
-              key={key}
-              className="p-5"
-              style={isBest ? { border: `1.5px solid ${tone.light}` } : { border: "1px solid rgba(17,24,20,0.15)" }}
-            >
-              <div className="flex items-baseline justify-between">
-                <span
-                  className="text-[13px] font-semibold"
-                  style={{ color: isBest ? tone.light : undefined }}
-                >
-                  {meta.label}
-                </span>
-                <span className="font-mono-tech text-[22px] font-medium tabular-nums text-[#111814] dark:text-[#eef1ec]">
-                  {strat.score}
-                </span>
-              </div>
-              <div className="mt-2 h-1.5 w-full bg-[#111814]/10 dark:bg-[#eef1ec]/10">
-                <div
-                  className="h-full"
-                  style={{ width: `${strat.score}%`, backgroundColor: isBest ? tone.light : "#111814" }}
-                />
-              </div>
-              <p className="mt-3 text-[12.5px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/55">{meta.note}</p>
-              <p className="mt-2 text-[12px] font-medium text-[#111814]/60 dark:text-[#eef1ec]/50">
-                {fundedCount} of {strat.allocations.length} goals fully funded
-              </p>
+          <div id="planner-goals" className="scroll-mt-24 space-y-6 lg:order-1">
+            <div className={`space-y-6 p-5 sm:p-6 ${card}`}>
+              <SliderField
+                label="You can save a month"
+                value={plan.monthly}
+                onChange={(monthly) => change({ monthly })}
+                min={0}
+                max={inr(200000)}
+                step={step}
+                format={fmt}
+                hint="An amount you can manage every month, not your best month."
+              />
             </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
-function OptimizedBreakdown({ allocations, fmt }) {
-  return (
-    <div className="mt-14">
-      <h2 className="font-display text-[18px] font-bold text-[#111814] dark:text-[#eef1ec]">
-        Your optimized plan, per goal
-      </h2>
-      <div className="mt-5 divide-y divide-[#111814]/10 border-y border-[#111814]/10 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/10">
-        {allocations.map((g) => (
-          <GoalPlanRow key={g.id} goal={g} fmt={fmt} />
-        ))}
-      </div>
-    </div>
-  );
-}
+            <GoalList
+              goals={plan.goals}
+              month={plan.month}
+              editing={editing}
+              setEditing={setEditing}
+              onAdd={addGoal}
+              onChange={(id, patch) => own({ ...plan, goals: plan.goals.map((g) => (g.id === id ? { ...g, ...patch } : g)) })}
+              onRemove={(id) => {
+                own({ ...plan, goals: plan.goals.filter((g) => g.id !== id) });
+                setEditing(null);
+              }}
+              waiting={waiting}
+              onImport={() => own(importGoals(plan, importable(plan), nextColor))}
+              fmt={fmt}
+              symbol={symbol}
+            />
 
-function GoalPlanRow({ goal, fmt }) {
-  const funded = goal.allocated >= goal.requiredMonthly - 0.5;
-  const statusTone = funded ? TONE_COLOR.go : TONE_COLOR.caution;
-  const reachMonths = monthsToReach(goal.currentAmount, goal.targetAmount, goal.allocated, goal.rate);
-  const reachLabel =
-    reachMonths === Infinity ? "not reachable at this pace" : reachMonths <= goal.months ? `on track, ~${reachMonths} mo` : `~${reachMonths} mo (later than planned)`;
+            <div className={`space-y-6 p-5 sm:p-6 ${card}`}>
+              <SliderField label="Raise it every year by" value={plan.stepUp} onChange={(stepUp) => change({ stepUp })} min={0} max={25} suffix="%" hint="If your pay usually goes up." />
+              <LumpField
+                lump={plan.lump}
+                start={plan.month}
+                onChange={(lump) => change({ lump })}
+                max={inr(500000)}
+                step={inr(5000)}
+                fmt={fmt}
+                hint="A bonus, tax refund or gift you'd put towards your goals."
+              />
+            </div>
 
-  return (
-    <div className="grid grid-cols-1 gap-3 py-6 sm:grid-cols-[1.4fr_1fr] sm:gap-8">
-      <div className="min-w-0">
-        <h3 className="font-display text-[15px] font-bold text-[#111814] dark:text-[#eef1ec]">
-          {goal.name || "Untitled goal"}
-        </h3>
-        <p className="mt-1 text-[12.5px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/55">
-          {fmt(goal.currentAmount)} of {fmt(goal.targetAmount)} · needs {fmt(goal.requiredMonthly)}/mo to hit its {goal.months}-mo target
-        </p>
-      </div>
-      <div className="min-w-0 sm:text-right">
-        <p className="font-mono-tech text-[15px] tabular-nums text-[#111814] dark:text-[#eef1ec]">
-          {fmt(goal.allocated)}<span className="text-[#111814]/60 dark:text-[#eef1ec]/50">/mo allocated</span>
-        </p>
-        <p className="tone-text mt-1 text-[12.5px] font-semibold" style={{ "--tone-l": statusTone.light, "--tone-d": statusTone.dark }}>
-          {reachLabel}
-        </p>
+            {working && sums.goals.length > 1 && <GoalOrder plan={plan} goals={sums.goals} results={sums.results} onChange={(order) => change({ order })} />}
+          </div>
+        </div>
+
+        {working && plan.monthly > 0 && (
+          <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            <GoalMonth
+              plan={plan}
+              goals={sums.goals}
+              result={sums.result}
+              isExample={isExample}
+              now={now}
+              fmt={fmt}
+              onTick={() => {
+                own(markSaved(plan));
+                trackEvent("goal_plan_month_ticked");
+              }}
+              onUndo={() => own(undoSaved(plan))}
+              onCatchUp={() => own({ ...plan, month: now })}
+              onStart={startOwn}
+            />
+            <PlanLevers
+              title={sums.result.allOnTime ? "You have room to spare" : "What would make it all fit"}
+              intro="One change at a time, worked out on your plan."
+              levers={levers}
+            />
+            {sums.result.months > 0 && (
+              <>
+                <div className="lg:col-span-2">
+                  <GoalDates plan={plan} goals={sums.goals} result={sums.result} at={shownAt} setAt={setAt} />
+                </div>
+                <div className="min-w-0 lg:col-span-2">
+                  <PlanTable
+                    start={plan.month}
+                    items={sums.goals.map((g) => ({ ...g, name: goalName(g) }))}
+                    rows={sums.result.schedule}
+                    amounts={(row) => row.deposits}
+                    done={sums.result.reached}
+                    doneText="ready"
+                    extra={[
+                      {
+                        head: "Saved in total",
+                        value: (row) => fmt(sums.goals.reduce((sum, g) => sum + row.balances[g.id], 0)),
+                        strong: true,
+                      },
+                    ]}
+                    fmt={fmt}
+                    csv={() => planCsv(plan, sums.result)}
+                    fileName="goal-plan.csv"
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="mx-auto max-w-[860px]">
+          <Methodology />
+          <GoalPlannerGuide />
+        </div>
       </div>
     </div>
   );
@@ -508,62 +392,58 @@ function GoalPlanRow({ goal, fmt }) {
 
 function Methodology() {
   return (
-    <div className="mt-14 border-t border-[#111814]/10 pt-8 dark:border-[#eef1ec]/10">
-      <h2 className="font-display text-[15px] font-bold text-[#111814] dark:text-[#eef1ec]">How this is computed</h2>
-      <p className="mt-2 max-w-[64ch] text-[13px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-        Each goal's required monthly contribution is solved from its remaining amount, time left,
-        and assumed growth rate (5% conservative, 9% moderate, 13% aggressive). The optimized
-        strategy is a fractional-knapsack allocation: goals are ranked by "density" — importance x
-        urgency, divided by what they actually cost to fund per month — and funded completely in
-        that order until the budget runs out. This is a provably-optimal split for the stated
-        budget: no other way to divide the same money across the same goals scores higher on
-        weighted satisfaction. This is a planning model based on the numbers you enter, not
-        personalized financial advice.
+    <div className={`mt-14 p-6 ${card}`}>
+      <h2 className={`font-display text-[17px] font-bold ${ink}`}>How this is worked out</h2>
+      <p className={`mt-2 text-[13.5px] leading-6 ${muted}`}>
+        Month by month. Each goal needs a level amount every month to be ready by its date, after the growth you entered. Goals are served
+        soonest first, and money left over fills the next goal early. When a goal is reached, its share moves on. If the dates can&apos;t all
+        be met, the planner looks for the set of goals it can meet, putting must-haves before wants and wants before nice-to-haves, and
+        gives the rest the earliest dates that still work. Growth is assumed to be steady, which real investments aren&apos;t, and tax isn&apos;t included. This is a planning tool,
+        not personal financial advice.
       </p>
     </div>
   );
 }
 
+// Worked example for the guide: the planner's own opening example, run
+// through the real engine so the text always matches the tool.
+const EXAMPLE_GOALS = GOALS.map((g) => ({ ...g, due: g.months, rate: 5 }));
+const ON_TIME = planGoals({ goals: EXAMPLE_GOALS, monthly: GOAL_BUDGET });
+const IMPORTANT = planGoals({ goals: EXAMPLE_GOALS, monthly: GOAL_BUDGET, order: "important" });
+const TOGETHER = monthlyNeeded({ goals: EXAMPLE_GOALS, step: 500 });
+
 function GoalPlannerGuide() {
   const { settings } = useSettings();
   const inr = (v) => formatCurrency(exampleAmount(v, settings.currency), settings.currency);
-  const priorityWedding = exampleGoal("priority", "wedding");
-  const optimizedWedding = exampleGoal("optimized", "wedding");
-  const needs = Object.fromEntries(EXAMPLE.optimized.allocations.map((g) => [g.id, g.requiredMonthly]));
+  const first = ON_TIME.schedule[0].deposits;
+  const [wedding, emergency, laptop] = GOALS;
 
   return (
     <div className="mt-14 space-y-10">
       <CalcSection title="A worked example">
         <p>
-          Say you can set aside {inr(GOAL_BUDGET)} a month and have three goals, all due in 12
-          months and all saved conservatively: a {inr(600000)} wedding (importance 5), a{" "}
-          {inr(150000)} emergency fund (importance 4) and a {inr(120000)} laptop (importance 4).
-          Fully funding them needs about {inr(needs.wedding)}, {inr(needs.emergency)} and{" "}
-          {inr(needs.laptop)} a month, far more than the budget.
+          Say you can save {inr(GOAL_BUDGET)} a month and want three things in 12 months: a {inr(wedding.target)} wedding, a{" "}
+          {inr(emergency.target)} emergency fund and a {inr(laptop.target)} laptop. You&apos;ve already saved {inr(wedding.saved)},{" "}
+          {inr(emergency.saved)} and {inr(laptop.saved)} towards them. Having all three on time would take about {inr(TOGETHER)} a
+          month, far more than you have.
         </p>
         <p>
-          <strong>Priority order</strong> puts all {inr(priorityWedding.allocated)} into the wedding,
-          because it's the most important goal, and leaves the other two with nothing. It scores{" "}
-          {EXAMPLE.priority.score}/100. <strong>An equal split</strong> spreads the money evenly and
-          scores {EXAMPLE.equal.score}/100. <strong>The optimized split</strong> fully funds the
-          laptop and the emergency fund, which cost little for how much they matter, and puts the
-          remaining {inr(optimizedWedding.allocated)} toward the wedding. It scores{" "}
-          {EXAMPLE.optimized.score}/100, the best of the three for the same money.
+          <strong>Most goals on time</strong> puts {inr(first.emergency)} a month into the emergency fund and {inr(first.laptop)} into the
+          laptop, so both are ready in month {ON_TIME.reached.laptop}. The other {inr(GOAL_BUDGET - first.emergency - first.laptop)} goes to the wedding. Once the first two are
+          done, all the money moves there, and it&apos;s ready in month {ON_TIME.reached.wedding}.
         </p>
         <p>
-          The lesson isn't that the wedding matters less. An expensive goal with a near deadline can
-          quietly crowd out everything else, and seeing the trade-off in numbers helps you decide
-          whether to move its date, lower its target or raise your budget.
+          <strong>Most important first</strong> puts everything into the wedding. It&apos;s ready in month {IMPORTANT.reached.wedding}, still
+          late, and now the emergency fund waits until month {IMPORTANT.reached.emergency} and the laptop until month {IMPORTANT.reached.laptop}.
+          Neither is wrong. Seeing the trade-off helps you choose, or move the wedding to a date that works.
         </p>
       </CalcSection>
 
       <CalcSection title="How to use the planner">
         <p>
-          Start with the monthly amount you can reliably commit, not your best month. Add each goal
-          with what it will cost, what you've already saved toward it and when you need it. Rate its
-          importance from 1 to 5, and choose a growth profile that suits the time left. The planner
-          then compares all three strategies and shows how much each goal gets and how long it would
-          take to reach.
+          Start with an amount you can save every month, not your best month. Add each goal with its cost, what you&apos;ve saved so far and when
+          you need it, and say whether it&apos;s a must-have, a want or nice to have. Each month, save what the plan says and tick it off. If your
+          pay, prices or plans change, edit the numbers and the plan adjusts.
         </p>
         <p>
           For a single goal you can also use the{" "}
@@ -582,11 +462,15 @@ function GoalPlannerGuide() {
           <Link to="/financial-health-checkup" className="font-semibold underline decoration-current/30 underline-offset-2">
             financial health checkup
           </Link>{" "}
-          shows whether your emergency fund and debts leave room for it.
+          shows whether your emergency fund and debts leave room for it. If you owe money on cards, the{" "}
+          <Link to="/debt-payoff-planner" className="font-semibold underline decoration-current/30 underline-offset-2">
+            debt payoff planner
+          </Link>{" "}
+          comes first.
         </p>
       </CalcSection>
 
-      <VerdictFAQ items={FAQ_ITEMS} className="border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10" />
+      <VerdictFAQ items={FAQ_ITEMS} />
     </div>
   );
 }

@@ -2,10 +2,12 @@ import { getItem, removeItem, setItem } from "../../utils/safeStorage.js";
 import { exampleAmount } from "../../utils/exampleAmounts.js";
 import { DEBTS, DEBT_EXTRA } from "../../data/toolExamples.js";
 import { compareDebtStrategies, planPayoff } from "./debtPayoffStrategy.js";
+import { addMonths, isMonth, monthName, monthsBetween } from "./months.js";
+import { monthlyReminder, toCsv } from "./planFiles.js";
 
 // The Debt Payoff Planner's saved plan: the visitor's debts, how they're
 // paying them off, and the payments ticked off so far. It lives only in this
-// browser. Months are "YYYY-MM" strings.
+// browser.
 //
 // plan: { debts: [{ id, name, balance, rate, minPayment, color }], extra,
 //         strategy, lump: { amount, month }, month, log: [{ month, paid,
@@ -14,18 +16,6 @@ import { compareDebtStrategies, planPayoff } from "./debtPayoffStrategy.js";
 //  - before: the debts as they were, so a tick can be undone
 export const DEBT_PLAN_KEY = "finaiw-debt-payoff-planner";
 export const MAX_DEBTS = 12;
-
-const pad = (n) => String(n).padStart(2, "0");
-const index = (month) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
-
-export const thisMonth = (date = new Date()) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
-export const addMonths = (month, n) => {
-  const i = index(month) + n;
-  return `${Math.floor(i / 12)}-${pad((i % 12) + 1)}`;
-};
-export const monthsBetween = (from, to) => index(to) - index(from);
-export const monthName = (month, style = "long") =>
-  new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleDateString("en-GB", { month: style, year: "numeric" });
 
 export function emptyPlan(month) {
   return { debts: [], extra: 0, strategy: "avalanche", lump: { amount: 0, month }, month, log: [] };
@@ -45,7 +35,6 @@ export function examplePlan(currency, month) {
 }
 
 const amount = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
-const isMonth = (v) => typeof v === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 const cleanDebts = (debts) =>
   (Array.isArray(debts) ? debts : [])
     .filter((d) => d && typeof d === "object")
@@ -158,13 +147,6 @@ export function undoPaid(plan) {
   };
 }
 
-// A name starting with = + - or @ would be read as a formula by a spreadsheet.
-const cell = (value) => {
-  const text = String(value);
-  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
 export function planCsv(plan, result) {
   const money = (v) => Math.round((v || 0) * 100) / 100;
   const debts = plan.debts.filter((d) => d.balance > 0);
@@ -177,33 +159,16 @@ export function planCsv(plan, result) {
       money(s.owed),
     ]),
   ];
-  return `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`;
+  return toCsv(rows);
 }
 
-// A reminder on the same day every month until the plan ends. It leaves
-// amounts out, since they change as debts clear and calendars get shared.
-export function planCalendar(plan, result, day, now = new Date()) {
-  const first = `${plan.month.replace("-", "")}${pad(day)}`;
-  const stamp = now.toISOString().replace(/[-:]|\.\d+/g, "");
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//FINAIW//Debt Payoff Planner//EN",
-    "BEGIN:VEVENT",
-    `UID:${stamp}-debt-plan@finaiw.com`,
-    `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${first}`,
-    `RRULE:FREQ=MONTHLY;COUNT=${result.months}`,
-    "SUMMARY:Debt payment day",
-    "DESCRIPTION:Open your plan to see what to pay this month and tick it off.",
-    "URL:https://www.finaiw.com/debt-payoff-planner",
-    "BEGIN:VALARM",
-    "ACTION:DISPLAY",
-    "DESCRIPTION:Debt payment day",
-    "TRIGGER:PT9H",
-    "END:VALARM",
-    "END:VEVENT",
-    "END:VCALENDAR",
-    "",
-  ].join("\r\n");
-}
+export const planCalendar = (plan, result, day, now) =>
+  monthlyReminder({
+    month: plan.month,
+    day,
+    count: result.months,
+    title: "Debt payment day",
+    text: "Open your plan to see what to pay this month and tick it off.",
+    path: "/debt-payoff-planner",
+    now,
+  });

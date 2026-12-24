@@ -710,7 +710,7 @@ body,
 @keyframes status-glow { 0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); } 100% { box-shadow: 0 0 0 22px rgba(52, 211, 153, 0); } }
 @media (prefers-reduced-motion: reduce) { .status-banner, .status-saved, .status-edit { animation: none; } }
 
-/* The debt planner's timeline sits on a panel that's dark in both themes. */
-.debt-range { background: linear-gradient(90deg, #1f8f63, #34d399) 0 / var(--fill, 0%) 100% no-repeat, rgba(238, 241, 236, 0.16); }
-.debt-range::-webkit-slider-thumb { background: #0f201a; border-color: #34d399; }
-.debt-range::-moz-range-thumb { background: #0f201a; border-color: #34d399; }
+/* The planning tools' timeline sits on a panel that's dark in both themes. */
+.plan-range { background: linear-gradient(90deg, #1f8f63, #34d399) 0 / var(--fill, 0%) 100% no-repeat, rgba(238, 241, 236, 0.16); }
+.plan-range::-webkit-slider-thumb { background: #0f201a; border-color: #34d399; }
+.plan-range::-moz-range-thumb { background: #0f201a; border-color: #34d399; }

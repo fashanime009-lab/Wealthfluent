@@ -1,4 +1,4 @@
-import { debtColor, shade } from "./debtColors";
+import { planColor, shade } from "@/components/plan/colors";
 
 const W = 640;
 const H = 340;
@@ -55,7 +55,7 @@ export default function DebtTowers({ debts, balances, target, fmt, label }) {
         {debts.map((d, i) => {
           const x = slot * (i + 0.5);
           const owed = balances[d.id] ?? 0;
-          const color = debtColor(d);
+          const color = planColor(d);
           const start = d.balance * scale;
           const size = unit * scale;
           const blocks = Math.ceil(owed / unit - 1e-9);

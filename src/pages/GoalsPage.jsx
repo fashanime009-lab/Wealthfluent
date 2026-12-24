@@ -303,8 +303,8 @@ export default function GoalsPage() {
                     {active.length} goals, one monthly budget?
                   </h2>
                   <p className="mt-1 text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/55">
-                    Send these goals to the Financial Goal Planner. It splits whatever you can save each month across them, weighted by
-                    how important and how soon each one is.
+                    Send these goals to the Financial Goal Planner. It works out what to save for each one every month, and when each
+                    will be ready.
                   </p>
                 </div>
                 <button

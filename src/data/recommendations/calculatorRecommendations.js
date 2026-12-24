@@ -212,8 +212,8 @@ export const CALCULATOR_RECOMMENDATIONS = {
 
   // ── Advanced tool that other pages may link to (no block of its own) ─
   "/financial-goal-planner": {
-    label: "Multi-Goal Budget Optimizer",
-    summary: "Splits a monthly budget across several goals at once and compares the result with simpler strategies.",
+    label: "Financial Goal Planner",
+    summary: "Splits one monthly amount across several goals, and shows when each one will be ready.",
   },
 };
 

@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { MAX_DEBTS } from "@/services/tools/debtPlan";
-import NumberBox from "./NumberBox";
-import { debtColor } from "./debtColors";
-import { card, field, green, ink, muted, panel } from "./debtStyles";
+import NumberBox from "@/components/plan/NumberBox";
+import { planColor } from "@/components/plan/colors";
+import { card, field, green, ink, muted, panel } from "@/components/plan/styles";
 
 const KINDS = ["Credit card", "Personal loan", "Car loan", "Education loan", "Home loan", "Family or friend"];
 
@@ -100,7 +100,7 @@ export default function DebtList({ debts, editing, setEditing, onAdd, onChange, 
                   className={`group block w-full px-4 py-3.5 text-left transition hover:ring-1 hover:ring-[#047857]/40 dark:hover:ring-[#34d399]/40 ${panel}`}
                 >
                   <span className="flex items-center gap-3">
-                    <span className="h-9 w-2 flex-none rounded-full" style={{ backgroundColor: debtColor(d) }} />
+                    <span className="h-9 w-2 flex-none rounded-full" style={{ backgroundColor: planColor(d) }} />
                     <span className="min-w-0 flex-1">
                       <span className={`block truncate text-[14.5px] font-semibold ${ink}`}>{d.name || "Unnamed debt"}</span>
                       <span className={`block text-[12.5px] ${muted}`}>

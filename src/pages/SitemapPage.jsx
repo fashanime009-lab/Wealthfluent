@@ -122,7 +122,7 @@ const sitemapSections = [
         path: "/net-worth-by-age-australia",
         description: "ABS median household net worth by age, with home and super",
       },
-      { name: "Financial Goal Planner", path: "/financial-goal-planner", description: "Optimizes your budget across every goal at once" },
+      { name: "Financial Goal Planner", path: "/financial-goal-planner", description: "What to save for each goal, month by month" },
       { name: "Investment Risk Analyzer", path: "/investment-risk-analyzer", description: "Risk profile reconciled against your real finances" },
       { name: "Financial Health Checkup", path: "/financial-health-checkup", description: "A composite financial health score out of 100" },
       { name: "Debt Payoff Strategy Planner", path: "/debt-payoff-planner", description: "Snowball vs avalanche, simulated month by month" },
