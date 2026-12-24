@@ -7,9 +7,12 @@ import VerdictChart from "@/components/verdict/VerdictChart";
 import VerdictContent from "@/components/verdict/VerdictContent";
 import { TERM_VS_ENDOWMENT } from "@/data/verdictContent";
 import { calculateTermVsEndowment } from "@/verdict/logic/termVsEndowment";
+import { VERDICT_DEFAULTS } from "@/verdict/defaults";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
+
+const D = VERDICT_DEFAULTS.termVsEndowment;
 
 export default function TermVsEndowmentPage() {
   const { settings } = useSettings();
@@ -18,11 +21,11 @@ export default function TermVsEndowmentPage() {
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => TERM_VS_ENDOWMENT(currency), [currency]);
 
-  const [annualPremiumBudget, setAnnualPremiumBudget] = useState(() => inr(40000));
-  const [termPremium, setTermPremium] = useState(() => inr(12000));
-  const [years, setYears] = useState(20);
-  const [investReturnPct, setInvestReturnPct] = useState(12);
-  const [endowmentReturnPct, setEndowmentReturnPct] = useState(5.5);
+  const [annualPremiumBudget, setAnnualPremiumBudget] = useState(() => inr(D.annualPremiumBudget));
+  const [termPremium, setTermPremium] = useState(() => inr(D.termPremium));
+  const [years, setYears] = useState(D.years);
+  const [investReturnPct, setInvestReturnPct] = useState(D.investReturnPct);
+  const [endowmentReturnPct, setEndowmentReturnPct] = useState(D.endowmentReturnPct);
 
   const result = useMemo(
     () => calculateTermVsEndowment({ annualPremiumBudget, termPremium, years, investReturnPct, endowmentReturnPct }),

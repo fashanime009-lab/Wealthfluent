@@ -9,9 +9,12 @@ import VerdictChart from "@/components/verdict/VerdictChart";
 import VerdictContent from "@/components/verdict/VerdictContent";
 import { RENT_VS_BUY } from "@/data/verdictContent";
 import { calculateRentVsBuy } from "@/verdict/logic/rentVsBuy";
+import { VERDICT_DEFAULTS } from "@/verdict/defaults";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
+
+const D = VERDICT_DEFAULTS.rentVsBuy;
 
 export default function RentVsBuyPage() {
   const { settings } = useSettings();
@@ -20,21 +23,21 @@ export default function RentVsBuyPage() {
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => RENT_VS_BUY(currency), [currency]);
 
-  const [homePrice, setHomePrice] = useState(() => inr(8000000));
-  const [downPaymentPct, setDownPaymentPct] = useState(20);
-  const [loanRate, setLoanRate] = useState(8.5);
-  const [loanTenureYears, setLoanTenureYears] = useState(20);
-  const [monthlyRent, setMonthlyRent] = useState(() => inr(25000));
-  const [rentGrowthPct, setRentGrowthPct] = useState(5);
-  const [homeAppreciationPct, setHomeAppreciationPct] = useState(6);
-  const [investReturnPct, setInvestReturnPct] = useState(12);
-  const [years, setYears] = useState(10);
+  const [homePrice, setHomePrice] = useState(() => inr(D.homePrice));
+  const [downPaymentPct, setDownPaymentPct] = useState(D.downPaymentPct);
+  const [loanRate, setLoanRate] = useState(D.loanRate);
+  const [loanTenureYears, setLoanTenureYears] = useState(D.loanTenureYears);
+  const [monthlyRent, setMonthlyRent] = useState(() => inr(D.monthlyRent));
+  const [rentGrowthPct, setRentGrowthPct] = useState(D.rentGrowthPct);
+  const [homeAppreciationPct, setHomeAppreciationPct] = useState(D.homeAppreciationPct);
+  const [investReturnPct, setInvestReturnPct] = useState(D.investReturnPct);
+  const [years, setYears] = useState(D.years);
 
   const result = useMemo(
     () =>
       calculateRentVsBuy({
         homePrice, downPaymentPct, loanRate, loanTenureYears, monthlyRent,
-        rentGrowthPct, homeAppreciationPct, investReturnPct, maintenancePct: 1, years,
+        rentGrowthPct, homeAppreciationPct, investReturnPct, maintenancePct: D.maintenancePct, years,
       }),
     [homePrice, downPaymentPct, loanRate, loanTenureYears, monthlyRent, rentGrowthPct, homeAppreciationPct, investReturnPct, years]
   );

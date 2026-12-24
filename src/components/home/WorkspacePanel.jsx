@@ -2,36 +2,17 @@ import { Link } from "react-router-dom";
 import VerdictScale from "@/components/verdict/VerdictScale";
 import { useSettings } from "@/context/SettingsContext";
 import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
+import { VERDICT_EXAMPLES } from "@/verdict/examples";
 import useInView from "@/hooks/useInView";
 import SectionHead from "./SectionHead";
 
-const SNAPSHOTS = [
-  {
-    slug: "rent-vs-buy",
-    category: "Housing",
-    tone: "go",
-    a: { label: "Buying", value: 310000 },
-    b: { label: "Renting & investing", value: 350000 },
-  },
-  {
-    slug: "debt-vs-invest",
-    category: "Debt",
-    tone: "go",
-    a: { label: "Debt-first", value: 54000 },
-    b: { label: "Invest-first", value: 41000 },
-  },
-  {
-    slug: "lease-vs-buy-car",
-    category: "Vehicles",
-    tone: "caution",
-    a: { label: "Buying", value: 19500 },
-    b: { label: "Leasing & investing", value: 21000 },
-  },
-];
+// The tools' own results at their opening numbers.
+const SNAPSHOTS = VERDICT_EXAMPLES.slice(0, 3);
 
 export default function WorkspacePanel() {
   const { settings } = useSettings();
-  const fmt = (v) => formatCurrency(v, settings.currency, settings.compactNumbers);
+  const fmt = (v) => formatCurrency(exampleAmount(v, settings.currency), settings.currency, settings.compactNumbers);
   const [ref, inView] = useInView(0.3);
 
   return (

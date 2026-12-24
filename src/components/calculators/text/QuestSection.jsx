@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { highlightNumbers } from "./highlightNumbers";
 import { markRead, noMotion, useRead, useSections } from "./textStyleStore";
 
@@ -46,7 +46,18 @@ export function QuestProgress() {
   const read = useRead();
   const levels = sections.filter((x) => x.kind === "section");
   const done = levels.filter((x) => read.has(x.id)).length;
-  if (levels.length < 2) return null;
+  // Only once the reader has reached the first level: above that it would
+  // just cover the tool or the cards.
+  const firstId = levels[0]?.id;
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    const el = firstId && document.getElementById(firstId);
+    if (!el) return undefined;
+    const io = new IntersectionObserver(([e]) => setStarted(e.isIntersecting || e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [firstId]);
+  if (levels.length < 2 || !started) return null;
   const all = done === levels.length;
   return (
     <>

@@ -6,9 +6,12 @@ import VerdictResult from "@/components/verdict/VerdictResult";
 import VerdictContent from "@/components/verdict/VerdictContent";
 import { INSURANCE_NEED } from "@/data/verdictContent";
 import { calculateInsuranceNeed } from "@/verdict/logic/insuranceNeed";
+import { VERDICT_DEFAULTS } from "@/verdict/defaults";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 import { useSettings } from "@/context/SettingsContext";
+
+const D = VERDICT_DEFAULTS.insuranceNeed;
 
 export default function InsuranceNeedPage() {
   const { settings } = useSettings();
@@ -17,12 +20,12 @@ export default function InsuranceNeedPage() {
   const fmt = (v) => formatCurrency(v, currency);
   const content = useMemo(() => INSURANCE_NEED(currency), [currency]);
 
-  const [annualIncome, setAnnualIncome] = useState(() => inr(1200000));
-  const [incomeReplacementYears, setIncomeReplacementYears] = useState(15);
-  const [outstandingLoans, setOutstandingLoans] = useState(() => inr(3000000));
-  const [futureGoalsCost, setFutureGoalsCost] = useState(() => inr(2000000));
-  const [existingSavings, setExistingSavings] = useState(() => inr(1000000));
-  const [existingCover, setExistingCover] = useState(() => inr(1000000));
+  const [annualIncome, setAnnualIncome] = useState(() => inr(D.annualIncome));
+  const [incomeReplacementYears, setIncomeReplacementYears] = useState(D.incomeReplacementYears);
+  const [outstandingLoans, setOutstandingLoans] = useState(() => inr(D.outstandingLoans));
+  const [futureGoalsCost, setFutureGoalsCost] = useState(() => inr(D.futureGoalsCost));
+  const [existingSavings, setExistingSavings] = useState(() => inr(D.existingSavings));
+  const [existingCover, setExistingCover] = useState(() => inr(D.existingCover));
 
   const result = useMemo(
     () => calculateInsuranceNeed({ annualIncome, incomeReplacementYears, outstandingLoans, futureGoalsCost, existingSavings, existingCover }),
