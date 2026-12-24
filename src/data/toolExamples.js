@@ -17,8 +17,9 @@ export const DEBTS = [
 export const DEBT_EXTRA = 10000;
 
 export const GOAL_BUDGET = 30000;
+// `months` counts the payments left; importance is 3 must have, 2 want, 1 nice to have.
 export const GOALS = [
-  { id: "wedding", name: "Wedding", targetAmount: 600000, currentAmount: 0, months: 12, importance: 5, riskProfile: "conservative" },
-  { id: "emergency", name: "Emergency fund", targetAmount: 150000, currentAmount: 0, months: 12, importance: 4, riskProfile: "conservative" },
-  { id: "laptop", name: "New laptop", targetAmount: 120000, currentAmount: 0, months: 12, importance: 4, riskProfile: "conservative" },
+  { id: "wedding", name: "Wedding", target: 600000, saved: 120000, months: 12, importance: 3 },
+  { id: "emergency", name: "Emergency fund", target: 150000, saved: 60000, months: 12, importance: 2 },
+  { id: "laptop", name: "New laptop", target: 120000, saved: 30000, months: 12, importance: 2 },
 ];

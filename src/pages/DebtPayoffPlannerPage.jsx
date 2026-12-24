@@ -6,20 +6,22 @@ import CalcSection from "@/components/calculators/CalcSection";
 import SliderField from "@/components/calculators/SliderField";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 import DebtCurve from "@/components/debt/DebtCurve";
-import DebtLevers from "@/components/debt/DebtLevers";
 import DebtList from "@/components/debt/DebtList";
 import DebtMonth from "@/components/debt/DebtMonth";
 import DebtOrder from "@/components/debt/DebtOrder";
-import DebtSchedule from "@/components/debt/DebtSchedule";
 import DebtStage from "@/components/debt/DebtStage";
-import { nextColor } from "@/components/debt/debtColors";
-import { card, field, green, ink, muted } from "@/components/debt/debtStyles";
+import LumpField from "@/components/plan/LumpField";
+import PlanBanner from "@/components/plan/PlanBanner";
+import PlanLevers from "@/components/plan/PlanLevers";
+import PlanTable from "@/components/plan/PlanTable";
+import { nextColor } from "@/components/plan/colors";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import { inYears } from "@/components/plan/time";
 import { DEBT_EXTRA } from "@/data/toolExamples";
 import { currencies } from "@/data/currencies";
 import { useSettings } from "@/context/SettingsContext";
 import { compareDebtStrategies, extraNeeded } from "@/services/tools/debtPayoffStrategy";
 import {
-  addMonths,
   clearedDebts,
   compare,
   deletePlan,
@@ -28,13 +30,12 @@ import {
   freedUp,
   loadPlan,
   markPaid,
-  monthName,
-  monthsBetween,
+  planCsv,
   run,
   savePlan,
-  thisMonth,
   undoPaid,
 } from "@/services/tools/debtPlan";
+import { monthName, thisMonth } from "@/services/tools/months";
 import { trackEvent } from "@/lib/analytics";
 import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
@@ -81,8 +82,8 @@ function findLevers({ plan, debts, result, fmt, change }) {
       return {
         label: o.label,
         note: o.note,
-        months: r.months ? result.months - r.months : 0,
         interest: result.totalInterest - r.totalInterest,
+        result: `Saves ${fmt(result.totalInterest - r.totalInterest)}${r.months < result.months ? `, ${inYears(result.months - r.months)} sooner` : ""}`,
         apply: o.apply ? () => change(o.change) : null,
       };
     })
@@ -102,7 +103,6 @@ export default function DebtPayoffPlannerPage() {
   const [canSave, setCanSave] = useState(true);
   const [editing, setEditing] = useState(null);
   const [at, setAt] = useState(0);
-  const [resetting, setResetting] = useState(false);
 
   // The example follows the visitor's currency; their own amounts never change.
   if (example.currency !== currency) setExample({ currency, plan: examplePlan(currency, now) });
@@ -141,7 +141,6 @@ export default function DebtPayoffPlannerPage() {
     setSaved(null);
     setExample({ currency, plan: examplePlan(currency, now) });
     setEditing(null);
-    setResetting(false);
     setAt(0);
   };
 
@@ -160,7 +159,6 @@ export default function DebtPayoffPlannerPage() {
 
   const finished = !sums && plan.log.length > 0;
   const levers = sums ? findLevers({ plan, debts, result: sums.result, fmt, change }) : [];
-  const lumpMonth = monthsBetween(plan.month, plan.lump.month) < 0 ? plan.month : plan.lump.month;
 
   return (
     <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
@@ -198,40 +196,7 @@ export default function DebtPayoffPlannerPage() {
           gone.
         </p>
 
-        <div className={`mt-6 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 ${card}`}>
-          {isExample ? (
-            <>
-              <p className={`text-[14px] leading-6 ${ink}`}>
-                <strong>This is an example.</strong> Move anything to see how it works, then put in your own debts.
-              </p>
-              <button type="button" onClick={startOwn} className="h-10 rounded-full bg-[#047857] px-5 text-[14px] font-bold text-white transition hover:bg-[#065f46]">
-                Start my own plan
-              </button>
-            </>
-          ) : (
-            <>
-              <p className={`text-[14px] leading-6 ${ink}`} role="status">
-                {canSave ? (
-                  <>
-                    <strong>Your plan is saved on this device.</strong> Nothing is sent to us.
-                  </>
-                ) : (
-                  <>
-                    <strong>Your browser isn&apos;t letting us save this plan.</strong> Download it below before you leave.
-                  </>
-                )}
-              </p>
-              {resetting ? (
-                <span className="flex items-center gap-4">
-                  <button type="button" onClick={() => setResetting(false)} className={`h-10 text-[13.5px] font-semibold ${muted}`}>Keep it</button>
-                  <button type="button" onClick={startOver} className="h-10 rounded-full bg-[#b42318] px-5 text-[13.5px] font-bold text-white">Yes, delete my plan</button>
-                </span>
-              ) : (
-                <button type="button" onClick={() => setResetting(true)} className={`h-10 text-[13.5px] font-semibold ${muted}`}>Start over</button>
-              )}
-            </>
-          )}
-        </div>
+        <PlanBanner isExample={isExample} canSave={canSave} what="debts" onStart={startOwn} onReset={startOver} />
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="lg:order-2 lg:sticky lg:top-[88px]">
@@ -293,31 +258,15 @@ export default function DebtPayoffPlannerPage() {
                 format={fmt}
                 hint="On top of every debt's own payment."
               />
-              <SliderField
-                label="One-off payment"
-                value={plan.lump.amount}
-                onChange={(amount) => change({ lump: { amount, month: lumpMonth } })}
-                min={0}
+              <LumpField
+                lump={plan.lump}
+                start={plan.month}
+                onChange={(lump) => change({ lump })}
                 max={inr(500000)}
                 step={inr(5000)}
-                format={fmt}
+                fmt={fmt}
                 hint="A bonus, tax refund or gift you'd put towards debt."
               />
-              {plan.lump.amount > 0 && (
-                <div className="flex items-center justify-between gap-3">
-                  <label htmlFor="debt-lump-month" className={`text-[14px] font-semibold ${ink}`}>Paid in</label>
-                  <select
-                    id="debt-lump-month"
-                    value={lumpMonth}
-                    onChange={(e) => change({ lump: { ...plan.lump, month: e.target.value } })}
-                    className={`h-10 px-2.5 text-[14px] font-semibold ${field} ${ink}`}
-                  >
-                    {Array.from({ length: Math.max(24, monthsBetween(plan.month, lumpMonth) + 1) }, (_, i) => addMonths(plan.month, i)).map((m) => (
-                      <option key={m} value={m}>{monthName(m)}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
 
             {sums && <DebtOrder plan={plan} debts={debts} compare={sums.compare} onChange={(strategy) => change({ strategy })} fmt={fmt} />}
@@ -333,19 +282,36 @@ export default function DebtPayoffPlannerPage() {
               isExample={isExample}
               now={now}
               fmt={fmt}
-              onPaid={() => own(markPaid(plan))}
+              onTick={() => {
+                own(markPaid(plan));
+                trackEvent("debt_plan_payment_ticked");
+              }}
               onUndo={() => own(undoPaid(plan))}
               onCatchUp={() => own({ ...plan, month: now })}
               onStart={startOwn}
             />
-            <DebtLevers levers={levers} fmt={fmt} />
+            <PlanLevers title="What would get you out sooner" intro="One change at a time, worked out on your plan." levers={levers} />
             {sums.result.months && (
               <>
                 <div className="lg:col-span-2">
                   <DebtCurve plan={plan} result={sums.result} baseline={sums.baseline} at={Math.min(at, sums.result.months)} setAt={setAt} fmt={fmt} />
                 </div>
                 <div className="min-w-0 lg:col-span-2">
-                  <DebtSchedule plan={plan} debts={debts} result={sums.result} fmt={fmt} />
+                  <PlanTable
+                    start={plan.month}
+                    items={debts.map((d) => ({ ...d, name: d.name || "Unnamed debt" }))}
+                    rows={sums.result.schedule}
+                    amounts={(row) => row.payments}
+                    done={sums.result.payoffMonth}
+                    doneText="cleared"
+                    extra={[
+                      { head: "Interest added", value: (row) => fmt(row.interest) },
+                      { head: "Still owed", value: (row) => fmt(row.owed), strong: true },
+                    ]}
+                    fmt={fmt}
+                    csv={() => planCsv(plan, sums.result)}
+                    fileName="debt-payoff-plan.csv"
+                  />
                 </div>
               </>
             )}

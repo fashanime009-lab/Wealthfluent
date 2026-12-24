@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
-import { addMonths, monthName } from "@/services/tools/debtPlan";
+import PlanPlayer from "@/components/plan/PlanPlayer";
+import { addMonths, monthName } from "@/services/tools/months";
 import DebtTowers from "./DebtTowers";
-import { debtColor } from "./debtColors";
-import { inYears } from "./debtTime";
+import { planColor } from "@/components/plan/colors";
+import { inYears } from "@/components/plan/time";
 
 /**
  * The answer, and the visitor's debts as towers that can be moved through
@@ -11,31 +10,7 @@ import { inYears } from "./debtTime";
  * two whole months while the plan is playing.
  */
 export default function DebtStage({ plan, debts, result, baseline, at, setAt, fmt, needed, onUseNeeded }) {
-  const [playing, setPlaying] = useState(false);
-  const frame = useRef(0);
   const months = result.months;
-
-  useEffect(() => {
-    if (!playing || !months) return undefined;
-    const length = Math.min(9000, Math.max(3500, months * 170));
-    const from = at >= months ? 0 : at;
-    const began = performance.now() - (from / months) * length;
-    const step = (now) => {
-      const next = Math.min(months, Math.max(0, ((now - began) / length) * months));
-      setAt(next);
-      if (next < months) frame.current = requestAnimationFrame(step);
-      else setPlaying(false);
-    };
-    frame.current = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame.current);
-    // Reads `at` only for where to start from.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, months]);
-
-  const play = () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) setAt(at >= months ? 0 : months);
-    else setPlaying((p) => !p);
-  };
 
   const month = Math.round(at);
   const today = Object.fromEntries(debts.map((d) => [d.id, d.balance]));
@@ -111,7 +86,7 @@ export default function DebtStage({ plan, debts, result, baseline, at, setAt, fm
           return (
             <li key={d.id} className={`min-w-0 px-0.5 ${debts.length <= 4 ? "text-center" : ""}`}>
               <p className="truncate text-[13px] font-semibold text-[#eef1ec]/85">
-                <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: debtColor(d) }} />
+                <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: planColor(d) }} />
                 {d.name || "Unnamed debt"}
               </p>
               <p className="font-mono-tech text-[15px] font-semibold tabular-nums text-[#eef1ec]">{now > 0 ? fmt(now) : "Cleared"}</p>
@@ -120,41 +95,7 @@ export default function DebtStage({ plan, debts, result, baseline, at, setAt, fm
         })}
       </ul>
 
-      {months && (
-        <div className="mt-5 border-t border-white/10 pt-5">
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={play}
-              aria-label={playing ? "Pause" : "Play the plan"}
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#34d399] text-[#0b1210] transition hover:bg-[#5be0b0]"
-            >
-              {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px]">
-                <span className="font-semibold text-[#eef1ec]">{when}</span>
-                <span className="font-mono-tech tabular-nums text-[#eef1ec]/75">{owed > 0 ? `${fmt(owed)} left` : "Nothing left"}</span>
-              </div>
-              <input
-                type="range"
-                aria-label="Move through the plan"
-                aria-valuetext={`${when}, ${owed > 0 ? `${fmt(owed)} left` : "nothing left"}`}
-                min={0}
-                max={months}
-                step={1}
-                value={month}
-                onChange={(e) => {
-                  setPlaying(false);
-                  setAt(Number(e.target.value));
-                }}
-                style={{ "--fill": `${(at / months) * 100}%` }}
-                className="debt-range pill-range mt-3 w-full"
-              />
-            </div>
-          </div>
-        </div>
-      )}
+      {months && <PlanPlayer months={months} at={at} setAt={setAt} when={when} status={owed > 0 ? `${fmt(owed)} left` : "Nothing left"} />}
     </section>
   );
 }

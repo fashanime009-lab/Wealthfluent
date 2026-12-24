@@ -9,7 +9,7 @@ import { COUNTRY_GUIDES, COUNTRY_NAMES, CURRENCY_COUNTRY, GUIDES, guideTitle } f
 import { DEBTS, DEBT_EXTRA, GOAL_BUDGET, GOALS, HEALTH_PROFILE } from "@/data/toolExamples";
 import dialPoints from "@/data/toolsDialPoints.json";
 import { computeFinancialHealth, healthLevel } from "@/engine/financialProfile";
-import { compareStrategies } from "@/engine/goalOptimizerEngine";
+import { planGoals } from "@/services/tools/goalPlanEngine";
 import { RISK_QUESTIONS, computeRiskProfile } from "@/engine/riskAnalyzerEngine";
 import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
 import { formatCurrency } from "@/utils/currency";
@@ -24,11 +24,7 @@ const WEAKEST = HEALTH.breakdown.reduce((low, part) => (part.score < low.score ?
 const WITH_EXTRA = compareDebtStrategies({ debts: DEBTS, extraMonthly: DEBT_EXTRA }).avalanche;
 const MINIMUM_ONLY = compareDebtStrategies({ debts: DEBTS, extraMonthly: 0 }).avalanche;
 
-const PLAN = compareStrategies(GOALS, GOAL_BUDGET).optimized.allocations.map((g) => ({
-  name: g.name,
-  funded: Math.min(100, Math.round((g.allocated / g.requiredMonthly) * 100)),
-}));
-const FULLY_FUNDED = PLAN.filter((g) => g.funded === 100).length;
+const PLAN = planGoals({ goals: GOALS.map((g) => ({ ...g, due: g.months, rate: 5 })), monthly: GOAL_BUDGET });
 
 // The boldest answer to every question, against the checkup's example finances.
 const RISK = computeRiskProfile({
@@ -67,10 +63,10 @@ const TOOLS = [
     Icon: Target,
     chip: "Plan several goals",
     title: "Financial Goal Planner",
-    desc: "All your goals against one monthly budget, split so the money covers the most of what matters to you.",
-    setup: (fmt) => `${fmt(GOAL_BUDGET)} a month for three goals, all due in a year`,
-    bars: () => PLAN.map((g) => ({ label: g.name, pct: g.funded, value: `${g.funded}% funded` })),
-    result: () => `${FULLY_FUNDED} of ${PLAN.length} goals fully funded, the third started.`,
+    desc: "All your goals and one monthly amount: what to save for each, month by month, and when each one is ready.",
+    setup: (fmt) => `${fmt(GOAL_BUDGET)} a month for three goals due in a year, each already started`,
+    bars: () => GOALS.map((g) => ({ label: `${g.name}, ready in`, pct: (PLAN.reached[g.id] / PLAN.months) * 100, value: `${PLAN.reached[g.id]} months`, good: PLAN.onTime.includes(g.id) })),
+    result: () => `${PLAN.onTime.length} of ${GOALS.length} goals ready on time, and a date for the other.`,
   },
   {
     path: "/investment-risk-analyzer",

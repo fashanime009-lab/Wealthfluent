@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { addMonths, monthName, owedOn } from "@/services/tools/debtPlan";
-import { card, ink, muted } from "./debtStyles";
+import { owedOn } from "@/services/tools/debtPlan";
+import { addMonths, monthName } from "@/services/tools/months";
+import { card, ink, muted } from "@/components/plan/styles";
 
 const H = 250;
 const PAD = 14;

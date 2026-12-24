@@ -1,4 +1,4 @@
-// The redesigned look's shared classes, for the planner's cards.
+// The redesigned look's shared classes, for the planning tools' cards.
 export const ink = "text-[#111814] dark:text-[#eef1ec]";
 export const muted = "text-[#111814]/60 dark:text-[#eef1ec]/60";
 export const green = "text-[#047857] dark:text-[#34d399]";

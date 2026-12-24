@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { field, ink, muted } from "./debtStyles";
+import { field, ink, muted } from "./styles";
 
 export default function NumberBox({ label, prefix, suffix, value, onChange, max = 1e12, hint }) {
   const id = useId();

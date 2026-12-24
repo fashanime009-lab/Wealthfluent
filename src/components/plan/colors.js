@@ -1,14 +1,15 @@
-// Checked for colour-blind separation on the planner's dark panel, in this
-// order. Past six debts the rest are grey: their names tell them apart.
+// The planning tools' colours for debts and goals. Checked for colour-blind
+// separation on their dark panel, in this order. Past six the rest are grey:
+// their names tell them apart.
 const COLORS = ["#e76624", "#338ced", "#d28e05", "#9887ef", "#0aac23", "#e24d8b"];
 const REST = "#8a968f";
 
-export const debtColor = (debt) => COLORS[debt.color] ?? REST;
+export const planColor = (item) => COLORS[item.color] ?? REST;
 
-// The first colour no other debt is using, so one debt keeps its colour for
-// as long as it's on the plan.
-export function nextColor(debts) {
-  const free = COLORS.findIndex((_, i) => !debts.some((d) => d.color === i));
+// The first colour nothing else is using, so an item keeps its colour for as
+// long as it's on the plan.
+export function nextColor(items) {
+  const free = COLORS.findIndex((_, i) => !items.some((d) => d.color === i));
   return free === -1 ? COLORS.length : free;
 }
 

@@ -1,5 +1,5 @@
-import { addMonths, monthName } from "@/services/tools/debtPlan";
-import { card, green, ink, muted } from "./debtStyles";
+import { addMonths, monthName } from "@/services/tools/months";
+import { card, green, ink, muted } from "@/components/plan/styles";
 
 const ORDERS = [
   { key: "avalanche", title: "Highest rate first", name: "Avalanche" },
