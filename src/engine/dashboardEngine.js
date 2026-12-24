@@ -143,7 +143,7 @@ function getBriefHighlights(activeGoals, reminders = [], priority) {
     highlights.push({
       category: "recommendations",
       status: "info",
-      title: "AI",
+      title: "Recommendation",
       text: `${priority.title} — one recommendation is ready for review.`,
     });
   }

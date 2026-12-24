@@ -165,6 +165,10 @@ export default function AboutPage() {
             </h2>
             <div className="mt-3 max-w-[68ch] space-y-4 text-[14px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
               <p>
+                <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">No AI guesses your results.</strong>{" "}
+                Our calculators use formulas and published data that you can check for yourself.
+              </p>
+              <p>
                 Every calculator uses a standard, published formula, and the formula is written out on the
                 page — for example the reducing-balance formula for loan EMIs, and the compound-growth
                 formulas behind fixed deposits and CAGR. The worked examples in our text are calculated with

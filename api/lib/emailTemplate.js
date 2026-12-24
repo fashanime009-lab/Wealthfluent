@@ -63,7 +63,7 @@ export function renderEmail({ preheader = "", eyebrow, heading, intro, bodyHtml,
               <span style="font-family:${FONT};font-size:24px;font-weight:900;letter-spacing:-1px;color:#ffffff;">FIN</span><span style="font-family:${FONT};font-size:24px;font-weight:900;letter-spacing:-1px;color:${C.accent};">AIW</span>
             </a>
             <div style="font-family:${FONT};font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:${C.panelMuted};padding-top:4px;">
-              Financial Intelligence, AI for Wealth
+              Financial Answers, Insight, Wealth
             </div>
           </td>
         </tr>

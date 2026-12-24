@@ -161,7 +161,7 @@ export default function BlogIndexPage() {
       <div className="relative mx-auto max-w-[1180px] px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
         <Seo
           title="FINAIW Blog: Investing, Saving & Money Guides"
-          description="FINAIW's blog: clear, number-first articles on investing, saving, retirement and goal planning — reviewed by our team, not AI-generated filler."
+          description="FINAIW's blog: clear, number-first articles on investing, saving, retirement and goal planning, with worked examples you can check yourself."
           path="/blog"
           keywords="personal finance blog, investing articles, how to invest, financial planning blog"
           jsonLd={breadcrumbSchema([
