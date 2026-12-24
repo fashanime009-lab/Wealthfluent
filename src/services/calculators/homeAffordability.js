@@ -108,3 +108,40 @@ export function calculateHomeAffordability({
     recommendation,
   };
 }
+
+// Highest loan an EMI can support at a given rate and tenure.
+export function loanForEmi(emi, annualRate, years) {
+  const r = annualRate / 12 / 100;
+  const n = years * 12;
+  if (emi <= 0 || n <= 0) return 0;
+  return r === 0 ? emi * n : (emi * (Math.pow(1 + r, n) - 1)) / (r * Math.pow(1 + r, n));
+}
+
+// The dearest home that keeps all EMIs within `share` percent of income and
+// still leaves the month's expenses covered. Matches the rating above: a
+// price up to homeLimit(inputs, 40) is rated Good or better.
+export function homeLimit(inputs, share) {
+  const { monthlyIncome, monthlyExpenses, existingEMI, downPayment, interestRate, loanTenure } = inputs;
+  const byShare = (monthlyIncome * share) / 100 - existingEMI;
+  const byCash = monthlyIncome - monthlyExpenses - existingEMI;
+  const emi = Math.max(0, Math.min(byShare, byCash));
+  const loan = loanForEmi(emi, interestRate, loanTenure);
+  return { emi, loan, price: loan + downPayment, cashDecides: byCash < byShare };
+}
+
+// The least a buyer in India must put in: RBI caps a home loan at 90% of the
+// value up to ₹30 lakh, 80% up to ₹75 lakh and 75% above that.
+export function minDownIndia(price) {
+  const most = Math.max(Math.min(price * 0.9, 3000000), Math.min(price * 0.8, 7500000), price * 0.75);
+  return price - most;
+}
+
+// What has to be in the bank on the day: the down payment, taxes and fees at
+// `costs` percent of the price, and six months of bills with the new EMI.
+export function dayOne(inputs, costs) {
+  const { estimatedEMI } = calculateHomeAffordability(inputs);
+  const down = Math.min(inputs.downPayment, inputs.propertyPrice);
+  const fees = (inputs.propertyPrice * costs) / 100;
+  const cushion = 6 * (inputs.monthlyExpenses + inputs.existingEMI + estimatedEMI);
+  return { down, fees, cushion, total: down + fees + cushion };
+}

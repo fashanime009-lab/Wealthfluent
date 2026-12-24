@@ -1,15 +1,16 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
 import { useSettings } from "../context/SettingsContext";
 import { useDefaultableObject, useFieldBounds } from "@/hooks/useDefaultableField";
 import { formatCurrency } from "../utils/currency";
-import { calculateHomeAffordability } from "../services/calculators/homeAffordability";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcField from "@/components/calculators/CalcField";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
-import CalcStat from "@/components/calculators/CalcStat";
+import { calculateHomeAffordability, homeLimit } from "../services/calculators/homeAffordability";
+import DayOneCash from "@/components/home-afford/DayOneCash";
+import HomeStage from "@/components/home-afford/HomeStage";
+import PlanLevers from "@/components/plan/PlanLevers";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import SliderField from "@/components/calculators/SliderField";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
 import { calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
@@ -26,12 +27,47 @@ const FAQ_ITEMS = [
   { q: "What happens if interest rates rise?", a: "On a floating-rate loan, your lender either raises the EMI or extends the tenure. Run this calculator again at a rate one or two percentage points higher: if the cash left over each month turns negative or uncomfortably small, the home is at the edge of your budget." },
 ];
 
-// Highest loan an EMI can support at a given rate and tenure.
-function loanForEmi(emi, annualRate, years) {
-  const r = annualRate / 12 / 100;
-  const n = years * 12;
-  if (emi <= 0 || n <= 0) return 0;
-  return r === 0 ? emi * n : (emi * (Math.pow(1 + r, n) - 1)) / (r * Math.pow(1 + r, n));
+const ORDER = ["High Risk", "Caution", "Good", "Excellent"];
+
+// Changes that would bring the home within reach, or leave more room if it
+// already is. Each is worked out in full on the visitor's numbers.
+function findLevers({ inputs, fmt, step, set }) {
+  const now = calculateHomeAffordability(inputs);
+  const levers = [];
+  const add = (label, change, note) => {
+    const next = calculateHomeAffordability({ ...inputs, ...change });
+    if (now.monthlyCashAfterEMI >= next.monthlyCashAfterEMI - 1) return;
+    const better = ORDER.indexOf(next.recommendation) > ORDER.indexOf(now.recommendation);
+    levers.push({
+      label,
+      result: `EMIs take ${next.debtToIncomeRatio.toFixed(0)}% of income, from ${now.debtToIncomeRatio.toFixed(0)}%${better ? `. Rated ${next.recommendation}` : ""}`,
+      note,
+      apply: () => set(change),
+    });
+  };
+  if (!(inputs.monthlyIncome > 0) || now.loanAmount <= 0) return levers;
+
+  // The next level up is the target; a home already at the top just gets easier.
+  const target = now.recommendation === "Excellent" ? null : homeLimit(inputs, now.recommendation === "Good" ? 30 : 40);
+  if (target && target.loan > 0) {
+    const short = inputs.propertyPrice - target.price;
+    const more = Math.ceil(short / step) * step;
+    add(`Put ${fmt(more)} more down`, { downPayment: Math.min(inputs.propertyPrice, inputs.downPayment + more) }, "Save for longer before you borrow.");
+    const cheaper = Math.floor(target.price / step) * step;
+    add(`Look at homes up to ${fmt(cheaper)}`, { propertyPrice: cheaper }, `${fmt(inputs.propertyPrice - cheaper)} less than this one.`);
+  }
+  if (inputs.existingEMI > 0) add("Clear your other loans first", { existingEMI: 0 }, `Frees ${fmt(inputs.existingEMI)} a month.`);
+  if (inputs.loanTenure <= 25) {
+    const years = inputs.loanTenure + 5;
+    const next = calculateHomeAffordability({ ...inputs, loanTenure: years });
+    const extra = next.estimatedEMI * years * 12 - now.estimatedEMI * inputs.loanTenure * 12;
+    add(`Borrow for ${years} years instead of ${inputs.loanTenure}`, { loanTenure: years }, `Easier each month, but ${fmt(extra)} more interest in all.`);
+  }
+  if (inputs.interestRate > 1) {
+    const rate = Math.round((inputs.interestRate - 0.5) * 100) / 100;
+    add(`Get the rate down to ${rate}%`, { interestRate: rate }, "Compare lenders before you sign.");
+  }
+  return levers;
 }
 
 export default function HomeAffordabilityCalculatorPage() {
@@ -64,28 +100,16 @@ export default function HomeAffordabilityCalculatorPage() {
   const loanTenureBounds = useFieldBounds("homeAffordability", "loanTenure");
   const interestRateBounds = useFieldBounds("homeAffordability", "interestRate");
 
-  // ─── Calculations ──────────────────────────────────────────────
-  const results = useMemo(() => calculateHomeAffordability(inputs), [inputs]);
-
-  const toneByRecommendation = {
-    Excellent: "signal",
-    Good: "signal",
-    Caution: "amber",
-    "High Risk": "red",
-  };
-  const tone = toneByRecommendation[results.recommendation] ?? "amber";
+  // The rate rise being tested in the 3D, in percentage points.
+  const [rise, setRise] = useState(0);
+  const results = calculateHomeAffordability(inputs);
+  const levers = findLevers({ inputs, fmt, step: downPaymentBounds.step, set: (change) => setInputs((prev) => ({ ...prev, ...change })) });
 
   // The most this income supports, for three shares of income going to all
   // EMIs (existing ones included), with the down payment entered above.
   const priceRows = [30, 35, 40].map((share) => {
-    const maxEmi = (inputs.monthlyIncome * share) / 100 - inputs.existingEMI;
-    const maxLoan = loanForEmi(maxEmi, inputs.interestRate, inputs.loanTenure);
-    return [
-      `${share}% of income`,
-      maxEmi > 0 ? fmt(Math.round(maxEmi)) : "—",
-      maxEmi > 0 ? fmt(Math.round(maxLoan)) : "—",
-      maxEmi > 0 ? fmt(Math.round(maxLoan + inputs.downPayment)) : "—",
-    ];
+    const { emi, loan, price } = homeLimit(inputs, share);
+    return [`${share}% of income`, ...[emi, loan, price].map((v) => (emi > 0 ? fmt(Math.round(v)) : "—"))];
   });
 
   // Stress test: the same loan at a higher rate.
@@ -117,151 +141,66 @@ export default function HomeAffordabilityCalculatorPage() {
             name: "How to Use the Home Affordability Calculator",
             description: "Check whether a home is actually affordable for your income, before you commit to a property.",
             steps: [
-              { name: "Enter the property price", text: "Enter the price of the property you're considering in the Property Price field." },
-              { name: "Enter your down payment", text: "Enter how much you'll pay upfront in the Down Payment field." },
-              { name: "Enter your monthly income", text: "Enter your monthly take-home income in the Monthly Income field." },
-              { name: "Enter your other monthly expenses", text: "Enter your regular living expenses in the Other Monthly Expenses field." },
-              { name: "Enter any existing EMI", text: "Enter any EMI you're already paying on other loans in the Existing EMI field." },
-              { name: "Enter the loan tenure", text: "Enter the loan repayment period in years in the Loan Tenure field." },
-              { name: "Enter the interest rate", text: "Enter the expected annual interest rate as a percentage in the Interest Rate field." },
-              { name: "View your result instantly", text: "The calculator instantly shows your estimated EMI, affordability status, and EMI-to-income and debt-to-income ratios." },
+              { name: "Enter the property price", text: "Enter the price of the property you're considering in the Property price field." },
+              { name: "Enter your down payment", text: "Enter how much you'll pay upfront in the Down payment field." },
+              { name: "Enter your monthly income", text: "Enter your monthly take-home income in the Take-home income field." },
+              { name: "Enter your other monthly expenses", text: "Enter your regular living expenses in the Living costs field." },
+              { name: "Enter any existing EMI", text: "Enter any EMI you're already paying on other loans in the EMIs you already pay field." },
+              { name: "Enter the loan tenure", text: "Enter the loan repayment period in years in the Years to repay field." },
+              { name: "Enter the interest rate", text: "Enter the expected annual interest rate as a percentage in the Interest rate a year field." },
+              { name: "View your result instantly", text: "The calculator instantly shows whether the home fits, the most your income can carry, and the share of income your EMIs would take." },
             ],
           }),
         ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Loan & interest"
-            title="Home Affordability Calculator"
-            description="Before you commit to a property, check whether it actually fits your income — not just whether a lender will approve the loan."
-          />
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Loans · works worldwide</span>
+          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+            Home Affordability <span className={green}>Calculator</span>
+          </h1>
+          <p className="mt-4 max-w-[58ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            How much home your income can really carry, not just how much a lender will approve.
+          </p>
 
-          {/* Main Grid */}
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            {/* Left Panel – Inputs */}
-            <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField
-                label="Property Price"
-                value={inputs.propertyPrice}
-                onChange={(v) => handleChange("propertyPrice", v)}
-                {...propertyPriceBounds}
-                format={fmt}
-              />
-              <CalcField
-                label="Down Payment"
-                value={inputs.downPayment}
-                onChange={(v) => handleChange("downPayment", v)}
-                {...downPaymentBounds}
-                format={fmt}
-              />
-              <CalcField
-                label="Monthly Income (take-home)"
-                value={inputs.monthlyIncome}
-                onChange={(v) => handleChange("monthlyIncome", v)}
-                {...monthlyIncomeBounds}
-                format={fmt}
-              />
-              <div>
-                <CalcField
-                  label="Other Monthly Expenses"
-                  value={inputs.monthlyExpenses}
-                  onChange={(v) => handleChange("monthlyExpenses", v)}
-                  {...monthlyExpensesBounds}
-                  format={fmt}
-                />
-                <p className="mt-2 text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                  Living expenses only — rent, food, utilities. Don't include an existing EMI here; that's the next field.
-                </p>
+          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+            <div className={`p-6 sm:p-7 ${card}`}>
+              <h2 className={`font-display text-[18px] font-bold ${ink}`}>The home</h2>
+              <div className="mt-5 space-y-6">
+                <SliderField label="Property price" value={inputs.propertyPrice} onChange={(v) => handleChange("propertyPrice", v)} {...propertyPriceBounds} format={fmt} />
+                <SliderField label="Down payment" value={inputs.downPayment} onChange={(v) => handleChange("downPayment", v)} {...downPaymentBounds} format={fmt} />
+                <SliderField label="Years to repay" value={inputs.loanTenure} onChange={(v) => handleChange("loanTenure", v)} {...loanTenureBounds} suffix=" yrs" />
+                <SliderField label="Interest rate a year" value={inputs.interestRate} onChange={(v) => handleChange("interestRate", v)} {...interestRateBounds} suffix="%" hint="Sample value. Enter your own." />
               </div>
-              <CalcField
-                label="Existing EMI (other loans)"
-                value={inputs.existingEMI}
-                onChange={(v) => handleChange("existingEMI", v)}
-                {...existingEMIBounds}
-                format={fmt}
-              />
-              <CalcField
-                label="Loan Tenure"
-                value={inputs.loanTenure}
-                onChange={(v) => handleChange("loanTenure", v)}
-                {...loanTenureBounds}
-                suffix=" yrs"
-              />
-              <CalcField
-                label="Interest Rate"
-                value={inputs.interestRate}
-                onChange={(v) => handleChange("interestRate", v)}
-                {...interestRateBounds}
-                suffix="%"
-                hint="Sample value. Enter your own."
-              />
+              <h2 className={`font-display mt-7 border-t border-[#111814]/10 pt-6 text-[18px] font-bold dark:border-[#eef1ec]/10 ${ink}`}>Your month</h2>
+              <div className="mt-5 space-y-6">
+                <SliderField label="Take-home income" value={inputs.monthlyIncome} onChange={(v) => handleChange("monthlyIncome", v)} {...monthlyIncomeBounds} format={fmt} />
+                <SliderField label="Living costs" value={inputs.monthlyExpenses} onChange={(v) => handleChange("monthlyExpenses", v)} {...monthlyExpensesBounds} format={fmt} hint="Food, bills, travel. Leave out rent you'll stop paying, and other EMIs." />
+                <SliderField label="EMIs you already pay" value={inputs.existingEMI} onChange={(v) => handleChange("existingEMI", v)} {...existingEMIBounds} format={fmt} />
+              </div>
             </div>
-
-            {/* Right Panel – Results */}
-            <div className="space-y-6">
-              <CalcResultPanel
-                label="Estimated Monthly EMI"
-                value={fmt(results.estimatedEMI)}
-                note={`On a ${fmt(results.loanAmount)} loan over ${inputs.loanTenure} years at ${inputs.interestRate}%`}
-              />
-
-              {/* Affordability Status */}
-              <div
-                className={`border p-6 dark:bg-[#0e1512] ${
-                  tone === "signal"
-                    ? "border-[#047857]/25 bg-[#047857]/[0.06] dark:border-[#34d399]/20"
-                    : tone === "amber"
-                      ? "border-amber-500/25 bg-amber-500/[0.06] dark:border-amber-400/20"
-                      : "border-red-500/25 bg-red-500/[0.06] dark:border-red-400/20"
-                }`}
-              >
-                <p className="text-[13px] text-[#111814]/65 dark:text-[#eef1ec]/65">Affordability</p>
-                <p
-                  className={`mt-1 text-[22px] font-bold ${
-                    tone === "signal"
-                      ? "text-[#047857] dark:text-[#34d399]"
-                      : tone === "amber"
-                        ? "text-amber-800 dark:text-amber-400"
-                        : "text-red-600 dark:text-red-400"
-                  }`}
-                >
-                  {results.recommendation}
-                </p>
-                <p className="mt-1 text-[13.5px] text-[#111814]/65 dark:text-[#eef1ec]/65">
-                  This EMI would be{" "}
-                  <strong className="text-[#111814] dark:text-[#eef1ec]">{results.emiRatio.toFixed(1)}%</strong> of your
-                  monthly income
-                  {inputs.existingEMI > 0 && (
-                    <>
-                      , and all your EMIs together{" "}
-                      <strong className="text-[#111814] dark:text-[#eef1ec]">{results.debtToIncomeRatio.toFixed(1)}%</strong>
-                    </>
-                  )}
-                  .
-                  {results.monthlyCashAfterEMI < 0 && " After your expenses and EMIs, you'd be short of money every month."}
-                </p>
-              </div>
-
-              {/* Detailed Breakdown */}
-              <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat label="Loan Amount" value={fmt(results.loanAmount)} />
-                <CalcStat label="Estimated EMI" value={fmt(results.estimatedEMI)} tone="signal" />
-                <CalcStat label="EMI-to-Income Ratio" value={`${results.emiRatio.toFixed(1)}%`} />
-                <CalcStat label="Debt-to-Income Ratio" value={`${results.debtToIncomeRatio.toFixed(1)}%`} />
-                <CalcStat label="Available Cash Flow (before new EMI)" value={fmt(results.availableCashFlow)} />
-                <CalcStat label="Cash Flow After New EMI" value={fmt(results.monthlyCashAfterEMI)} />
-              </div>
-
-              {/* Disclaimer */}
-              <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                <span className="font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Disclaimer:</span>{" "}
-                This calculator gives an illustrative estimate only. Actual loan eligibility depends on the lender's own
-                income, credit score, and policy checks.
-              </p>
+            <div className="lg:sticky lg:top-24">
+              <HomeStage inputs={inputs} rise={rise} setRise={setRise} fmt={fmt} />
             </div>
           </div>
+
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
+            <PlanLevers
+              title={results.debtToIncomeRatio <= 40 && results.monthlyCashAfterEMI >= 0 ? "What would give you more room" : "What would make it fit"}
+              intro="One change at a time, worked out on your numbers."
+              levers={levers}
+            />
+            <DayOneCash key={currency} inputs={inputs} india={currency === "INR"} fmt={fmt} />
+          </div>
+          <p className={`mt-6 max-w-[80ch] text-[12.5px] leading-5 ${muted}`}>
+            This calculator gives an illustrative estimate only. Actual loan eligibility depends on the lender&apos;s own
+            income, credit score, and policy checks.
+          </p>
 
           {/* SEO Content */}
           <div className="mt-16">
@@ -278,8 +217,8 @@ export default function HomeAffordabilityCalculatorPage() {
             <CalcSection title="How the rating works">
               <p>
                 The rating looks at all your EMIs together, the new one plus any you already pay, as a share of your
-                take-home income: <strong className={calcStrongClass}>30% or less is Excellent</strong>, up to 40% is
-                Good, up to 50% is Caution, and above 50% is High Risk. If your expenses and EMIs would add up to
+                take-home income: <strong className={calcStrongClass}>30% or less is Excellent</strong> ("Yes, comfortably"),
+                up to 40% is Good ("Yes, it fits"), up to 50% is Caution ("It's a stretch"), and above 50% is High Risk. If your expenses and EMIs would add up to
                 more than your income, the rating is High Risk whatever the ratio, because the plan doesn't work
                 month to month.
               </p>
@@ -288,7 +227,8 @@ export default function HomeAffordabilityCalculatorPage() {
             <CalcSection title="How much house can you afford?">
               <p>
                 Working backwards from your income gives the most a lender's ratio would let you borrow. With your
-                income, existing EMIs, down payment, rate and tenure as entered above:
+                income, existing EMIs, down payment, rate and tenure as entered above, and never more than your living
+                costs leave room for:
               </p>
               <CalcTable
                 caption={`At ${inputs.interestRate}% over ${inputs.loanTenure} years, with ${fmt(inputs.downPayment)} down`}
@@ -378,7 +318,7 @@ export default function HomeAffordabilityCalculatorPage() {
                 <li>Enter the property price you're considering, and how much you'll pay as a down payment.</li>
                 <li>Enter your monthly take-home income, other living expenses, and any existing EMI.</li>
                 <li>Set the loan tenure and the interest rate you expect to be offered.</li>
-                <li>Check the affordability status — Excellent, Good, Caution, or High Risk — and the ratios behind it.</li>
+                <li>See whether the home fits, the most your income can carry, and what would make it easier.</li>
               </ol>
             </CalcSection>
 
