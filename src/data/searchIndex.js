@@ -7,7 +7,7 @@ import { LESSONS } from "./lessons";
 export const searchIndex = [
   // Core pages
   { title: "Home", description: "FINAIW homepage", path: "/", category: "Page" },
-  { title: "About Us", description: "Learn about FINAIW", path: "/about", category: "Page" },
+  { title: "About Us", description: "Who runs FINAIW, how to check our numbers, and what we got wrong", path: "/about", category: "Page" },
   { title: "Contact Us", description: "Get in touch with FINAIW", path: "/contact", category: "Page" },
   { title: "Help Center", description: "FAQs and support", path: "/help", category: "Page" },
   { title: "Feedback", description: "Share suggestions, bugs, or feature requests", path: "/feedback", category: "Page" },

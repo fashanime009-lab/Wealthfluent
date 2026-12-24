@@ -1,253 +1,273 @@
 import { Link } from "react-router-dom";
-import Seo from "@/components/seo/Seo";
-import { breadcrumbSchema } from "@/components/seo/schema";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import Seo, { SITE_URL } from "@/components/seo/Seo";
+import { breadcrumbSchema, organizationSchema } from "@/components/seo/schema";
+import CheckASum from "@/components/about/CheckASum";
+import OpenCalculator from "@/components/about/OpenCalculator";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import { useSettings } from "@/context/SettingsContext";
+import { CORRECTIONS, SOURCES } from "@/data/aboutFacts";
 import { TOTAL_CALCULATORS } from "@/data/calculators";
+import { formatCurrency } from "@/utils/currency";
+import { exampleAmount } from "@/utils/exampleAmounts";
 
-const offerings = [
+const TEAM = [
   {
-    title: "Practical tools",
-    desc: "Calculators for loans, investments, taxes, retirement, and more — designed to give you real answers, not more questions.",
+    name: "Nishit B",
+    role: "Co-founder",
+    background: "MBA in Finance. Financial Crime Risk Analyst at an MNC.",
+    checks: "The financial content, the formulas and the calculator logic. Also helps write and edit the lessons. FINAIW was Nishit's idea.",
   },
   {
-    title: "A guided walkthrough",
-    desc: "A clickable, structured tour of the site — not a chatbot — that points you straight to the right calculator, verdict, or goal tool for what you're trying to figure out.",
+    name: "Harsh S",
+    role: "Co-founder",
+    background: "B.E. in Information Technology.",
+    checks: "That the tools work and calculate correctly. Harsh builds and maintains them, and goes through the site every day.",
   },
   {
-    title: "Real-world wisdom",
-    desc: "Articles, quizzes, and tips written for everyday people — because financial education should feel like a conversation, not a lecture.",
+    name: "Shilp G",
+    role: "Business consultant",
+    background: "MBA in Finance and M.Com. ESG Data Analyst at an MNC.",
+    checks: "The formulas and figures, a second time. Shilp also follows how the site is doing and helps with marketing and feedback.",
   },
 ];
 
-const whyPoints = [
-  { title: "Always free", desc: "No strings attached. No hidden fees. No subscriptions." },
-  { title: "Made for humans", desc: "Clear language, intuitive design, and genuine care for your journey." },
-  { title: "Your data stays with you", desc: "Your financial profile, goals, and calculations are stored only in your browser, never on our servers." },
-  { title: "Built with empathy", desc: "We understand that money can be stressful — we are here to make it easier." },
+const PROMISES = [
+  {
+    q: "How does FINAIW make money?",
+    a: "Only through adverts served by Google. They don't change what we write or how a calculator works.",
+  },
+  {
+    q: "Does anyone pay to be recommended?",
+    a: "No. We don't sell financial products, take commissions or run affiliate links, and no company can pay to appear in a tool or a lesson.",
+  },
+  {
+    q: "What happens to the numbers I type in?",
+    a: "They stay in your browser. Calculators and planners never send them to us. You can erase them in Settings.",
+    link: { to: "/privacy-policy", label: "Read the privacy policy" },
+  },
+  {
+    q: "Does AI work out my results?",
+    a: "No. Results come from formulas and published data, so the same numbers always give the same answer.",
+  },
+  {
+    q: "Is this financial advice?",
+    a: "No. FINAIW is for learning and planning. We don't know your full situation, so for a big decision, speak to a qualified adviser.",
+    link: { to: "/disclaimer", label: "Read the disclaimer" },
+  },
 ];
 
-const stats = [
-  { value: `${TOTAL_CALCULATORS}+`, label: "tools to explore" },
-  { value: "100%", label: "free, always" },
-  { value: "0", label: "data leaves your device" },
-];
+const link = `font-semibold underline decoration-current/30 underline-offset-4 ${green}`;
+
+function Section({ id, title, accent, intro, children }) {
+  return (
+    <section id={id} className="mt-16 scroll-mt-28 sm:mt-20">
+      <h2 className={`font-display text-[clamp(26px,3.4vw,36px)] font-extrabold tracking-[-0.025em] ${ink}`}>
+        {title} <span className={green}>{accent}</span>
+      </h2>
+      {intro && <p className={`mt-2 max-w-[62ch] text-[15px] leading-7 ${muted}`}>{intro}</p>}
+      {children}
+    </section>
+  );
+}
 
 export default function AboutPage() {
+  const { settings } = useSettings();
+  const scale = (v) => exampleAmount(v, settings.currency);
+  const fmt = (v) => formatCurrency(v, settings.currency);
+  // Yen has no smaller unit to show.
+  const exact = (v) => formatCurrency(v, settings.currency, false, settings.currency === "JPY" ? 0 : 2);
+
   return (
-    <>
+    <div className="relative overflow-hidden bg-[#eef1ec] dark:bg-[#0b1210]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-40 -top-40 h-[620px] w-[820px] rounded-full bg-[radial-gradient(closest-side,rgba(233,168,35,0.16),transparent)] dark:bg-[radial-gradient(closest-side,rgba(52,211,153,0.10),transparent)]"
+      />
       <Seo
-        title="About FINAIW – Financial Intelligence for Everyone"
-        description="FINAIW is a free platform offering simple, smart financial tools for real people. Start taking control of your money today."
+        title="About FINAIW: Who We Are and How to Check Us"
+        description="FINAIW is a free money site run by three people in Mumbai. See who checks the numbers, where our data comes from, what we got wrong and how we're paid."
         path="/about"
-        keywords="about FINAIW, financial intelligence, money management, financial calculators, personal finance"
-        jsonLd={breadcrumbSchema([
-          { name: "Home", path: "/" },
-          { name: "About FINAIW", path: "/about" },
-        ])}
+        keywords="about FINAIW, who runs FINAIW, FINAIW team, financial calculators, how FINAIW makes money"
+        jsonLd={[
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "About FINAIW", path: "/about" },
+          ]),
+          {
+            "@context": "https://schema.org",
+            "@type": "AboutPage",
+            name: "About FINAIW",
+            url: `${SITE_URL}/about`,
+            mainEntity: {
+              ...organizationSchema,
+              founder: TEAM.filter((p) => p.role === "Co-founder").map((p) => ({ "@type": "Person", name: p.name })),
+              address: { "@type": "PostalAddress", addressLocality: "Mumbai", addressCountry: "IN" },
+            },
+          },
+        ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-[860px] px-5 py-16 sm:px-8 lg:px-12">
-          <h1 className="font-display max-w-lg text-[34px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[42px]">
-            Helping you make smarter financial choices.
+      <section className="relative mx-auto grid max-w-[1240px] items-center gap-8 px-5 pt-14 sm:px-8 lg:grid-cols-[1fr_560px] lg:px-10 lg:pt-8">
+        <div>
+          <span className={`inline-flex items-center rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>
+            About FINAIW
+          </span>
+          <h1 className={`font-display mt-5 text-[clamp(42px,6vw,72px)] font-extrabold leading-[1] tracking-[-0.035em] ${ink}`}>
+            Don&apos;t trust us. <span className={`block ${green}`}>Check us.</span>
           </h1>
-          <p className="mt-4 max-w-[58ch] text-[15px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-            We believe that everyone deserves to feel confident about their money. FINAIW is your
-            friendly companion on the journey to financial well-being — simple, free, and made for
-            real people, everywhere.
+          <p className="mt-5 max-w-[50ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            FINAIW is a free money site run by three people in Mumbai: {TOTAL_CALCULATORS} calculators, plus tools and
+            short lessons. Any site can ask you to trust it. We&apos;d rather show you the working.
           </p>
-
-          {/* Our Story */}
-          <div className="mt-14 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-              Where it started
-            </h2>
-            <div className="mt-3 max-w-[68ch] space-y-4 text-[14px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-              <p>
-                FINAIW was born from a simple realisation: financial jargon and hidden fees make it
-                hard for ordinary people to take control of their money. We saw friends, family, and
-                colleagues struggling to understand loans, investments, and retirement planning — not
-                because they weren't smart, but because the system felt designed to confuse.
-              </p>
-              <p>
-                So we decided to build something different. FINAIW is a space where complex financial
-                concepts become clear, where tools are genuinely helpful, and where everyone —
-                regardless of background or location — can find a path to financial confidence.
-              </p>
-            </div>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <a
+              href="#check-a-sum"
+              className="inline-flex h-12 items-center gap-2 rounded-full bg-[#047857] px-6 text-[15px] font-bold text-white transition hover:bg-[#065f46] dark:bg-[#34d399] dark:text-[#052e22] dark:hover:bg-[#6ee7b7]"
+            >
+              Check a sum <ArrowRight size={16} aria-hidden="true" />
+            </a>
+            <a
+              href="#who"
+              className={`inline-flex h-12 items-center rounded-full border border-[#111814]/15 bg-[#ffffff] px-6 text-[15px] font-bold transition hover:border-[#047857] dark:border-[#eef1ec]/15 dark:bg-[#111a16] dark:hover:border-[#34d399] ${ink}`}
+            >
+              Meet the three of us
+            </a>
           </div>
+        </div>
+        <OpenCalculator fmt={(v) => fmt(scale(v))} />
+      </section>
 
-          {/* Who is behind it */}
-          <div className="mt-10 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-              Who is behind FINAIW
-            </h2>
-            <div className="mt-3 max-w-[68ch] space-y-4 text-[14px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-              <p>
-                FINAIW is run by a small team of three, based in Mumbai, India.
-              </p>
-              <p>
-                <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">Nishit B</strong> (MBA in
-                Finance) is a co-founder. He works as a Financial Crime Risk Analyst at an MNC and came up with
-                the idea for FINAIW, and he continues to shape its vision. He reviews the site's financial
-                content, formulas and calculator logic, and helps write and edit lessons before anything is
-                published.
-              </p>
-              <p>
-                <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">Harsh S</strong> (B.E. in
-                Information Technology) is also a co-founder. He builds and maintains the tools, checks that the
-                calculations behave correctly, and reviews the site every day.
-              </p>
-              <p>
-                <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">Shilp G</strong> (MBA in
-                Finance, M.Com) works as an ESG Data Analyst at an MNC and is FINAIW's in-house business
-                consultant. He helps with marketing and feedback, keeps track of how the site is doing, and
-                checks the formulas and figures for accuracy.
-              </p>
-            </div>
-          </div>
+      <div className="relative mx-auto max-w-[1240px] px-5 pb-20 sm:px-8 lg:px-10">
+        <Section
+          id="check-a-sum"
+          title="Check a sum"
+          accent="three ways."
+          intro="Take a loan, one of the sums people most need to be right. Change the numbers and see if every way gives the same payment."
+        >
+          <CheckASum key={settings.currency} scale={scale} fmt={fmt} exact={exact} />
+        </Section>
 
-          {/* Mission & Vision */}
-          <div className="mt-10 grid gap-8 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10 sm:grid-cols-2">
-            <div>
-              <h3 className="font-display text-[17px] font-bold text-[#111814] dark:text-[#eef1ec]">Our mission</h3>
-              <p className="mt-2 text-[14px] leading-6 text-[#111814]/65 dark:text-[#eef1ec]/65">
-                To make financial confidence a reality for everyone — by offering clear, accessible,
-                and completely free tools that help people understand their money, plan their goals,
-                and live with less financial stress.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-display text-[17px] font-bold text-[#111814] dark:text-[#eef1ec]">Our vision</h3>
-              <p className="mt-2 text-[14px] leading-6 text-[#111814]/65 dark:text-[#eef1ec]/65">
-                A world where financial literacy is not a privilege — it is a right. We envision a
-                future where technology and empathy work together to help people everywhere build
-                secure and fulfilling financial lives.
-              </p>
-            </div>
-          </div>
-
-          {/* What you'll find here */}
-          <div className="mt-10 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-              What you will find here
-            </h2>
-            <div className="mt-4 divide-y divide-[#111814]/8 dark:divide-[#eef1ec]/8">
-              {offerings.map((item) => (
-                <div key={item.title} className="py-5">
-                  <h3 className="font-display text-[15px] font-bold text-[#111814] dark:text-[#eef1ec]">{item.title}</h3>
-                  <p className="mt-1.5 max-w-[60ch] text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/60">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Why FINAIW */}
-          <div className="mt-10 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-              Why FINAIW
-            </h2>
-            <div className="mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2">
-              {whyPoints.map((point) => (
-                <div key={point.title}>
-                  <h3 className="text-[14.5px] font-semibold text-[#111814] dark:text-[#eef1ec]">{point.title}</h3>
-                  <p className="mt-1 text-[13px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/55">{point.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* How we build and check */}
-          <div className="mt-10 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-              How we build and check the numbers
-            </h2>
-            <div className="mt-3 max-w-[68ch] space-y-4 text-[14px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-              <p>
-                <strong className="font-semibold text-[#111814] dark:text-[#eef1ec]">No AI guesses your results.</strong>{" "}
-                Our calculators use formulas and published data that you can check for yourself.
-              </p>
-              <p>
-                Every calculator uses a standard, published formula, and the formula is written out on the
-                page — for example the reducing-balance formula for loan EMIs, and the compound-growth
-                formulas behind fixed deposits and CAGR. The worked examples in our text are calculated with
-                the same formulas as the tools, so the figures you read match what the calculator shows.
-              </p>
-              <p>
-                Assumptions such as returns, inflation and interest rates are inputs you can change, and our
-                pages say where the defaults come from. Where a tool relies on fixed reference data, we
-                name it: the Global Net Worth Percentile, for instance, is an estimate based on the UBS
-                Global Wealth Report 2026 and uses approximate exchange rates, and it says so.
-              </p>
-              <p>
-                Harsh reviews the site every day for how the tools behave, Nishit B reviews new financial
-                content, formulas and calculator logic before it's published, and Shilp G also checks
-                formulas and figures for accuracy. We correct mistakes when we find them or when a reader
-                reports one. If you spot an error, tell us on the{" "}
-                <Link
-                  to="/contact"
-                  className="font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
-                >
-                  contact page
-                </Link>
-                .
-              </p>
-            </div>
-          </div>
-
-          {/* Independence */}
-          <div className="mt-10 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10">
-            <h2 className="font-display text-[22px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-              Independence
-            </h2>
-            <div className="mt-3 max-w-[68ch] space-y-4 text-[14px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-              <p>
-                FINAIW does not sell financial products, run affiliate programmes or take commissions, and no
-                company pays to appear in our tools or lessons. The site may show advertising served by
-                Google; ads do not influence what we write or how a calculator works.
-              </p>
-              <p className="text-[12.5px] text-[#111814]/60 dark:text-[#eef1ec]/50">Last reviewed: 26 September 2026.</p>
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="mt-10 flex flex-wrap gap-x-10 gap-y-4 border-t border-[#111814]/10 pt-8 dark:border-[#eef1ec]/10">
-            {stats.map((stat) => (
-              <div key={stat.label}>
-                <span className="font-mono-tech text-[22px] font-medium tabular-nums text-[#047857] dark:text-[#34d399]">
-                  {stat.value}
-                </span>
-                <span className="ml-2 text-[13px] text-[#111814]/60 dark:text-[#eef1ec]/55">{stat.label}</span>
+        <Section id="who" title="Who does" accent="the checking." intro="Three of us, based in Mumbai, India. Each of us looks for something different.">
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {TEAM.map((p) => (
+              <div key={p.name} className={`p-6 ${card}`}>
+                <p className={`font-display text-[24px] font-extrabold tracking-[-0.02em] ${ink}`}>{p.name}</p>
+                <p className={`text-[14px] font-semibold ${green}`}>{p.role}</p>
+                <p className={`mt-3 text-[14px] leading-6 md:min-h-12 ${muted}`}>{p.background}</p>
+                <p className={`mt-4 border-t border-[#111814]/10 pt-4 text-[13px] font-semibold dark:border-[#eef1ec]/10 ${ink}`}>Checks</p>
+                <p className={`mt-1 text-[14px] leading-6 ${muted}`}>{p.checks}</p>
               </div>
             ))}
           </div>
-
-          {/* CTA */}
-          <div className="mt-14 flex flex-col items-start justify-between gap-5 border-t border-[#111814]/10 pt-10 dark:border-[#eef1ec]/10 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="font-display text-[20px] font-extrabold tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec]">
-                Ready to take the first step?
-              </h2>
-              <p className="mt-2 max-w-md text-[13.5px] leading-6 text-[#111814]/60 dark:text-[#eef1ec]/60">
-                Explore our calculators, ask a question, or just browse around — you are always
-                welcome here.
-              </p>
-            </div>
-            <Link
-              to="/calculators"
-              className="flex-shrink-0 text-[13.5px] font-semibold text-[#111814] underline decoration-[#111814]/25 underline-offset-4 dark:text-[#eef1ec] dark:decoration-[#eef1ec]/25"
-            >
-              Explore calculators
-            </Link>
+          <div className="mt-8 max-w-[68ch] space-y-4 text-[15px] leading-7 text-[#111814]/70 dark:text-[#eef1ec]/70">
+            <p>
+              FINAIW began with people we know. Friends, family and colleagues were struggling with loans, investments
+              and retirement. They weren&apos;t the problem. The words were confusing and the fees were hidden.
+            </p>
+            <p>So we made a place where the maths is in the open, the words are plain and nothing is for sale.</p>
           </div>
+        </Section>
 
-          <p className="mt-10 text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-            FINAIW is an educational platform. All tools and content are for illustrative purposes
-            only. Please consult a qualified financial advisor for personalised advice.
+        <Section
+          id="sources"
+          title="Where the figures"
+          accent="come from."
+          intro="When a page compares you with other people, or with the past, the figures come from someone who measured them. These are some of the main ones."
+        >
+          <ul className={`mt-6 divide-y divide-[#111814]/8 px-5 dark:divide-[#eef1ec]/8 sm:px-7 ${card}`}>
+            {SOURCES.map((s) => (
+              <li key={s.name} className="grid gap-x-6 gap-y-1 py-4 md:grid-cols-[1fr_260px] md:items-center">
+                <div>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1 text-[15px] font-semibold hover:underline ${ink}`}>
+                    {s.name} <ArrowUpRight size={14} aria-hidden="true" className={green} />
+                  </a>
+                  <p className={`text-[13.5px] leading-6 ${muted}`}>{s.what}</p>
+                </div>
+                <p className={`text-[13.5px] leading-6 ${muted}`}>
+                  Used in{" "}
+                  <Link to={s.used.to} className={link}>
+                    {s.used.label}
+                  </Link>
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className={`mt-4 max-w-[68ch] text-[14px] leading-6 ${muted}`}>
+            Returns, inflation and interest rates are different: nobody knows next year&apos;s. We start you with an
+            assumption, and you can change it.
           </p>
-        </div>
+        </Section>
+
+        <Section
+          id="corrections"
+          title="What we"
+          accent="got wrong."
+          intro="We recheck our own tools, and sometimes we find a mistake. These recent fixes changed the answers people were given."
+        >
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {CORRECTIONS.map((c) => (
+              <article key={c.page.to} className={`p-6 ${card}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h3 className={`font-display text-[18px] font-bold tracking-[-0.01em] ${ink}`}>
+                    <Link to={c.page.to} className="hover:underline">
+                      {c.page.label}
+                    </Link>
+                  </h3>
+                  <p className={`text-[13px] ${muted}`}>{c.date}</p>
+                </div>
+                <p className={`mt-3 text-[14px] leading-6 ${muted}`}>
+                  <strong className={`font-semibold ${ink}`}>Wrong:</strong> {c.wrong}
+                </p>
+                <p className={`mt-2 text-[14px] leading-6 ${muted}`}>
+                  <strong className={`font-semibold ${green}`}>Now:</strong> {c.fixed}
+                </p>
+              </article>
+            ))}
+          </div>
+          <p className={`mt-4 text-[14.5px] leading-6 ${muted}`}>
+            Found another one?{" "}
+            <Link to="/contact" className={link}>
+              Tell us
+            </Link>{" "}
+            and we&apos;ll look into it.
+          </p>
+        </Section>
+
+        <Section id="money" title="Fair questions" accent="to ask us.">
+          <dl className={`mt-6 divide-y divide-[#111814]/8 px-5 dark:divide-[#eef1ec]/8 sm:px-7 ${card}`}>
+            {PROMISES.map((p) => (
+              <div key={p.q} className="grid gap-x-8 gap-y-1.5 py-5 md:grid-cols-[300px_1fr]">
+                <dt className={`text-[15px] font-semibold leading-6 ${ink}`}>{p.q}</dt>
+                <dd className={`max-w-[62ch] text-[14.5px] leading-6 ${muted}`}>
+                  {p.a}
+                  {p.link && (
+                    <>
+                      {" "}
+                      <Link to={p.link.to} className={link}>
+                        {p.link.label}
+                      </Link>
+                    </>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
+        <section className="mt-16 flex flex-col items-start justify-between gap-5 rounded-3xl bg-[linear-gradient(135deg,#0f3326,#0a1f17)] p-7 sm:flex-row sm:items-center sm:p-10">
+          <h2 className="font-display max-w-[20ch] text-[clamp(24px,3vw,32px)] font-extrabold leading-tight tracking-[-0.02em] text-[#ffffff]">
+            Now check your own numbers.
+          </h2>
+          <Link
+            to="/calculators"
+            className="inline-flex h-12 flex-none items-center gap-2 rounded-full bg-[#34d399] px-6 text-[15px] font-bold text-[#052e22] transition hover:bg-[#6ee7b7]"
+          >
+            See all calculators <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </section>
+        <p className={`mt-6 text-[13px] ${muted}`}>Last updated: 25 December 2026.</p>
       </div>
-    </>
+    </div>
   );
 }
