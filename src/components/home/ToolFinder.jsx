@@ -25,8 +25,8 @@ const QUESTIONS = MOST_POPULAR_TOOLS.map((tool) =>
     : tool,
 );
 
-/** Type a question, or pick one of the most common ones. */
-export default function ToolFinder() {
+/** Type a question, or pick one of the most common ones. `state` goes with every link. */
+export default function ToolFinder({ state }) {
   const [query, setQuery] = useState("");
   const match = useMemo(() => matchTool(query), [query]);
   const showFallback = query.trim().length >= 3 && !match;
@@ -48,7 +48,7 @@ export default function ToolFinder() {
             className="mt-5 h-14 w-full rounded-xl border border-[#111814]/15 bg-[#eef1ec]/60 px-4 text-[15px] text-[#111814] outline-none transition placeholder:text-[#111814]/55 focus:border-[#047857] dark:border-[#eef1ec]/15 dark:bg-[#0b1210] dark:text-[#eef1ec] dark:placeholder:text-[#eef1ec]/55 dark:focus:border-[#34d399]"
           />
           <div aria-live="polite">
-            {match && <ResultCard match={match} />}
+            {match && <ResultCard match={match} state={state} />}
             {showFallback && (
               <p className={`mt-4 text-[14px] leading-6 ${muted}`}>
                 Nothing matched that. Try other words, or see{" "}
@@ -69,7 +69,7 @@ export default function ToolFinder() {
           <ul className="mt-2 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
             {QUESTIONS.map((q) => (
               <li key={q.route} className="border-t border-[#111814]/8 dark:border-[#eef1ec]/10">
-                <Link to={q.route} className="group flex min-h-[56px] items-center justify-between gap-4 py-2.5">
+                <Link to={q.route} state={state} className="group flex min-h-[56px] items-center justify-between gap-4 py-2.5">
                   <span>
                     <span className={`block text-[15.5px] font-semibold leading-snug ${ink}`}>{q.question}</span>
                     <span className={`text-[12.5px] ${muted}`}>{q.label}</span>
@@ -85,7 +85,7 @@ export default function ToolFinder() {
   );
 }
 
-function ResultCard({ match }) {
+function ResultCard({ match, state }) {
   const { tool, matchedTerms } = match;
   const tone = toneFor(tool.category);
 
@@ -103,6 +103,7 @@ function ResultCard({ match }) {
       </div>
       <Link
         to={tool.route}
+        state={state}
         className="inline-flex h-10 flex-shrink-0 items-center rounded-lg px-5 text-[13px] font-semibold transition"
         style={{ backgroundColor: tone.bright, color: tone.panel }}
       >

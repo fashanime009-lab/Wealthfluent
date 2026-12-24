@@ -8,6 +8,7 @@ import { useSettings } from "../context/SettingsContext";
 import { formatCurrency } from "../utils/currency";
 import useExampleCurrency from "@/hooks/useExampleCurrency";
 import useDefaultableField, { useAssumptionField, useFieldBounds } from "@/hooks/useDefaultableField";
+import PostResultPrompt from "@/components/calculators/PostResultPrompt";
 import SliderField from "@/components/calculators/SliderField";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
@@ -160,6 +161,11 @@ export default function SIPCalculatorPage() {
             </div>
             <div className="lg:sticky lg:top-24">
               <SipStage plan={plan} history={history} years={years} rate={annualReturn} today={plan.value / (1 + inflation / 100) ** years} inflation={inflation} fmt={fmt} />
+              {plan.value > 0 && (
+                <div className="mt-4">
+                  <PostResultPrompt label="Future value of your investment" value={fmt(plan.value)} route="/sip-calculator" />
+                </div>
+              )}
             </div>
           </div>
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { formatCurrency } from "../utils/currency";
@@ -6,13 +7,17 @@ import { assumptionsFor, defaultFor } from "@/data/calculatorDefaults";
 import useDefaultableField, { useAssumptionField, useFieldBounds } from "@/hooks/useDefaultableField";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcField from "@/components/calculators/CalcField";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
-import CalcStat from "@/components/calculators/CalcStat";
+import PostResultPrompt from "@/components/calculators/PostResultPrompt";
+import SliderField from "@/components/calculators/SliderField";
+import PlanLevers from "@/components/plan/PlanLevers";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import RetireStage from "@/components/retire/RetireStage";
+import RetireTable from "@/components/retire/RetireTable";
+import MoreInputs from "@/components/verdict/MoreInputs";
+import { earliestRetirement, monthlyNeeded, mostSpending, planRetirement } from "@/services/calculators/retire";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
-import { calcButtonClass, calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
+import { calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
@@ -21,34 +26,74 @@ const FAQ_ITEMS = [
   { q: "When should I start retirement planning?", a: "As early as you can. Money invested in your twenties has decades longer to compound than money invested in your forties, so starting early means a much smaller monthly amount reaches the same corpus. Even a small start, increased each year, beats waiting until you can afford a large amount." },
   { q: "How much retirement corpus is enough?", a: "A common rule is 25 times your yearly expenses at retirement, which comes from the 4% rule. Where inflation is higher, as in India, a more cautious 30 times or more is often used. Work out your expenses in future money first, because prices will be much higher by the time you retire." },
   { q: "What is the 4% rule in retirement?", a: "The 4% rule comes from US research on historical market returns. It suggests withdrawing 4% of your corpus in the first year of retirement and raising that amount with inflation each year, with a good chance the money lasts about 30 years. It's a starting point, not a guarantee, and a lower rate is safer for longer retirements or higher inflation." },
-  { q: "Does this calculator account for inflation?", a: "The main result is in nominal terms: the actual amount your account will show in the future, not today's money. The line below it converts that amount into today's money at the inflation rate shown, so you can see what it will really buy." },
+  { q: "Does this calculator account for inflation?", a: "Yes. Your spending is raised with inflation every year, and the corpus is shown both as the actual amount your account will hold and in today's money, so you can see what it will really buy. You can change the inflation rate." },
   { q: "Should my SIP amount stay fixed until retirement?", a: "Not necessarily. A step-up SIP that rises with your income each year usually reaches a much larger corpus than a flat SIP of the same starting amount, because each increase still gets years of compounding before you retire." },
   { q: "What return should I assume for retirement planning?", a: "Use a long-term average for your actual mix of investments, and stay conservative. An all-equity portfolio has historically earned more than a mix with bonds or fixed deposits, but with bigger swings, and most people shift towards safer assets as retirement approaches. Try a rate one or two points lower than your best guess to see how much the plan depends on it." },
 ];
 
+// Changes that would make the money last, or what there's room for if it does.
+function findLevers({ inputs, plan, fmt, bounds, set }) {
+  const { lastAge, monthly, spending, step } = inputs;
+  const levers = [];
+  const lasts = (change) => {
+    const next = planRetirement({ ...inputs, ...change });
+    return next.lasts ? `Lasts past ${lastAge}` : `Lasts until ${Math.floor(next.lastsUntil + 1e-9)}`;
+  };
+  const needed = monthlyNeeded(inputs);
+  const enough = needed === null ? null : Math.ceil(needed / bounds.monthly.step - 1e-9) * bounds.monthly.step;
+  const spendStep = bounds.spending.step / 5;
+  const most = mostSpending(inputs);
+  const room = most === null ? null : Math.floor(most / spendStep + 1e-9) * spendStep;
+  const early = earliestRetirement(inputs);
+
+  if (!plan.lasts) {
+    if (enough !== null && enough <= bounds.monthly.max) levers.push({ label: `Invest ${fmt(enough)} a month`, result: lasts({ monthly: enough }), note: `${fmt(enough - monthly)} more than now.`, apply: () => set.monthly(enough) });
+    if (step < 10 && plan.from > inputs.age && monthly > 0) levers.push({ label: "Invest 10% more every year", result: lasts({ step: 10 }), note: `Start with ${fmt(monthly)} a month and raise it as your pay goes up.`, apply: () => set.step(10) });
+    if (early !== null && early > plan.from && early <= bounds.retireAge.max) levers.push({ label: `Retire at ${early}`, result: lasts({ retireAge: early }), note: `${early - plan.from} ${early - plan.from === 1 ? "year" : "years"} later.`, apply: () => set.retireAge(early) });
+    if (room > 0 && room < spending) levers.push({ label: `Spend ${fmt(room)} a month instead`, result: lasts({ spending: room }), note: `${fmt(spending - room)} a month less, in today's money.`, apply: () => set.spending(room) });
+    return levers;
+  }
+  if (early !== null && early < plan.from && early >= bounds.retireAge.min) levers.push({ label: `Retire at ${early}`, result: `${plan.from - early} ${plan.from - early === 1 ? "year" : "years"} earlier, and it still lasts past ${lastAge}`, note: "With nothing to spare, so treat it as the edge.", apply: () => set.retireAge(early) });
+  if (room > spending) levers.push({ label: `Spend ${fmt(room)} a month`, result: `${fmt(room - spending)} more a month, and it still lasts past ${lastAge}`, note: "In today's money, with nothing to spare.", apply: () => set.spending(room) });
+  if (enough !== null && enough < monthly) levers.push({ label: `Invest ${fmt(enough)} a month`, result: `${fmt(monthly - enough)} less a month, and it still lasts past ${lastAge}`, note: "The least that works at these returns.", apply: () => set.monthly(enough) });
+  return levers;
+}
+
 export default function RetirementCalculatorPage() {
-  const [monthlyInvestment, setMonthlyInvestment] = useDefaultableField("retirement", "monthly");
-  const [annualReturn, setAnnualReturn] = useAssumptionField("equityReturn");
-  const [years, setYears] = useDefaultableField("retirement", "years");
-  const monthlyBounds = useFieldBounds("retirement", "monthly");
-  const annualReturnBounds = useFieldBounds("retirement", "annualReturn");
-  const yearsBounds = useFieldBounds("retirement", "years");
+  const [age, setAge] = useDefaultableField("retirement", "age");
+  const [retireAge, setRetireAge] = useDefaultableField("retirement", "retireAge");
+  const [lastAgeSet, setLastAge] = useDefaultableField("retirement", "lastAge");
+  const [saved, setSaved] = useDefaultableField("retirement", "saved");
+  const [monthly, setMonthly] = useDefaultableField("retirement", "monthly");
+  const [spending, setSpending] = useDefaultableField("retirement", "spending");
+  const [pension, setPension] = useDefaultableField("retirement", "pension");
+  const [step, setStep] = useState(0);
+  const [rate, setRate] = useAssumptionField("equityReturn");
+  const [rateAfter, setRateAfter] = useAssumptionField("retirementReturn");
+  const [prices, setPrices] = useAssumptionField("inflation");
+  const bounds = {
+    age: useFieldBounds("retirement", "age"),
+    retireAge: useFieldBounds("retirement", "retireAge"),
+    lastAge: useFieldBounds("retirement", "lastAge"),
+    saved: useFieldBounds("retirement", "saved"),
+    monthly: useFieldBounds("retirement", "monthly"),
+    spending: useFieldBounds("retirement", "spending"),
+    pension: useFieldBounds("retirement", "pension"),
+    rate: useFieldBounds("retirement", "annualReturn"),
+    rateAfter: useFieldBounds("retirement", "returnAfter"),
+  };
   const { settings } = useSettings();
   const { inflation, equityReturn } = assumptionsFor(settings.currency);
 
-  const months = years * 12;
-
-  // Shared helper — handles a 0% return (the annuity formula divides by the
-  // rate, so the inline version returned NaN whenever the slider hit 0%).
-  const futureValue = Math.round(sipFutureValue(monthlyInvestment, years, annualReturn));
-
-  const investedAmount = monthlyInvestment * months;
-  const estimatedReturns = futureValue - investedAmount;
-  // What the corpus would buy at today's prices.
-  const todaysMoney = Math.round(futureValue / Math.pow(1 + inflation / 100, years));
+  // At least one year of retirement to plan for.
+  const lastAge = Math.max(lastAgeSet, Math.max(age, retireAge) + 1);
+  const inputs = { age, retireAge, lastAge, saved, monthly, step, spending, pension, rate, rateAfter, inflation: prices };
+  const plan = planRetirement(inputs);
 
   // Shared, currency-aware formatter (lakh/crore grouping for INR).
   const fmt = (v) => formatCurrency(v, settings.currency);
+  const levers = findLevers({ inputs, plan, fmt, bounds, set: { monthly: setMonthly, step: setStep, retireAge: setRetireAge, spending: setSpending } });
+  const retired = retireAge <= age;
   // Worked examples start from this currency's own default monthly amount
   // (₹15,000, $1,000, ...), so every figure is a realistic size locally.
   const exampleMonthly = defaultFor("retirement", "monthly", settings.currency);
@@ -94,50 +139,74 @@ export default function RetirementCalculatorPage() {
             name: "How to Use the Retirement Calculator",
             description: "Project the retirement corpus a monthly investment builds, based on your expected return and years invested.",
             steps: [
-              { name: "Enter your monthly investment", text: "Enter how much you plan to invest every month in the Monthly investment field." },
-              { name: "Enter the expected annual return", text: "Enter your expected annual rate of return as a percentage in the Expected annual return field." },
-              { name: "Enter the investment duration", text: "Enter how many years you'll invest for in the Investment duration field." },
-              { name: "View your result instantly", text: "The calculator instantly shows your estimated retirement corpus, total investment, estimated returns and what the corpus is worth in today's money." },
+              { name: "Enter your monthly investment", text: "Enter how much you plan to invest every month in the Monthly investment field, and anything you have saved so far." },
+              { name: "Enter your age and when you'll retire", text: "Enter your age in the Your age field and the age you want to stop working in the Retire at field." },
+              { name: "Enter what you'll spend", text: "Enter what you expect to spend each month once retired, at today's prices. Returns and inflation can be changed under Pension, returns and inflation." },
+              { name: "View your result instantly", text: "The calculator instantly shows your estimated retirement corpus, what it is worth in today's money, and the age your money would last to." },
             ],
           }),
         ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Retirement planning"
-            title="Retirement Calculator"
-            description="See how big your retirement corpus will be: enter what you invest each month, your expected return and the years until you retire."
-          />
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Retirement planning · works worldwide</span>
+          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+            Retirement <span className={green}>Calculator</span>
+          </h1>
+          <p className="mt-4 max-w-[58ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            See how big your retirement corpus will be, and the part that matters more: whether it lasts as long as you do.
+          </p>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField label="Monthly investment" value={monthlyInvestment} onChange={setMonthlyInvestment} {...monthlyBounds} format={fmt} />
-              <CalcField label="Expected annual return" value={annualReturn} onChange={setAnnualReturn} {...annualReturnBounds} suffix="%" hint="Sample value. Enter your own." />
-              <CalcField label="Investment duration" value={years} onChange={setYears} {...yearsBounds} suffix=" yrs" />
-            </div>
-
-            <div className="space-y-6">
-              <CalcResultPanel label="Estimated retirement corpus" value={fmt(futureValue)} />
-              <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat label="Total investment" value={fmt(investedAmount)} share={futureValue > 0 ? (investedAmount / futureValue) * 100 : 0} tone="signal" />
-                <CalcStat
-                  label="Estimated returns"
-                  value={`${estimatedReturns >= 0 ? "+" : "-"}${fmt(Math.abs(estimatedReturns))}`}
-                  share={investedAmount > 0 ? Math.min(100, Math.abs((estimatedReturns / investedAmount) * 100)) : 0}
-                />
-                <CalcStat label={`Worth in today's money (at ${inflation}% inflation)`} value={fmt(todaysMoney)} />
+          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+            <div className={`p-6 sm:p-7 ${card}`}>
+              <div className="space-y-7">
+                <SliderField label="Your age" value={age} onChange={setAge} {...bounds.age} />
+                <SliderField label="Retire at" value={retireAge} onChange={setRetireAge} {...bounds.retireAge} hint={retired ? "Already retired, so the plan starts with what you have today." : undefined} />
+                <SliderField label="Saved so far" value={saved} onChange={setSaved} {...bounds.saved} format={fmt} />
+                {!retired && <SliderField label="Monthly investment" value={monthly} onChange={setMonthly} {...bounds.monthly} format={fmt} />}
+                <SliderField label="Monthly spending once retired" value={spending} onChange={setSpending} {...bounds.spending} format={fmt} hint="At today's prices. We raise it with inflation for you." />
               </div>
-              <Link to="/annual-retirement-income" className={calcButtonClass}>
-                See the yearly income this corpus can pay →
-              </Link>
-              <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                Please note that these calculators are for illustrations only and do not represent actual returns.
-                Stock market returns are not fixed and cannot be predicted with certainty.
-              </p>
+              <div className="mt-7">
+                <MoreInputs title="Pension, returns and inflation" summary={`${rate}% while you work, ${rateAfter}% after, prices up ${prices}% a year, plan to ${lastAge}`}>
+                  <SliderField label="Monthly pension or rent" value={pension} onChange={setPension} {...bounds.pension} format={fmt} hint="Income you'll have once retired that rises with prices, in today's money." />
+                  <SliderField label="Plan until age" value={lastAge} onChange={setLastAge} {...bounds.lastAge} />
+                  {!retired && <SliderField label="Raise the investment every year by" value={step} onChange={setStep} min={0} max={25} step={1} suffix="%" />}
+                  {!retired && <SliderField label="Expected annual return" value={rate} onChange={setRate} {...bounds.rate} suffix="%" hint="Sample value. Enter your own." />}
+                  <SliderField label="Return a year once retired" value={rateAfter} onChange={setRateAfter} {...bounds.rateAfter} suffix="%" hint="Usually lower, because most people move to safer investments." />
+                  <SliderField label="Prices rise each year by" value={prices} onChange={setPrices} min={0} max={15} step={0.5} suffix="%" />
+                </MoreInputs>
+              </div>
+            </div>
+            <div className="lg:sticky lg:top-24">
+              <RetireStage plan={plan} inputs={inputs} fmt={fmt} />
+              {plan.corpus > 0 && (
+                <div className="mt-4">
+                  <PostResultPrompt label="Estimated retirement corpus" value={`${fmt(plan.corpus)}, lasts ${plan.lasts ? `past ${lastAge}` : `until ${Math.floor(plan.lastsUntil + 1e-9)}`}`} route="/retirement-calculator" />
+                </div>
+              )}
             </div>
           </div>
+
+          <div className="mt-6 space-y-5 lg:space-y-6">
+            <PlanLevers
+              title={plan.lasts ? "What you have room for" : "What would make it last"}
+              intro="One change at a time, worked out on your plan."
+              levers={levers}
+            />
+            {(plan.corpus > 0 || plan.lasts) && <RetireTable rows={plan.rows} from={plan.from} fmt={fmt} />}
+          </div>
+          <Link to="/annual-retirement-income" className={`mt-6 inline-flex min-h-11 items-center text-[14.5px] font-bold underline decoration-current/30 underline-offset-4 ${green}`}>
+            See the yearly income this corpus can pay →
+          </Link>
+          <p className={`mt-3 max-w-[80ch] text-[12.5px] leading-5 ${muted}`}>
+            Please note that these calculators are for illustrations only and do not represent actual returns.
+            Stock market returns are not fixed and cannot be predicted with certainty. Tax is not included.
+          </p>
 
           <div className="mt-16">
 
@@ -149,9 +218,9 @@ export default function RetirementCalculatorPage() {
                 each month to get there.
               </p>
               <p>
-                This calculator answers the third question: what a fixed monthly investment grows to by the time
-                you retire. To check whether that's enough, compare it with the corpus you'll need, which the
-                section below explains how to estimate.
+                This calculator works through all three: what your monthly investment grows to by the time you
+                retire, the corpus you'll need, and how long the money lasts. The section below explains a quick way
+                to estimate the corpus yourself.
               </p>
             </CalcSection>
 

@@ -259,8 +259,14 @@ export const FIELD_BOUNDS = {
   },
   retirement: {
     monthly: { source: "defaults", bounds: SMALL_MONTHLY },
-    years: { source: "defaults", bounds: { min: 1, max: 50, step: 1 } },
     annualReturn: { source: "assumption", assumptionKey: "equityReturn", bounds: { min: -15, max: 30, step: 0.5 } },
+    returnAfter: { source: "assumption", assumptionKey: "retirementReturn", bounds: { min: 0, max: 15, step: 0.5 } },
+    age: { source: "defaults", bounds: { min: 18, max: 80, step: 1 } },
+    retireAge: { source: "defaults", bounds: { min: 30, max: 85, step: 1 } },
+    lastAge: { source: "defaults", bounds: { min: 70, max: 100, step: 1 } },
+    saved: { source: "defaults", bounds: SAVINGS_POOL_BIG },
+    spending: { source: "defaults", bounds: MEDIUM_MONTHLY_EXPENSE },
+    pension: { source: "defaults", bounds: MEDIUM_MONTHLY_EXPENSE },
   },
   swp: {
     corpus: { source: "defaults", bounds: SWP_CORPUS },

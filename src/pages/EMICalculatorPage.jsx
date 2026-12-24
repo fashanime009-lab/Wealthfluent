@@ -15,6 +15,7 @@ import OfferCheck from "@/components/loan/OfferCheck";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { inYears } from "@/components/plan/time";
 import { card, green, ink, muted } from "@/components/plan/styles";
+import PostResultPrompt from "@/components/calculators/PostResultPrompt";
 import SliderField from "@/components/calculators/SliderField";
 import CalcSection from "@/components/calculators/CalcSection";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
@@ -228,6 +229,11 @@ export default function EMICalculatorPage() {
             </div>
             <div className="lg:sticky lg:top-24">
               <LoanStage loan={loanAmount} years={loanYears} plan={plan} plain={plain} perYear={perYear} at={at} setAt={setAt} fmt={fmt} />
+              {plan.emi > 0 && (
+                <div className="mt-4">
+                  <PostResultPrompt label="Monthly EMI" value={fmt(plan.emi)} route="/emi-calculator" />
+                </div>
+              )}
             </div>
           </div>
 

@@ -27,6 +27,9 @@ export default function WealthFluentHomepage() {
   );
   const answers = useMemo(() => myAnswers({ age, income, saving, netWorth, currency }), [age, income, saving, netWorth, currency]);
 
+  // The same numbers for any calculator opened from the question box.
+  const carried = { prefill: { currency, values: Object.assign({}, ...Object.values(answers).map((a) => a.prefill)) } };
+
   return (
     <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
       <Seo
@@ -47,7 +50,7 @@ export default function WealthFluentHomepage() {
       <section className="mx-auto max-w-[860px] px-5 pb-10 empty:hidden sm:px-8">
         <FinancialStatusWidget />
       </section>
-      <ToolFinder />
+      <ToolFinder state={carried} />
       <PlanningTools />
       <WorkspacePanel />
       <AllCalculators />
