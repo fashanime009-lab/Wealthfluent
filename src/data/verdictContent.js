@@ -5,7 +5,8 @@
 // examples (see useExampleCurrency). Each export below is a function of
 // `currency`, not a plain object, so a page calls e.g. RENT_VS_BUY(currency)
 // rather than importing RENT_VS_BUY directly.
-import { calculateRentVsBuy } from "@/verdict/logic/rentVsBuy";
+import { calculateRentVsBuy, rentVsBuyTippingPoints } from "@/verdict/logic/rentVsBuy";
+import { VERDICT_DEFAULTS } from "@/verdict/defaults";
 import { calculateLeaseVsBuy } from "@/verdict/logic/leaseVsBuy";
 import { calculateInsuranceNeed } from "@/verdict/logic/insuranceNeed";
 import { calculateDebtVsInvest } from "@/verdict/logic/debtVsInvest";
@@ -21,13 +22,18 @@ function currencyHelpers(currency) {
 
 export function RENT_VS_BUY(currency) {
   const { inr, fmt } = currencyHelpers(currency);
-  const DEFAULT = { homePrice: inr(8000000), downPaymentPct: 20, loanRate: 8.5, loanTenureYears: 20, monthlyRent: inr(25000), rentGrowthPct: 5, homeAppreciationPct: 6, investReturnPct: 12, maintenancePct: 1, years: 10 };
+  const D = VERDICT_DEFAULTS.rentVsBuy;
+  const DEFAULT = { ...D, homePrice: inr(D.homePrice), monthlyRent: inr(D.monthlyRent) };
   const base = calculateRentVsBuy(DEFAULT);
   const downPayment = DEFAULT.homePrice * 0.2;
   const startMaintenance = (DEFAULT.homePrice * 0.01) / 12;
   const startOwnerCost = base.emi + startMaintenance;
   const startDiff = startOwnerCost - DEFAULT.monthlyRent;
-  const rentTip = inr(39600);
+  // Worked out from the tool, so the text can't fall out of step with it.
+  const tips = rentVsBuyTippingPoints(DEFAULT);
+  const rentTip = Math.round(tips.monthlyRent / inr(100)) * inr(100);
+  const rentTipPct = ((rentTip * 12) / DEFAULT.homePrice) * 100;
+  const lead = (r) => `${r.winner === "buy" ? "buying" : "renting"} is ahead by about ${fmt(Math.abs(r.gap))}`;
   const bothAt6 = calculateRentVsBuy({ ...DEFAULT, homeAppreciationPct: 6, investReturnPct: 6 });
   const ir10 = calculateRentVsBuy({ ...DEFAULT, investReturnPct: 10 });
   const ir8 = calculateRentVsBuy({ ...DEFAULT, investReturnPct: 8 });
@@ -58,15 +64,15 @@ export function RENT_VS_BUY(currency) {
         grid: [
           {
             title: "Monthly rent",
-            text: `Buying only catches up when rent reaches about ${fmt(rentTip)} a month — roughly 5.9% of the home's price per year. Below that, renting stays ahead. The lower your rent is relative to the price, the harder buying has to work.`,
+            text: `Buying only catches up when rent reaches about ${fmt(rentTip)} a month — roughly ${rentTipPct.toFixed(1)}% of the home's price per year. Below that, renting stays ahead. The lower your rent is relative to the price, the harder buying has to work.`,
           },
           {
             title: "Home appreciation",
-            text: "The home would need to appreciate about 9.3% a year, against the 6% default, for buying to come out on top. A few points of extra appreciation is worth far more than it sounds because it applies to the whole price, not just your down payment.",
+            text: `The home would need to appreciate about ${tips.homeAppreciationPct.toFixed(1)}% a year, against the 6% default, for buying to come out on top. A few points of extra appreciation is worth far more than it sounds because it applies to the whole price, not just your down payment.`,
           },
           {
             title: "Investment return",
-            text: `If the market return falls to about 7%, the two paths tie; below that, buying wins. Set the return equal to the appreciation rate — both at 6% — and buying wins by about ${fmt(Math.abs(bothAt6.gap))}. The verdict is largely a bet on the gap between those two rates.`,
+            text: `If the market return falls to about ${tips.investReturnPct.toFixed(1)}%, the two paths tie; below that, buying wins. Set the return equal to the appreciation rate, both at 6%, and ${lead(bothAt6)}. The verdict is largely a bet on the gap between those two rates.`,
           },
           {
             title: "Time horizon",
@@ -105,12 +111,12 @@ export function RENT_VS_BUY(currency) {
       { label: "SIP Calculator", to: "/sip-calculator", note: "the rent-and-invest side — see what a monthly amount grows to at the return you assume" },
     ],
     faqs: [
-      { q: "Does this include stamp duty, registration, or brokerage?", a: "Not by default — those are one-time costs that vary a lot by city. If you know yours, mentally add them to the down payment slider." },
+      { q: "Does this include stamp duty, registration, or brokerage?", a: "No. Those are one-time costs that vary a lot by city. If you know yours, take them off the buying result: that money is spent, and it doesn't become part of the home's value." },
       { q: "Why does renting sometimes win even though rent 'feels like throwing money away'?", a: "Because the alternative isn't spending nothing — it's investing the gap. When rent is well below the true cost of owning, that monthly gap compounding in the market can outgrow the home's appreciation." },
       { q: "What if I plan to sell before the loan is paid off?", a: "The tool already accounts for this — it uses the actual remaining loan balance at your chosen time horizon, not the full loan term." },
       { q: "How much does my time horizon matter?", a: `Under the default inputs, renting stays ahead at every horizon from 3 to 20 years and its lead widens with time — roughly ${fmt(Math.abs(y3.gap))} at 3 years, ${fmt(Math.abs(base.gap))} at 10 and ${fmt(Math.abs(y20.gap))} at 20. The horizon matters mostly because it compounds the monthly gap between owning and renting, so test it with your own rent and appreciation numbers rather than assuming a longer stay always favours buying.` },
       { q: "What if I wouldn't actually invest the difference?", a: "Then the renter's column overstates what you'd end up with. Owning is a forced-savings plan — every EMI builds equity whether or not you feel like saving that month. If you know you wouldn't invest the gap consistently, mentally shave the renter's number before deciding." },
-      { q: "Is a 12% investment return realistic?", a: `It's the default assumption, not a promise, and any single decade can fall well short of it. With the other defaults unchanged, renting is still ahead by about ${fmt(Math.abs(ir10.gap))} at a 10% return and about ${fmt(Math.abs(ir8.gap))} at 8%, and the two tie at roughly 7%. Try the lower figures for a more cautious view.` },
+      { q: "Is a 12% investment return realistic?", a: `It's the default assumption, not a promise, and any single decade can fall well short of it. With the other defaults unchanged, at a 10% return ${lead(ir10)}, at 8% ${lead(ir8)}, and the two tie at roughly ${tips.investReturnPct.toFixed(1)}%. Try the lower figures for a more cautious view.` },
       { q: "Does it count property tax, society charges or insurance?", a: "Only through the fixed allowance of 1% of the home's value per year for maintenance. If your real running costs are higher, buying is worse than the tool shows, so read a narrow win for buying with caution." },
     ],
   };

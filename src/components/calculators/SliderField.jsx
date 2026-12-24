@@ -40,7 +40,7 @@ export default function SliderField({ label, value, onChange, min, max, step = 1
           onBlur={() => setEditing(false)}
           onChange={editing ? handleTyped : undefined}
           readOnly={!editing}
-          className="w-[118px] flex-none rounded-lg sm:w-[150px] bg-[#047857]/10 px-3 py-1.5 text-right font-mono-tech text-[15px] font-semibold tabular-nums text-[#047857] outline-none ring-[#047857]/40 focus:ring-2 dark:bg-[#34d399]/10 dark:text-[#34d399] dark:ring-[#34d399]/40"
+          className="w-[140px] flex-none rounded-lg sm:w-[150px] bg-[#047857]/10 px-3 py-1.5 text-right font-mono-tech text-[15px] font-semibold tabular-nums text-[#047857] outline-none ring-[#047857]/40 focus:ring-2 dark:bg-[#34d399]/10 dark:text-[#34d399] dark:ring-[#34d399]/40"
         />
       </div>
       <input

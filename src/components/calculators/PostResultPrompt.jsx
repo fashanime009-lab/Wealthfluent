@@ -30,7 +30,7 @@ export default function PostResultPrompt({ label, value, route }) {
   };
 
   return (
-    <div className="border border-[#111814]/12 bg-[#ffffff] px-5 py-4 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
+    <div className="rounded-2xl border border-[#111814]/10 bg-[#ffffff] px-5 py-4 dark:border-[#eef1ec]/10 dark:bg-[#0f1714]">
       <button
         type="button"
         onClick={handleSave}
