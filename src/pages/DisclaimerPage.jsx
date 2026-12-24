@@ -34,7 +34,7 @@ export default function DisclaimerPage() {
       <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
         <div className="mx-auto max-w-[760px] px-5 py-16 sm:px-8 lg:px-12">
           <p className="text-[13px] font-semibold text-[#111814]/60 dark:text-[#eef1ec]/50">
-            FINAIW — Financial Intelligence, AI for Wealth
+            FINAIW — Financial Answers, Insight, Wealth
           </p>
           <h1 className="font-display mt-2 text-[34px] font-extrabold leading-[1.15] tracking-[-0.01em] text-[#111814] dark:text-[#eef1ec] sm:text-[42px]">
             Disclaimer
@@ -46,7 +46,7 @@ export default function DisclaimerPage() {
           <div className="mt-10 space-y-10">
             <Section title="General Information">
               <p>
-                The information provided on FINAIW — Financial Intelligence, AI for Wealth (the "Website") is for
+                The information provided on FINAIW — Financial Answers, Insight, Wealth (the "Website") is for
                 <span className={strong}> educational and informational purposes</span> only.
                 It is not intended to be a substitute for professional financial advice,
                 investment guidance, tax consultation, or legal counsel.

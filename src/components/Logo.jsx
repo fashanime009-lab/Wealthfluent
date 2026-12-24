@@ -7,7 +7,7 @@
 export default function Logo({
   size = "md", // "sm" | "md" | "lg"
   onDark = false, // true when the surrounding surface is always dark (e.g. the Footer)
-  tagline = true, // show the "Financial Intelligence, AI for Wealth" line
+  tagline = true, // show the "Financial Answers, Insight, Wealth" line
   taglineVisibility = "sm-up", // "always" | "sm-up" — matches each surface's original behavior
 }) {
   const wordSize = size === "lg" ? "text-[30px]" : size === "sm" ? "text-[18px]" : "text-[23px]";
@@ -27,7 +27,7 @@ export default function Logo({
         <span
           className={`${taglineDisplay} text-[10.5px] font-semibold uppercase tracking-[0.08em] ${taglineColor}`}
         >
-          Financial Intelligence, AI for Wealth
+          Financial Answers, Insight, Wealth
         </span>
       )}
     </span>
