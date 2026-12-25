@@ -54,6 +54,7 @@ const VERDICTS = [
 ];
 
 const TOOLS = [
+  { to: "/budget-planner", title: "Budget Planner", Icon: Wallet },
   { to: "/financial-goal-planner", title: "Financial Goal Planner", Icon: Target },
   { to: "/investment-risk-analyzer", title: "Investment Risk Analyzer", Icon: Gauge },
   { to: "/financial-health-checkup", title: "Financial Health Checkup", Icon: HeartPulse },

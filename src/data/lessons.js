@@ -273,7 +273,7 @@ export const LESSONS = [
       { q: "How much of my salary should I save?", a: "Around 20% of take-home pay is a good target, including retirement and emergency savings. If that's out of reach, start lower and increase it with each raise. On a higher income, 30% or more is often achievable because essential costs don't rise as fast as pay." },
       { q: "How do I budget with an irregular income?", a: "Build your budget around your lowest typical month, not your average. Cover needs and basic savings from that amount, and send anything extra first to your emergency fund, then to goals. Keep a larger emergency fund, around nine to twelve months of expenses." },
     ],
-    relatedTool: { label: "Try the SIP Calculator", to: "/sip-calculator" },
+    relatedTool: { label: "Make your own budget", to: "/budget-planner" },
   },
   {
     slug: "understanding-inflation",

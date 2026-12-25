@@ -68,7 +68,7 @@ function HeroDial() {
 function ToolCard({ tool, fmt }) {
   const { Icon } = tool;
   return (
-    <Link to={tool.path} className={`group flex flex-col p-6 ${card} ${lift}`}>
+    <Link to={tool.path} className={`group flex flex-col p-6 md:last:odd:col-span-2 ${card} ${lift}`}>
       <div className="flex items-start gap-3.5">
         <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-[linear-gradient(135deg,#059669,#047857)] text-white shadow-[0_12px_24px_-12px_rgba(0,0,0,0.5)]">
           <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
@@ -120,7 +120,7 @@ export default function ToolsPage() {
       />
       <Seo
         title="Free Money Planning Tools: Goals, Risk & Debt"
-        description="Free FINAIW planning tools: a multi-goal budget planner, investment risk analyzer, financial health checkup and debt payoff planner. No signup."
+        description="Free FINAIW planning tools: a budget planner, goal planner, investment risk analyzer, financial health checkup and debt payoff planner. No signup."
         path="/tools"
         keywords="finance tools, goal planner, risk analyzer, financial health checkup, debt payoff planner"
         jsonLd={breadcrumbSchema([

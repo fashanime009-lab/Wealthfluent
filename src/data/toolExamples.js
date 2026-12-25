@@ -32,3 +32,21 @@ export const RISK_TEST = {
   answers: { horizon: 3, cushion: 1, income: 1, people: 1, loss: 3, choices: ["hold", "hold"] },
   holdings: { shares: 350000, bonds: 100000, gold: 30000, cash: 20000 },
 };
+
+// A month's take-home pay and where it goes. `every` is in months.
+export const BUDGET = {
+  pay: 60000,
+  items: [
+    { kind: "need", name: "Rent", amount: 18000 },
+    { kind: "need", name: "Groceries", amount: 8000 },
+    { kind: "need", name: "Bills and phone", amount: 4000 },
+    { kind: "need", name: "Transport", amount: 3000 },
+    { kind: "need", name: "Insurance", amount: 12000, every: 12 },
+    { kind: "want", name: "Eating out", amount: 6000 },
+    { kind: "want", name: "Shopping", amount: 5000 },
+    { kind: "want", name: "Travel", amount: 36000, every: 12 },
+    { kind: "want", name: "Subscriptions", amount: 1500 },
+    { kind: "save", name: "Investments", amount: 5000 },
+    { kind: "save", name: "Emergency fund", amount: 2500 },
+  ],
+};

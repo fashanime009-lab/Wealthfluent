@@ -270,6 +270,13 @@ export const TOOL_FINDER_INDEX = [
     keywords: ["get out of debt", "clear my debts", "pay off credit card", "credit card debt", "debt free", "multiple loans", "which debt first"],
   },
   {
+    title: "50/30/20 Budget Planner",
+    description: "Your pay split into needs, wants and savings.",
+    category: "tool",
+    route: "/budget-planner",
+    keywords: ["budget", "budget planner", "make a budget", "50/30/20", "50 30 20", "where does my money go", "spend too much", "split my salary", "monthly expenses"],
+  },
+  {
     title: "Financial Goal Planner",
     description: "All your goals and one monthly amount, with a date for each.",
     category: "tool",
