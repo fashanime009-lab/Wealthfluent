@@ -77,7 +77,7 @@ export default function BudgetStage({ plan, sums, onRule, onSaveLeft, fmt }) {
             <div key={k} className="min-w-0">
               <dt className="flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-[#eef1ec]/85">
                 <span className="h-2 w-2 flex-none rounded-[2px]" style={{ backgroundColor: KIND[k]?.color ?? UNUSED }} />
-                {KIND[k]?.name ?? "Left over"}
+                {KIND[k]?.name ?? "Unused"}
               </dt>
               <dd className="font-mono-tech mt-0.5 text-[18px] font-semibold tabular-nums text-[#eef1ec] sm:text-[20px]">{percent(k === "left" ? (left / plan.pay) * 100 : shares[k])}</dd>
               <dd className="mt-0.5 text-[11.5px] leading-4 text-[#eef1ec]/65 sm:text-[12.5px]">{k === "left" ? fmt(left) : status(k, totals[k] - targets[k], fmt)}</dd>
