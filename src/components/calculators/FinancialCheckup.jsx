@@ -236,7 +236,7 @@ export default function FinancialCheckup() {
       <div className="px-5 pb-2 pt-5 sm:px-7 sm:pt-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src="/3d/nav-icon-scale.webp" alt="" width="40" height="40" className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
+            <img src="/3d/nav-icon-scale.webp" alt="" aria-hidden="true" width="40" height="40" className="h-9 w-9 shrink-0 sm:h-10 sm:w-10" />
             <span className="whitespace-nowrap rounded-full bg-[#047857]/10 px-3 py-1 text-[12.5px] font-semibold text-[#047857] dark:bg-[#34d399]/10 dark:text-[#34d399]">
               5-point money check
             </span>

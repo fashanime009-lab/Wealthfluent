@@ -7,6 +7,7 @@ import { extractFaqItems } from "@/blog/markdownSections";
 import { joinReviewers, parseAuthor, parseReviewers } from "@/blog/people";
 import PostMarkdown from "@/blog/PostMarkdown";
 import WealthAgeCalculator from "@/components/calculators/WealthAgeCalculator";
+import CalculatorQuickLinks from "@/components/guide/CalculatorQuickLinks";
 import FinancialCheckup from "@/components/calculators/FinancialCheckup";
 import CanadaTopIncomeCheck from "@/components/calculators/CanadaTopIncomeCheck";
 import TopIncomeCheck from "@/components/calculators/TopIncomeCheck";
@@ -159,6 +160,12 @@ export default function GuidePage() {
                 </Link>
               </p>
             )}
+          </div>
+        )}
+
+        {frontmatter.quickLinks && (
+          <div className="-mt-5 mb-10">
+            <CalculatorQuickLinks />
           </div>
         )}
 
