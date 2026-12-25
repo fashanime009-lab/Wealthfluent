@@ -3,7 +3,7 @@ slug: how-am-i-doing-financially-for-my-age
 url: /how-am-i-doing-financially-for-my-age
 seoTitle: "How Am I Doing Financially for My Age? 5-Point Check"
 h1: "How Am I Doing Financially for My Age? Take the 5-Point Check"
-metaDescription: "Check your finances against your age in 2 minutes: net worth, retirement savings, savings rate, emergency fund and debt, with 2025 benchmarks."
+metaDescription: "Check your finances against your age in 2 minutes: net worth, retirement savings, savings rate, emergency fund and debt, with the latest benchmarks."
 datePublished: 2026-11-13
 dateModified: 2026-12-20
 author: "FINAIW Team"
@@ -14,11 +14,12 @@ heroImage: "/images/pages/financial-checkup-by-age-hero.webp"
 heroAlt: "How am I doing financially for my age? A 5-point check"
 embedTool: "5-point-money-check + wealth-age-calculator"
 toolFirst: true
+quickLinks: true
 ---
 
 ![How am I doing financially for my age? A 5-point check](/images/pages/financial-checkup-by-age-hero.webp)
 
-**Take the free 5-point check below:** six quick questions, scored against honest benchmarks for your age. You'll get a score out of 5 and exactly what to fix first.
+**Take the free 5-point check below:** a few quick questions, scored against honest benchmarks for your age. You'll get a score out of 5 and exactly what to fix first.
 
 [Embed: 5-point money check]
 
@@ -55,7 +56,7 @@ Outside the US, the numbers differ because surveys differ:
 
 **Pass if:** your net worth is positive and higher than it was a year ago. Being above the median for your age is a bonus, not the bar.
 
-Want to see exactly where you rank? Try the [Net Worth Percentile calculator](/net-worth-percentile), or read [net worth by age](/blog/net-worth-by-age) for the full breakdown.
+Want to see exactly where you rank? Try the [Net Worth Percentile calculator](/net-worth-percentile), or read [net worth by age](/blog/net-worth-by-age) for the full breakdown. Don't know your net worth yet? Work it out with the [Net Worth Calculator](/networth-calculator).
 
 ## Check 2: Are your retirement savings on pace?
 
