@@ -1,15 +1,19 @@
-import { Gauge, HeartPulse, PiggyBank, Target } from "lucide-react";
-import { DEBTS, DEBT_EXTRA, GOAL_BUDGET, GOALS, HEALTH_PROFILE, RISK_TEST } from "@/data/toolExamples";
+import { Gauge, HeartPulse, PiggyBank, Target, Wallet } from "lucide-react";
+import { BUDGET, DEBTS, DEBT_EXTRA, GOAL_BUDGET, GOALS, HEALTH_PROFILE, RISK_TEST } from "@/data/toolExamples";
 import { computeFinancialHealth } from "@/engine/financialProfile";
+import { examplePlan as exampleBudget, percent, sumUp } from "@/services/tools/budgetPlan";
 import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
 import { planGoals } from "@/services/tools/goalPlanEngine";
 import { LEVELS, limits } from "@/services/tools/riskPlan";
 
-// The four planning tools, for the Tools page and the home page. Every
+// The planning tools, for the Tools page and the home page. Every
 // example is worked out by the tool it links to, from the numbers in
 // data/toolExamples.js. Nothing here is typed in by hand.
 export const HEALTH = computeFinancialHealth(HEALTH_PROFILE);
 const WEAKEST = HEALTH.breakdown.reduce((low, part) => (part.score < low.score ? part : low));
+
+const SPLIT = sumUp(exampleBudget("INR"));
+const splitBar = (label, kind, aim, good) => ({ label: `${label}, aim for ${aim}%`, pct: SPLIT.shares[kind], value: `${percent(SPLIT.shares[kind])} of pay`, good });
 
 const WITH_EXTRA = compareDebtStrategies({ debts: DEBTS, extraMonthly: DEBT_EXTRA }).avalanche;
 const MINIMUM_ONLY = compareDebtStrategies({ debts: DEBTS, extraMonthly: 0 }).avalanche;
@@ -29,6 +33,16 @@ export const PLANNING_TOOLS = [
     setup: (fmt) => `${fmt(HEALTH_PROFILE.monthlyIncome)} a month coming in, ${fmt(HEALTH_PROFILE.monthlyExpenses)} going out`,
     bars: () => HEALTH.breakdown.map((p) => ({ label: p.label, pct: (p.score / p.max) * 100, value: `${p.score}/${p.max}` })),
     result: () => `${HEALTH.score} out of 100. ${WEAKEST.label} is the weakest part.`,
+  },
+  {
+    path: "/budget-planner",
+    Icon: Wallet,
+    chip: "Make a budget",
+    title: "50/30/20 Budget Planner",
+    desc: "Your pay and your bills as needs, wants and savings, and what to do with the money on payday.",
+    setup: (fmt) => `${fmt(BUDGET.pay)} a month of take-home pay, ${fmt(SPLIT.used)} of it already planned`,
+    bars: () => [splitBar("Needs", "need", 50, false), splitBar("Wants", "want", 30, true), splitBar("Savings", "save", 20, false)],
+    result: (fmt) => `${fmt(SPLIT.targets.save - SPLIT.totals.save)} a month short of saving 20%.`,
   },
   {
     path: "/debt-payoff-planner",

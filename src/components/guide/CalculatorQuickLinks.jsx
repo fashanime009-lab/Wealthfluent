@@ -5,7 +5,7 @@ import { card, green, ink, muted, panel } from "@/components/plan/styles";
 const LINKS = [
   { to: "/networth-calculator", title: "Net Worth Calculator", desc: "Add up what you own and owe in 1 minute" },
   { to: "/fire-calculator", title: "FIRE Calculator", desc: "When could you stop working?" },
-  { to: "/learn/budgeting-basics", title: "Budget planner", desc: "Split your pay with the 50/30/20 rule" },
+  { to: "/budget-planner", title: "Budget Planner", desc: "Split your pay with the 50/30/20 rule" },
 ];
 
 /** For visitors who came to a guide looking for a calculator (`quickLinks: true`). */

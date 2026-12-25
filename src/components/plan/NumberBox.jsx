@@ -1,14 +1,14 @@
 import { useId, useState } from "react";
 import { field, ink, muted } from "./styles";
 
-export default function NumberBox({ label, prefix, suffix, value, onChange, max = 1e12, hint }) {
+export default function NumberBox({ label, prefix, suffix, value, onChange, max = 1e12, hint, hideLabel = false }) {
   const id = useId();
   // Its own text while typing, so the box can be emptied and "9." can be typed.
   const [text, setText] = useState(null);
   return (
     <div>
-      <label htmlFor={id} className={`text-[13px] font-semibold ${ink}`}>{label}</label>
-      <div className={`mt-1.5 flex items-center gap-1.5 px-3 focus-within:ring-2 focus-within:ring-[#047857]/50 dark:focus-within:ring-[#34d399]/50 ${field}`}>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : `text-[13px] font-semibold ${ink}`}>{label}</label>
+      <div className={`${hideLabel ? "" : "mt-1.5"} flex items-center gap-1.5 px-3 focus-within:ring-2 focus-within:ring-[#047857]/50 dark:focus-within:ring-[#34d399]/50 ${field}`}>
         {prefix && <span className={`text-[14px] ${muted}`}>{prefix}</span>}
         <input
           id={id}

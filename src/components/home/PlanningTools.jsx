@@ -7,7 +7,7 @@ import { formatCurrency } from "@/utils/currency";
 import { exampleAmount } from "@/utils/exampleAmounts";
 import SectionHead from "./SectionHead";
 
-/** The four tools that keep a plan, each with its own worked example. */
+/** The tools that keep a plan, each with its own worked example. */
 export default function PlanningTools() {
   const { currency, compactNumbers } = useSettings().settings;
   const fmt = (v) => formatCurrency(exampleAmount(v, currency), currency, compactNumbers);
@@ -16,7 +16,7 @@ export default function PlanningTools() {
       <SectionHead
         eyebrow="Planning tools"
         title="Make a plan, and come back to it"
-        text="These four remember what you enter on this device, so you can pick up where you left off."
+        text="These remember what you enter on this device, so you can pick up where you left off."
         link={{ to: "/tools", label: "All tools" }}
       />
       <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
@@ -24,7 +24,7 @@ export default function PlanningTools() {
           <Link
             key={path}
             to={path}
-            className={`group flex flex-col p-5 transition hover:-translate-y-0.5 hover:border-[#047857]/40 motion-reduce:hover:translate-y-0 dark:hover:border-[#34d399]/40 sm:p-6 ${card}`}
+            className={`group flex flex-col p-5 transition sm:last:odd:col-span-2 hover:-translate-y-0.5 hover:border-[#047857]/40 motion-reduce:hover:translate-y-0 dark:hover:border-[#34d399]/40 sm:p-6 ${card}`}
           >
             <span className="flex items-center gap-3">
               <Icon size={22} strokeWidth={2.2} aria-hidden="true" className={`flex-none ${green}`} />

@@ -80,6 +80,7 @@ export const ROUTE_DEFS = [
   // These 4 are the site's "advanced tools" tier, distinct from the
   // calculators above — financial-goal-planner and investment-risk-
   // analyzer were live pages that had never been added here at all.
+  { path: "/budget-planner", changefreq: "weekly", priority: "0.7" },
   { path: "/financial-goal-planner", changefreq: "weekly", priority: "0.7" },
   { path: "/investment-risk-analyzer", changefreq: "weekly", priority: "0.7" },
   { path: "/financial-health-checkup", changefreq: "weekly", priority: "0.7" },

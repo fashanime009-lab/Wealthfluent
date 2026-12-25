@@ -52,6 +52,7 @@ const FinancialProfilePage = lazy(() => import("./pages/FinancialProfilePage"));
 const FinancialGoalPlannerPage = lazy(() => import("./pages/FinancialGoalPlannerPage"));
 const InvestmentRiskAnalyzerPage = lazy(() => import("./pages/InvestmentRiskAnalyzerPage"));
 const FinancialHealthCheckupPage = lazy(() => import("./pages/FinancialHealthCheckupPage"));
+const BudgetPlannerPage = lazy(() => import("./pages/BudgetPlannerPage"));
 const DebtPayoffPlannerPage = lazy(() => import("./pages/DebtPayoffPlannerPage"));
 
 const GoalSIPCalculatorPage = lazy(() => import("./pages/GoalSIPCalculatorPage"));
@@ -138,6 +139,7 @@ export default function App() {
             <Route path="/financial-goal-planner" element={<FinancialGoalPlannerPage />} />
             <Route path="/investment-risk-analyzer" element={<InvestmentRiskAnalyzerPage />} />
             <Route path="/financial-health-checkup" element={<FinancialHealthCheckupPage />} />
+            <Route path="/budget-planner" element={<BudgetPlannerPage />} />
             <Route path="/debt-payoff-planner" element={<DebtPayoffPlannerPage />} />
             
             <Route path="/goal-sip" element={<GoalSIPCalculatorPage />} />
