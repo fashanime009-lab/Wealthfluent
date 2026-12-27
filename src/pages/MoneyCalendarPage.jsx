@@ -12,12 +12,12 @@ import Answer from "@/components/calendar/Answer";
 import DayPanel, { PlanDates } from "@/components/calendar/DayPanel";
 import EntryForm from "@/components/calendar/EntryForm";
 import EntryList from "@/components/calendar/EntryList";
-import MonthBoard from "@/components/calendar/MonthBoard";
+import MonthGrid from "@/components/calendar/MonthGrid";
 import SetAside from "@/components/calendar/SetAside";
 import Setup from "@/components/calendar/Setup";
 import TaxDates from "@/components/calendar/TaxDates";
 import YearBoard from "@/components/calendar/YearBoard";
-import { KIND } from "@/components/calendar/kinds";
+import { KIND, TAX_COLOR } from "@/components/calendar/kinds";
 import Sheet from "@/components/goals/Sheet";
 import { Pills } from "@/components/plan/StageParts";
 import BudgetStrip from "@/components/plan/BudgetStrip";
@@ -104,6 +104,7 @@ export default function MoneyCalendarPage() {
   const plan = saved ?? example.plan;
   const sums = useMemo(() => sumUp(plan, now, dayNumber), [plan, now, dayNumber]);
   const look = useMemo(() => outlook(plan, today), [plan, today]);
+  const balances = useMemo(() => look.days && Object.fromEntries(look.days.map((d) => [d.date, d.balance])), [look]);
   const { year, heaviest } = sums;
   const biggest = Math.max(1, ...year.flatMap((m) => Object.values(m.items.filter((e) => e.day > 0).reduce((days, e) => ({ ...days, [e.day]: (days[e.day] ?? 0) + e.amount }), {}))));
 
@@ -229,21 +230,21 @@ export default function MoneyCalendarPage() {
               <Pills options={[{ id: "month", label: "Month" }, { id: "year", label: "Whole year" }]} value={view} onChange={setView} label="Show" />
             </div>
             {view === "month" ? (
-              <div className="mt-3 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
-                <div className="-mx-5 min-w-0 sm:mx-0">
-                  <MonthBoard key={open.month} plan={plan} month={open.month} today={today} picked={picked} taxes={taxes} biggest={biggest} onPick={setPicked} fmt={fmt} />
-                  <ul className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[12.5px] text-[#eef1ec]/70">
+              <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+                <div className="-mx-3 min-w-0 sm:mx-0">
+                  <MonthGrid plan={plan} month={open.month} today={today} picked={picked} taxes={taxes} balances={balances} onPick={setPicked} fmt={fmt} />
+                  <ul className="mt-4 flex flex-wrap justify-center sm:justify-start gap-x-5 gap-y-1 text-[12.5px] text-[#eef1ec]/70">
                     {Object.values(KIND).map((k) => <li key={k.name} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: k.color }} />{k.name}</li>)}
-                    <li>Taller means more money</li>
+                    {taxes.length > 0 && <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: TAX_COLOR }} />Tax date</li>}
                   </ul>
                 </div>
-                <div className="lg:pt-6">
+                <div className="lg:pt-7">
                   <DayPanel
                     date={picked}
                     today={today}
                     items={dueOn(plan, picked)}
                     taxes={taxes.filter((t) => t.day === Number(picked.slice(8)))}
-                    balance={look.days?.find((d) => d.date === picked)?.balance ?? null}
+                    balance={balances?.[picked] ?? null}
                     full={full}
                     onTick={(entry) => change(togglePaid(plan, entry, picked, today))}
                     onEdit={edit}
@@ -261,6 +262,7 @@ export default function MoneyCalendarPage() {
                     {sums.aside.monthly > 0 && <> Set aside <strong className="text-[#34d399]">{fmt(sums.aside.monthly)} a month</strong> from now and every bigger bill is covered.</>}
                   </p>
                 )}
+                <p className="mb-3 text-[13px] text-[#eef1ec]/65">Taller blocks mean more money. Tap a month to open it.</p>
                 <YearBoard plan={plan} year={year} today={today} heavy={sums.aside.total > 0 ? heaviest.month : null} biggest={biggest} onOpen={(m) => show(m === now ? today : `${m}-01`)} fmt={fmt} />
               </div>
             )}

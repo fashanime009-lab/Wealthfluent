@@ -1,4 +1,5 @@
-// Where things sit on the 3D month board: 7 days across, a week per row.
+// A month as 7 days across and a week per row. The month view shows it flat,
+// the year view in 3D.
 import { daysIn } from "@/services/tools/moneyCalendar";
 import { pad } from "@/services/tools/months";
 import { dueOn } from "@/services/tools/cashFlow";
@@ -6,7 +7,7 @@ import { KIND, PAID_COLOR } from "./kinds";
 
 export const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** A month as cells, back to front: [{ date, day, col, row, items }]. */
+/** A month as cells: [{ date, day, col, row, items }]. */
 export function monthCells(plan, month) {
   const first = (new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).getDay() + 6) % 7;
   return Array.from({ length: daysIn(month) }, (_, i) => {
