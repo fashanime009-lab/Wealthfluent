@@ -11,6 +11,7 @@ import GoalMonth from "@/components/goalplan/GoalMonth";
 import GoalOrder from "@/components/goalplan/GoalOrder";
 import GoalStage from "@/components/goalplan/GoalStage";
 import LumpField from "@/components/plan/LumpField";
+import BudgetStrip from "@/components/plan/BudgetStrip";
 import PlanBanner from "@/components/plan/PlanBanner";
 import PlanLevers from "@/components/plan/PlanLevers";
 import PlanTable from "@/components/plan/PlanTable";
@@ -20,6 +21,7 @@ import { inYears } from "@/components/plan/time";
 import { currencies } from "@/data/currencies";
 import { GOALS, GOAL_BUDGET } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
+import { myBudget } from "@/services/tools/budgetLink";
 import { affordableTarget, monthlyNeeded, planGoals } from "@/services/tools/goalPlanEngine";
 import {
   deletePlan,
@@ -143,6 +145,7 @@ export default function FinancialGoalPlannerPage() {
   });
   const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
   const [canSave, setCanSave] = useState(true);
+  const [budget] = useState(myBudget);
   const [editing, setEditing] = useState(null);
   const [at, setAt] = useState(0);
 
@@ -182,8 +185,8 @@ export default function FinancialGoalPlannerPage() {
     own({ ...plan, goals: [...plan.goals, { ...newGoal(plan.month), id, name, color: nextColor(plan.goals) }] });
     setEditing(id);
   };
-  const startOwn = () => {
-    own(emptyPlan(now));
+  const startOwn = (monthly = 0) => {
+    own({ ...emptyPlan(now), monthly });
     setEditing(null);
     document.getElementById("planner-goals")?.scrollIntoView({ block: "start" });
   };
@@ -247,7 +250,25 @@ export default function FinancialGoalPlannerPage() {
           one is ready.
         </p>
 
-        <PlanBanner isExample={isExample} canSave={canSave} what="goals" onStart={startOwn} onReset={startOver} />
+        <PlanBanner isExample={isExample} canSave={canSave} what="goals" onStart={() => startOwn()} onReset={startOver} />
+        {budget?.forGoals > 0 && (
+          <BudgetStrip
+            matched={!isExample && plan.monthly === budget.forGoals}
+            title={
+              !isExample && plan.monthly === budget.forGoals
+                ? `This plan uses what your budget saves: ${fmt(budget.forGoals)} a month.`
+                : `Your budget saves ${fmt(budget.forGoals)} a month.${isExample ? "" : ` This plan uses ${fmt(plan.monthly)}.`}`
+            }
+            note={budget.investing > 0 && `That includes ${fmt(budget.investing)} you invest. Use a lower amount if it isn't meant for these goals.`}
+            actions={
+              isExample
+                ? [{ label: `Start my plan with ${fmt(budget.forGoals)}`, onClick: () => startOwn(budget.forGoals) }]
+                : plan.monthly === budget.forGoals
+                  ? []
+                  : [{ label: `Use ${fmt(budget.forGoals)}`, onClick: () => change({ monthly: budget.forGoals }) }]
+            }
+          />
+        )}
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="lg:order-2 lg:sticky lg:top-[88px]">
@@ -291,7 +312,17 @@ export default function FinancialGoalPlannerPage() {
                 max={inr(200000)}
                 step={step}
                 format={fmt}
-                hint="An amount you can manage every month, not your best month."
+                hint={
+                  <>
+                    An amount you can manage every month, not your best month.
+                    {!budget && (
+                      <>
+                        {" "}
+                        <Link to="/budget-planner" className="font-semibold underline underline-offset-2">Work it out with a budget</Link>
+                      </>
+                    )}
+                  </>
+                }
               />
             </div>
 

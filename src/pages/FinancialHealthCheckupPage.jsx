@@ -8,6 +8,7 @@ import HealthHistory from "@/components/health/HealthHistory";
 import HealthInputs from "@/components/health/HealthInputs";
 import HealthNext from "@/components/health/HealthNext";
 import HealthStage from "@/components/health/HealthStage";
+import BudgetStrip from "@/components/plan/BudgetStrip";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
 import { inYears } from "@/components/plan/time";
@@ -15,6 +16,7 @@ import { currencies } from "@/data/currencies";
 import { HEALTH_PROFILE } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
 import { amountsOf, computeFinancialHealth, getCheckups, getFinancialProfile, healthLevel, removeCheckup, saveFinancialProfile } from "@/engine/financialProfile";
+import { checkupPatch, matchesCheckup, myBudget } from "@/services/tools/budgetLink";
 import { EMPTY, forecast, fullMarks, isReady } from "@/services/tools/healthPlan";
 import { monthName, thisMonth } from "@/services/tools/months";
 import { trackEvent } from "@/lib/analytics";
@@ -87,6 +89,7 @@ export default function FinancialHealthCheckupPage() {
   });
   const [example, setExample] = useState(() => ({ currency, profile: exampleProfile(currency) }));
   const [failed, setFailed] = useState(false);
+  const [budget] = useState(myBudget);
   const [trying, setTrying] = useState(null);
   const [at, setAt] = useState(0);
 
@@ -111,6 +114,14 @@ export default function FinancialHealthCheckupPage() {
     trackEvent("health_checkup_started");
     document.querySelector("#checkup-numbers input")?.focus();
   };
+  const useBudget = () => {
+    setOwn({ ...(own ?? EMPTY), ...checkupPatch(budget, own) });
+    setTrying(null);
+    setAt(0);
+    setFailed(false);
+    trackEvent("health_checkup_from_budget");
+    document.getElementById("checkup-numbers")?.scrollIntoView({ block: "start" });
+  };
   const save = () => {
     const stored = saveFinancialProfile(profile);
     setFailed(!stored);
@@ -124,6 +135,8 @@ export default function FinancialHealthCheckupPage() {
     // Beside the page on a wide screen, but above it on a phone.
     if (window.innerWidth < 1024) document.getElementById("checkup-score")?.scrollIntoView({ block: "start" });
   };
+
+  const fromBudget = budget && !isExample && matchesCheckup(budget, profile);
 
   const thisCheckup = checkups.find((c) => c.month === now);
   const dirty = !thisCheckup || Object.keys(EMPTY).some((key) => thisCheckup[key] !== profile[key]);
@@ -179,6 +192,23 @@ export default function FinancialHealthCheckupPage() {
               Check my own
             </button>
           </div>
+        )}
+
+        {budget && (
+          <BudgetStrip
+            matched={fromBudget}
+            title={
+              fromBudget
+                ? "Money in and money out match your budget."
+                : `Your budget has ${fmt(budget.income)} coming in and ${fmt(budget.spending)} going out a month${budget.loans > 0 ? `, with ${fmt(budget.loans)} of loan payments` : ""}.`
+            }
+            note={
+              budget.unclear && !(!isExample && profile.monthlyDebtPayments > budget.loans)
+                ? `If "${budget.unclear}" is a loan, add it to loan payments yourself.`
+                : !fromBudget && "It fills in the monthly numbers. The totals are yours to add."
+            }
+            actions={fromBudget ? [] : [{ label: "Use my budget numbers", onClick: useBudget }]}
+          />
         )}
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
