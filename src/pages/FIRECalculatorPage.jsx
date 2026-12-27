@@ -15,6 +15,8 @@ import FireStage from "@/components/fire/FireStage";
 import FireTable from "@/components/fire/FireTable";
 import FreedomSteps from "@/components/fire/FreedomSteps";
 import HowCareful from "@/components/fire/HowCareful";
+import BudgetOffer from "@/components/plan/BudgetOffer";
+import { firePatch } from "@/services/tools/budgetLink";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
 import MoreInputs from "@/components/verdict/MoreInputs";
@@ -74,6 +76,16 @@ function findLevers({ inputs, freeAt, target, fmt, bounds, set, setStep }) {
   }
   return levers;
 }
+
+const fromBudget = (fmt) => (budget) => ({
+  title: `Your budget spends ${fmt(budget.spending)} a month and ${budget.longTerm > 0 ? `invests ${fmt(budget.longTerm)} for the long term` : "has nothing invested for the long term yet"}.`,
+  note: [
+    budget.loans > 0 && `The spending includes ${fmt(budget.loans)} of loan payments. Take them off if they'll be over before you stop work.`,
+    budget.unclear && `It also includes "${budget.unclear}".`,
+  ]
+    .filter(Boolean)
+    .join(" "),
+});
 
 export default function FIRECalculatorPage() {
   const { settings } = useSettings();
@@ -188,7 +200,9 @@ export default function FIRECalculatorPage() {
             Financial independence isn&apos;t one far-off day. See how much of every month your money already pays for, and when it pays for all of it.
           </p>
 
-          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+          <BudgetOffer read={firePatch} values={formData} describe={fromBudget(fmt)} onUse={set} hint="Not sure what you spend or can invest?" />
+
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
             <div className={`p-6 sm:p-7 ${card}`}>
               <div className="space-y-7">
                 {slider("Current age", "currentAge", currentAgeBounds)}

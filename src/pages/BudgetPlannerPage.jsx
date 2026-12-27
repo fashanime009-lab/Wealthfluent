@@ -47,7 +47,7 @@ const FAQ_ITEMS = [
   { q: "Where do yearly bills go?", a: "Choose \"a year\" or \"every 3 months\" next to the amount. The planner turns it into a monthly figure and adds up how much to set aside, so an insurance premium or a holiday doesn't wreck one month." },
   { q: "What if my income changes every month?", a: "Record each month's income, with its month and year, and the planner can build your budget on your lowest or your average month from the last year. Lowest is safer. In a better month, send the extra to your emergency fund first, then to your goals, and only then to wants." },
   { q: "Where do I put a yearly bonus?", a: "Add it as a \"Bonus or one-off\" in the month it arrives. It counts in that month's balance, but not in your monthly budget, because a bonus isn't certain. Send it to savings or an expensive debt before anything else." },
-  { q: "Does my budget work with the other tools?", a: "Yes. Once you've saved a budget, the Goal Planner offers your monthly savings, the Financial Health Checkup offers your income, spending and loan payments, and the SIP Calculator offers what you invest. The Risk Analyzer uses that checkup. Nothing is filled in until you press the button, and it all stays in your browser." },
+  { q: "Does my budget work with the other tools?", a: "Yes. Once you've saved a budget, the Goal Planner offers your monthly savings, the Financial Health Checkup offers your income, spending and loan payments, and the SIP, Retirement and FIRE calculators offer what you invest and spend. The Lumpsum Calculator offers your latest bonus, or what you had left over. The Risk Analyzer uses your checkup. Your saved plans don't change until you press the button, and it all stays in your browser." },
   { q: "Is my budget stored or shared?", a: "Your budget is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices unless you download a backup and restore it there. Clearing your browser deletes it. You can also delete it with Start over, or from Settings." },
 ];
 
@@ -217,7 +217,7 @@ export default function BudgetPlannerPage() {
           {(sums.used > 0 || plan.log.length > 0 || plan.incomes.length > 0) && (
             <MonthCheck key={isExample ? "example" : "own"} plan={plan} now={now} isExample={isExample} symbol={symbol} fmt={fmt} onSave={own} onStart={startOwn} />
           )}
-          <BudgetNext plan={plan} isExample={isExample} currency={currency} fmt={fmt} />
+          <BudgetNext plan={plan} now={now} isExample={isExample} currency={currency} fmt={fmt} />
           <Backup plan={plan} now={now} isExample={isExample} onRestore={own} />
         </div>
 

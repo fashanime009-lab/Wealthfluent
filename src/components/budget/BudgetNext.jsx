@@ -1,13 +1,16 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { card, green, ink, muted, panel } from "@/components/plan/styles";
-import { readBudget } from "@/services/tools/budgetLink";
+import { firePatch, lumpsOf, readBudget, retirementPatch } from "@/services/tools/budgetLink";
 
 /** Where this budget's numbers go next. */
-export default function BudgetNext({ plan, isExample, currency, fmt }) {
+export default function BudgetNext({ plan, now, isExample, currency, fmt }) {
   const budget = readBudget(plan);
   if (!budget) return null;
   const { forGoals, investing } = budget;
+  const { bonus, spare } = lumpsOf(plan, now);
+  const lump = bonus?.amount ?? spare?.amount;
+  const carry = (values) => ({ prefill: { currency, values } });
   const links = [
     {
       to: "/financial-goal-planner",
@@ -17,19 +20,28 @@ export default function BudgetNext({ plan, isExample, currency, fmt }) {
     },
     {
       to: "/sip-calculator",
-      state: investing > 0 ? { prefill: { currency, values: { sip: { monthly: investing } } } } : undefined,
+      state: investing > 0 ? carry({ sip: { monthly: investing } }) : undefined,
       name: "SIP Calculator",
       title: investing > 0 ? `See what ${fmt(investing)} a month becomes` : "See what investing monthly becomes",
       text: "Try another amount and send it back here.",
     },
+    { to: "/retirement-calculator", state: carry({ retirement: retirementPatch(budget) }), name: "Retirement Calculator", title: "See if your money lasts", text: "With what you invest and spend now." },
+    { to: "/fire-calculator", state: carry({ fire: firePatch(budget) }), name: "FIRE Calculator", title: "Find the age work becomes optional", text: "With what you invest and spend now." },
+    lump > 0 && {
+      to: "/lumpsum-calculator",
+      state: carry({ lumpsum: { principal: lump } }),
+      name: "Lumpsum Calculator",
+      title: `See what ${fmt(lump)} becomes`,
+      text: bonus ? "Your latest bonus, invested once." : "What you had left over, invested once.",
+    },
     { to: "/financial-health-checkup", name: "Health Checkup", title: "Get your score out of 100", text: "Income, spending and loan payments come from here." },
     { to: "/investment-risk-analyzer", name: "Risk Analyzer", title: "Check how much risk you can take", text: "It uses your budget through your health checkup." },
-  ];
+  ].filter(Boolean);
   return (
     <section className={`p-5 sm:p-7 ${card}`} aria-labelledby="budget-next">
       <h2 id="budget-next" className={`font-display text-[20px] font-bold tracking-[-0.01em] ${ink}`}>Use this budget in your other plans</h2>
       <p className={`mt-1 max-w-[70ch] text-[13.5px] leading-6 ${muted}`}>
-        {isExample ? "Once you start your own budget, these tools offer its numbers, so you don't type them twice." : "Each tool offers these numbers when you open it. Nothing there changes until you say so."}
+        {isExample ? "Once you start your own budget, these tools offer its numbers, so you don't type them twice." : "These numbers carry over, so you don't type them twice. Your saved plans don't change until you say so."}
       </p>
       <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {links.map((l) => (
