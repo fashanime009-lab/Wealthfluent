@@ -120,7 +120,7 @@ export default function ToolsPage() {
       />
       <Seo
         title="Free Money Planning Tools: Goals, Risk & Debt"
-        description="Free FINAIW planning tools: a budget planner, goal planner, investment risk analyzer, financial health checkup and debt payoff planner. No signup."
+        description="Free planning tools: a budget planner, money calendar, goal planner, risk analyzer, financial health checkup and debt payoff planner. No signup."
         path="/tools"
         keywords="finance tools, goal planner, risk analyzer, financial health checkup, debt payoff planner"
         jsonLd={breadcrumbSchema([

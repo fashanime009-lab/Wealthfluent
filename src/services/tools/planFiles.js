@@ -37,3 +37,62 @@ export function monthlyReminder({ month, day, count, every = 1, title, text, pat
     "",
   ].join("\r\n");
 }
+
+const icsText = (text) => text.replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/[\r\n]+/g, " ");
+
+// Lines over 75 bytes have to continue on the next one, after a space.
+function fold(line) {
+  const parts = [];
+  let part = "";
+  let size = 0;
+  for (const char of line) {
+    const bytes = new TextEncoder().encode(char).length;
+    if (size + bytes > 73) {
+      parts.push(part);
+      part = "";
+      size = 0;
+    }
+    part += char;
+    size += bytes;
+  }
+  return [...parts, part].join("\r\n ");
+}
+
+const alarm = (trigger, title) => ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, `TRIGGER:${trigger}`, "END:VALARM"];
+
+/**
+ * Many dates in one calendar file:
+ * [{ id, month, day, every, count, title, early }]. Each reminds at 9am, and
+ * `early` ones also a week before. The 29th to 31st fall on a short month's
+ * last day.
+ */
+export function calendarFile(events, stamp = new Date()) {
+  const made = stamp.toISOString().replace(/[-:]|\.\d+/g, "");
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//FINAIW//Money calendar//EN",
+    ...events.flatMap(({ id, month, day, every, count, title, early }) => {
+      const last = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+      const days = day > 28 ? `BYMONTHDAY=${Array.from({ length: day - 27 }, (_, i) => 28 + i).join(",")};BYSETPOS=-1;` : "";
+      const name = icsText(title);
+      return [
+        "BEGIN:VEVENT",
+        `UID:money-${id}-${month}@finaiw.com`,
+        `DTSTAMP:${made}`,
+        `DTSTART;VALUE=DATE:${month.replace("-", "")}${pad(Math.min(day, last))}`,
+        ...(count > 1 ? [`RRULE:FREQ=MONTHLY;INTERVAL=${every};${days}COUNT=${count}`] : []),
+        `SUMMARY:${name}`,
+        "TRANSP:TRANSPARENT",
+        "URL:https://www.finaiw.com/money-calendar",
+        ...alarm("PT9H", name),
+        ...(early ? alarm("-P6DT15H", name) : []),
+        "END:VEVENT",
+      ];
+    }),
+    "END:VCALENDAR",
+    "",
+  ]
+    .map(fold)
+    .join("\r\n");
+}

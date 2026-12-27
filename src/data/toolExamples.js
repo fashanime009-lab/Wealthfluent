@@ -52,3 +52,18 @@ export const BUDGET = {
     { kind: "save", name: "Emergency fund", amount: 2500 },
   ],
 };
+
+// When the budget above is paid, for the Money Calendar. `inMonths` counts
+// from this month, so the example always has its heavy month ahead.
+export const CALENDAR = {
+  payday: 1,
+  when: {
+    Rent: { day: 5 },
+    "Bills and phone": { day: 12 },
+    Insurance: { day: 18, inMonths: 4 },
+    Travel: { day: 20, inMonths: 9 },
+    Subscriptions: { day: 15 },
+    Investments: { day: 3 },
+    "Emergency fund": { day: 3 },
+  },
+};
