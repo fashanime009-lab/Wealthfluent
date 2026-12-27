@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import BudgetHint from "@/components/plan/BudgetHint";
 import BudgetStrip from "@/components/plan/BudgetStrip";
-import { green, muted } from "@/components/plan/styles";
 import { trackEvent } from "@/lib/analytics";
 import { myBudget, saveInvesting } from "@/services/tools/budgetLink";
 import { savePlan } from "@/services/tools/budgetPlan";
@@ -12,14 +11,7 @@ export default function SipBudget({ monthly, onUse, fmt }) {
   const [before, setBefore] = useState(null);
   const [failed, setFailed] = useState(false);
 
-  if (!budget) {
-    return (
-      <p className={`mt-4 text-[13.5px] leading-6 ${muted}`}>
-        Not sure how much you can invest?{" "}
-        <Link to="/budget-planner" className={`font-semibold underline decoration-current/30 underline-offset-4 ${green}`}>Work it out in the Budget Planner</Link>
-      </p>
-    );
-  }
+  if (!budget) return <BudgetHint>Not sure how much you can invest?</BudgetHint>;
 
   const { investing, left, saved } = budget;
   const same = monthly === investing;

@@ -9,6 +9,8 @@ import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
 import PostResultPrompt from "@/components/calculators/PostResultPrompt";
 import SliderField from "@/components/calculators/SliderField";
+import BudgetOffer from "@/components/plan/BudgetOffer";
+import { retirementPatch } from "@/services/tools/budgetLink";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
 import RetireStage from "@/components/retire/RetireStage";
@@ -58,6 +60,21 @@ function findLevers({ inputs, plan, fmt, bounds, set }) {
   if (enough !== null && enough < monthly) levers.push({ label: `Invest ${fmt(enough)} a month`, result: `${fmt(monthly - enough)} less a month, and it still lasts past ${lastAge}`, note: "The least that works at these returns.", apply: () => set.monthly(enough) });
   return levers;
 }
+
+const fromBudget = (retired, fmt) => (budget) => {
+  const { monthly, spending } = retirementPatch(budget, retired);
+  return {
+    title: monthly
+      ? `Your budget invests ${fmt(monthly)} a month for the long term${spending ? ` and spends ${fmt(spending)}` : ""}.`
+      : `Your budget spends ${fmt(spending)} a month${retired ? "" : ", with nothing invested for the long term yet"}.`,
+    note: [
+      budget.loans > 0 && `That leaves out ${fmt(budget.loans)} of loan payments, which are usually over by then.`,
+      budget.unclear && `"${budget.unclear}" is counted as spending. Take it off if you'll own your home by then.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  };
+};
 
 export default function RetirementCalculatorPage() {
   const [age, setAge] = useDefaultableField("retirement", "age");
@@ -162,7 +179,18 @@ export default function RetirementCalculatorPage() {
             See how big your retirement corpus will be, and the part that matters more: whether it lasts as long as you do.
           </p>
 
-          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+          <BudgetOffer
+            read={(budget) => retirementPatch(budget, retired)}
+            values={{ monthly, spending }}
+            describe={fromBudget(retired, fmt)}
+            onUse={(patch) => {
+              if (patch.monthly) setMonthly(patch.monthly);
+              if (patch.spending) setSpending(patch.spending);
+            }}
+            hint="Not sure what you spend or can invest?"
+          />
+
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
             <div className={`p-6 sm:p-7 ${card}`}>
               <div className="space-y-7">
                 <SliderField label="Your age" value={age} onChange={setAge} {...bounds.age} />

@@ -8,6 +8,7 @@ import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schem
 import PostResultPrompt from "@/components/calculators/PostResultPrompt";
 import SliderField from "@/components/calculators/SliderField";
 import Doublings from "@/components/lumpsum/Doublings";
+import LumpBudget from "@/components/lumpsum/LumpBudget";
 import LumpStage from "@/components/lumpsum/LumpStage";
 import LumpTable from "@/components/lumpsum/LumpTable";
 import NowOrSpread from "@/components/lumpsum/NowOrSpread";
@@ -138,7 +139,9 @@ export default function LumpsumCalculatorPage() {
             See what a one-time investment becomes, compounded monthly. Then settle the harder question: put it all in today, or bit by bit?
           </p>
 
-          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+          <LumpBudget amount={lumpsum} onUse={setLumpsum} fmt={fmt} />
+
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
             <div className={`p-6 sm:p-7 ${card}`}>
               <div className="space-y-7">
                 <SliderField label="Lumpsum amount" value={lumpsum} onChange={setLumpsum} {...principalBounds} format={fmt} />
