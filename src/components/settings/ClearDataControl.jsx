@@ -22,6 +22,7 @@ const CLEARABLE_KEYS = [
   "finaiw-saved-results",
   "finaiw-debt-payoff-planner",
   "finaiw-budget-planner",
+  "finaiw-money-calendar",
   "finaiw-goal-optimizer",
   "finaiw-risk-test",
 ];
@@ -32,6 +33,7 @@ const STORED = [
   { label: "Financial profile and checkups", keys: ["finaiw-financial-profile", "finaiw-health-checkups", "finaiw-profile", "finaiw-workspace"] },
   { label: "Goals", keys: ["finaiw-goals", "finaiw-personal-goals", "finaiw-goal-optimizer"] },
   { label: "Budget", keys: ["finaiw-budget-planner"] },
+  { label: "Money calendar", keys: ["finaiw-money-calendar"] },
   { label: "Debt payoff plan", keys: ["finaiw-debt-payoff-planner"] },
   { label: "Risk test and investment mix", keys: ["finaiw-risk-test"] },
   { label: "Learning streak", keys: ["finaiw-learning"] },

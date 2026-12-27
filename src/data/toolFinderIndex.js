@@ -277,6 +277,13 @@ export const TOOL_FINDER_INDEX = [
     keywords: ["budget", "budget planner", "make a budget", "50/30/20", "50 30 20", "where does my money go", "spend too much", "split my salary", "monthly expenses"],
   },
   {
+    title: "Money Calendar",
+    description: "Your pay, bills and tax dates for the next 12 months.",
+    category: "tool",
+    route: "/money-calendar",
+    keywords: ["calendar", "money calendar", "financial calendar", "bill calendar", "when are my bills due", "bill reminder", "yearly bills", "school fees", "insurance due", "sinking fund", "tax dates", "advance tax date"],
+  },
+  {
     title: "Financial Goal Planner",
     description: "All your goals and one monthly amount, with a date for each.",
     category: "tool",

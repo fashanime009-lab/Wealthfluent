@@ -4,6 +4,7 @@ import {
   BookOpen,
   Car,
   Compass,
+  CalendarDays,
   Gauge,
   HeartPulse,
   Home,
@@ -55,6 +56,7 @@ const VERDICTS = [
 
 const TOOLS = [
   { to: "/budget-planner", title: "Budget Planner", Icon: Wallet },
+  { to: "/money-calendar", title: "Money Calendar", Icon: CalendarDays },
   { to: "/financial-goal-planner", title: "Financial Goal Planner", Icon: Target },
   { to: "/investment-risk-analyzer", title: "Investment Risk Analyzer", Icon: Gauge },
   { to: "/financial-health-checkup", title: "Financial Health Checkup", Icon: HeartPulse },

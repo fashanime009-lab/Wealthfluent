@@ -1,9 +1,10 @@
-import { Gauge, HeartPulse, PiggyBank, Target, Wallet } from "lucide-react";
+import { CalendarDays, Gauge, HeartPulse, PiggyBank, Target, Wallet } from "lucide-react";
 import { BUDGET, DEBTS, DEBT_EXTRA, GOAL_BUDGET, GOALS, HEALTH_PROFILE, RISK_TEST } from "@/data/toolExamples";
 import { computeFinancialHealth } from "@/engine/financialProfile";
 import { examplePlan as exampleBudget, percent, sumUp } from "@/services/tools/budgetPlan";
 import { compareDebtStrategies } from "@/services/tools/debtPayoffStrategy";
 import { planGoals } from "@/services/tools/goalPlanEngine";
+import { examplePlan as exampleCalendar, sumUp as sumCalendar } from "@/services/tools/moneyCalendar";
 import { LEVELS, limits } from "@/services/tools/riskPlan";
 
 // The planning tools, for the Tools page and the home page. Every
@@ -22,6 +23,10 @@ const PLAN = planGoals({ goals: GOALS.map((g) => ({ ...g, due: g.months, rate: 5
 
 const RISK = limits(RISK_TEST.answers, null);
 const riskBar = (label, level, good) => ({ label, pct: LEVELS[level].mix.shares, value: `${LEVELS[level].mix.shares}% in shares`, good });
+
+// Any month gives the same amounts, so this one keeps the wording fixed.
+const YEAR = sumCalendar(exampleCalendar("INR", "2027-01"), "2027-01", 1);
+const yearBar = (label, amount, fmt, good) => ({ label, pct: (amount / YEAR.heaviest.out) * 100, value: fmt(amount), good });
 
 export const PLANNING_TOOLS = [
   {
@@ -43,6 +48,20 @@ export const PLANNING_TOOLS = [
     setup: (fmt) => `${fmt(BUDGET.pay)} a month of take-home pay, ${fmt(SPLIT.used)} of it already planned`,
     bars: () => [splitBar("Needs", "need", 50, false), splitBar("Wants", "want", 30, true), splitBar("Savings", "save", 20, false)],
     result: (fmt) => `${fmt(SPLIT.targets.save - SPLIT.totals.save)} a month short of saving 20%.`,
+  },
+  {
+    path: "/money-calendar",
+    Icon: CalendarDays,
+    chip: "See my year",
+    title: "Money Calendar",
+    desc: "Your pay, bills and big dates for the next 12 months, with the heavy month found before it arrives.",
+    setup: (fmt) => `${fmt(YEAR.pay)} a month coming in, with insurance and a holiday to pay for this year`,
+    bars: (fmt) => [
+      yearBar("A usual month", YEAR.usual, fmt, true),
+      yearBar("The heaviest month", YEAR.heaviest.out, fmt, false),
+      yearBar("Every month, if you set money aside", YEAR.spread, fmt, true),
+    ],
+    result: (fmt) => `Set aside ${fmt(YEAR.aside.monthly)} a month and no month is a surprise.`,
   },
   {
     path: "/debt-payoff-planner",
