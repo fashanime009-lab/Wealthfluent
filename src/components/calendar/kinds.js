@@ -1,20 +1,18 @@
-// The Money Calendar's kinds of date, with the colour of each.
+// The Money Calendar's kinds of date, with the colour of each on the dark board.
 export const KIND = {
-  in: { name: "Money in", hint: "Salary, business income, rent you receive.", color: "#0aac23", add: ["Salary", "Bonus", "Rent received"] },
-  out: { name: "Bills and spending", hint: "Add the ones that come once or twice a year. Those are the ones that hurt.", color: "#d28e05", add: ["Insurance", "School fees", "Festival spending", "Holiday", "Car service", "Property tax", "Credit card bill", "Loan payment"] },
-  save: { name: "Saving and investing", hint: "The day the money should move.", color: "#338ced", add: ["Investments", "Emergency fund", "Pension"] },
+  in: { name: "Money in", color: "#34d399", add: ["Salary", "Bonus", "Rent received"] },
+  out: { name: "Bill or spending", color: "#f2a33c", add: ["Rent", "Loan payment", "Credit card bill", "Bills and phone", "Insurance", "School fees", "Festival spending", "Holiday", "Car service", "Property tax", "Groceries"] },
+  save: { name: "Saving", color: "#5aa9f8", add: ["Investments", "Emergency fund", "Pension"] },
 };
-export const TAX = { name: "Tax date", color: "#e24d8b" };
-export const PLANS = { name: "From your plans", color: "#9887ef" };
-
-// The year's towers.
-export const REGULAR = "#2f9e77";
-export const EXTRA = "#f2c14e";
+export const TAX_COLOR = "#f07aa9";
+export const PLAN_COLOR = "#a99bf5";
+export const PAID_COLOR = "#6b7c74";
 
 export const HOW_OFTEN = [
-  [1, "monthly"],
-  [3, "quarterly"],
-  [6, "twice a year"],
-  [12, "yearly"],
-  [0, "only once"],
+  [1, "Every month"],
+  [3, "Every 3 months"],
+  [6, "Every 6 months"],
+  [12, "Every year"],
+  [0, "Only once"],
 ];
+export const oftenName = (every) => HOW_OFTEN.find(([v]) => v === every)[1].toLowerCase();

@@ -714,3 +714,8 @@ body,
 .plan-range { background: linear-gradient(90deg, #1f8f63, #34d399) 0 / var(--fill, 0%) 100% no-repeat, rgba(238, 241, 236, 0.16); }
 .plan-range::-webkit-slider-thumb { background: #0f201a; border-color: #34d399; }
 .plan-range::-moz-range-thumb { background: #0f201a; border-color: #34d399; }
+
+/* Money Calendar: the blocks rise out of their days when a month opens */
+.day-rise { transform-box: fill-box; transform-origin: bottom; animation: day-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) backwards; }
+@keyframes day-rise { from { transform: scaleY(0.05); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .day-rise { animation: none; } }

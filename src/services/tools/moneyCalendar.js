@@ -12,13 +12,15 @@ import { calendarFile } from "./planFiles.js";
 // The Money Calendar's saved plan. It lives only in this browser.
 //
 // plan: { entries: [{ id, name, kind, amount, every, month, day, budgetId }],
-//         pot, tax: { who, advance } }
+//         pot, tax: { who, advance }, balance: { amount, on } | null, paid }
 //  - kind:  "in" (income), "out" (a bill or spending) or "save"
 //  - every: months between payments (1, 3, 6 or 12), or 0 for once
 //  - month: a month it falls in. Null until the visitor says when: a budget
 //           knows a bill is yearly, but not which month.
 //  - day:   1 to 31, or 0 for no fixed day (groceries)
 //  - budgetId: the Budget Planner item it came from, if any
+//  - balance: what the visitor said was in their account, and on which date
+//  - paid:  { "entryId@2027-01-05": "2027-01-04" }: due date, then when ticked
 //  - pot:   already put aside for the bills that don't come monthly
 export const CALENDAR_KEY = "finaiw-money-calendar";
 export const MAX_ENTRIES = 80;
@@ -26,7 +28,7 @@ export const MONTHS = 12;
 export const KINDS = ["in", "out", "save"];
 export const EVERY = [1, 3, 6, 12, 0];
 
-export const emptyPlan = () => ({ entries: [], pot: 0, tax: { who: "none", advance: false } });
+export const emptyPlan = () => ({ entries: [], pot: 0, tax: { who: "none", advance: false }, balance: null, paid: {} });
 
 export function examplePlan(currency, now) {
   const amount = (v) => exampleAmount(v, currency);
@@ -38,19 +40,7 @@ export function examplePlan(currency, now) {
   return { ...emptyPlan(), entries: [pay, ...items], tax: { who: currency === "INR" ? "salary" : "none", advance: false } };
 }
 
-/** What someone starts their own with: names to fill in, no amounts. */
-export function starterPlan(now, currency) {
-  const list = [
-    ["Salary", "in", 1],
-    ["Rent or home loan", "out", 1],
-    ["Bills and phone", "out", 1],
-    ["Insurance", "out", 12],
-    ["Investments", "save", 1],
-  ];
-  const entries = list.map(([name, kind, every], i) => ({ id: `s_${i}`, name, kind, amount: 0, every, month: every === 1 ? now : null, day: 0, budgetId: null }));
-  return { ...emptyPlan(), entries, tax: { who: currency === "INR" ? "salary" : "none", advance: false } };
-}
-
+const isDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const amount = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
 
 function cleanPlan(raw) {
@@ -71,6 +61,8 @@ function cleanPlan(raw) {
       })),
     pot: amount(raw.pot),
     tax: { who: TAX_WHO.some((w) => w.id === raw.tax?.who) ? raw.tax.who : "none", advance: raw.tax?.advance === true },
+    balance: raw.balance && isDate(raw.balance.on) ? { amount: amount(raw.balance.amount), on: raw.balance.on } : null,
+    paid: Object.fromEntries(Object.entries(raw.paid && typeof raw.paid === "object" ? raw.paid : {}).filter(([key, on]) => isDate(key.split("@").at(-1)) && isDate(on))),
   };
 }
 
@@ -95,7 +87,7 @@ export function fallsIn(entry, month) {
 }
 
 // The 31st becomes the 30th or 28th in a shorter month.
-const dayIn = (entry, month) => Math.min(entry.day, daysIn(month));
+export const dayIn = (entry, month) => Math.min(entry.day, daysIn(month));
 
 export const needsMonth = (plan) => plan.entries.filter((e) => e.amount > 0 && e.every !== 1 && !e.month);
 

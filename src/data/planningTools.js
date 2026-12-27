@@ -54,7 +54,7 @@ export const PLANNING_TOOLS = [
     Icon: CalendarDays,
     chip: "See my year",
     title: "Money Calendar",
-    desc: "Your pay, bills and big dates for the next 12 months, with the heavy month found before it arrives.",
+    desc: "Every bill and payday on its date, what's free to spend until payday, and the day your account gets tight.",
     setup: (fmt) => `${fmt(YEAR.pay)} a month coming in, with insurance and a holiday to pay for this year`,
     bars: (fmt) => [
       yearBar("A usual month", YEAR.usual, fmt, true),

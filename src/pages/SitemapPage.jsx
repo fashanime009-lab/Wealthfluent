@@ -123,7 +123,7 @@ const sitemapSections = [
         description: "ABS median household net worth by age, with home and super",
       },
       { name: "50/30/20 Budget Planner", path: "/budget-planner", description: "Your needs, wants and savings, and what to do on payday" },
-      { name: "Money Calendar", path: "/money-calendar", description: "Your pay, bills and tax dates for the next 12 months" },
+      { name: "Money Calendar", path: "/money-calendar", description: "Bills and paydays on their dates, and what you can spend until payday" },
       { name: "Financial Goal Planner", path: "/financial-goal-planner", description: "What to save for each goal, month by month" },
       { name: "Investment Risk Analyzer", path: "/investment-risk-analyzer", description: "Play through a real crash and find how much to hold in shares" },
       { name: "Financial Health Checkup", path: "/financial-health-checkup", description: "Your score out of 100, what to do next, and how it changes" },

@@ -278,10 +278,10 @@ export const TOOL_FINDER_INDEX = [
   },
   {
     title: "Money Calendar",
-    description: "Your pay, bills and tax dates for the next 12 months.",
+    description: "Bills and paydays on their dates, and what you can spend until payday.",
     category: "tool",
     route: "/money-calendar",
-    keywords: ["calendar", "money calendar", "financial calendar", "bill calendar", "when are my bills due", "bill reminder", "yearly bills", "school fees", "insurance due", "sinking fund", "tax dates", "advance tax date"],
+    keywords: ["calendar", "how much can i spend", "until payday", "run out of money", "money calendar", "financial calendar", "bill calendar", "when are my bills due", "bill reminder", "yearly bills", "school fees", "insurance due", "sinking fund", "tax dates", "advance tax date"],
   },
   {
     title: "Financial Goal Planner",

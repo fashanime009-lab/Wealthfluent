@@ -1,37 +1,48 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, calculatorSchema, faqSchema } from "@/components/seo/schema";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
+import AccountLine from "@/components/calendar/AccountLine";
 import AddToCalendar from "@/components/calendar/AddToCalendar";
-import Entries from "@/components/calendar/Entries";
-import MonthView from "@/components/calendar/MonthView";
+import Answer from "@/components/calendar/Answer";
+import DayPanel, { PlanDates } from "@/components/calendar/DayPanel";
+import EntryForm from "@/components/calendar/EntryForm";
+import EntryList from "@/components/calendar/EntryList";
+import MonthBoard from "@/components/calendar/MonthBoard";
 import SetAside from "@/components/calendar/SetAside";
+import Setup from "@/components/calendar/Setup";
 import TaxDates from "@/components/calendar/TaxDates";
-import YearStage from "@/components/calendar/YearStage";
+import YearBoard from "@/components/calendar/YearBoard";
+import { KIND } from "@/components/calendar/kinds";
+import Sheet from "@/components/goals/Sheet";
+import { Pills } from "@/components/plan/StageParts";
 import BudgetStrip from "@/components/plan/BudgetStrip";
 import PlanBanner from "@/components/plan/PlanBanner";
-import { green, ink, muted } from "@/components/plan/styles";
+import { green, ink, muted, stage } from "@/components/plan/styles";
 import { currencies } from "@/data/currencies";
 import { TAX_TABLE } from "@/data/taxDatesIndia";
 import { useSettings } from "@/context/SettingsContext";
 import { loadPlan as loadBudget } from "@/services/tools/budgetPlan";
+import { dueOn, exampleCalendar, isStale, localDate, outlook, togglePaid } from "@/services/tools/cashFlow";
 import {
+  MAX_ENTRIES,
   budgetNews,
+  dayIn,
   deletePlan,
-  examplePlan,
+  emptyPlan,
   loadPlan,
   milestones,
   needsMonth,
   savePlan,
-  starterPlan,
   sumUp,
   taxIn,
   withBudget,
 } from "@/services/tools/moneyCalendar";
-import { monthName, thisMonth } from "@/services/tools/months";
+import { addMonths, monthName } from "@/services/tools/months";
 import { trackEvent } from "@/lib/analytics";
 import { formatCurrency } from "@/utils/currency";
 
@@ -40,6 +51,8 @@ const link = "font-semibold underline decoration-current/30 underline-offset-4";
 
 const FAQ_ITEMS = [
   { q: "What is a money calendar?", a: "It's a calendar of your own money: when your pay arrives, when each bill is due, and which months cost more than usual. It isn't a calendar of stock market or economic events." },
+  { q: "How is \"free to spend\" worked out?", a: "It takes the balance you typed in, removes every dated bill and saving due before your next payday, and shows what's left. Everyday spending like groceries comes out of that amount, so it isn't removed first. If you haven't given a payday, it looks 30 days ahead." },
+  { q: "Do you connect to my bank?", a: "No. You type your balance yourself, and it stays in this browser. When you come back within a month, the calendar carries it forward using your bills and pay, and you can correct it in one tap." },
   { q: "How is the amount to set aside worked out?", a: "It takes every bill in the next 12 months that doesn't come monthly, and finds the smallest equal amount that covers each one by the time it's due, starting this month. A bill that's close needs more each month than one that's far away. Money you've already put aside is counted first." },
   { q: "Will FINAIW remind me?", a: "Not directly. Your dates stay in your browser, so we have no way to message you. Add them to your phone or computer calendar with one file, and that calendar reminds you." },
   { q: "Do I have to type my bills again if I use the Budget Planner?", a: "No. If you've saved a budget on this device, one button brings in your pay and every item. A budget doesn't know dates, so you then pick the day, and the month for yearly bills. If your budget changes later, the calendar offers the new amounts and keeps your dates." },
@@ -64,52 +77,87 @@ export default function MoneyCalendarPage() {
   const fmt = (v) => formatCurrency(Math.round(v), currency, settings.compactNumbers);
   const symbol = (currencies.find((c) => c.code === currency) || currencies[0]).symbol;
 
-  const [{ now, today }] = useState(() => ({ now: thisMonth(), today: new Date().getDate() }));
+  const [today] = useState(() => localDate());
+  const now = today.slice(0, 7);
+  const dayNumber = Number(today.slice(8));
   const [saved, setSaved] = useState(loadPlan);
-  const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
+  const [example, setExample] = useState(() => ({ currency, plan: exampleCalendar(currency, today) }));
   const [canSave, setCanSave] = useState(true);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(today);
+  const [month, setMonth] = useState(now);
+  const [view, setView] = useState("month");
+  // The slide-in panel: null, { setup } or { entry, isNew }.
+  const [sheet, setSheet] = useState(null);
   const [budget] = useState(() => {
     const b = loadBudget(now);
     return b && (b.pay > 0 || b.items.some((i) => i.amount > 0)) ? b : null;
   });
   const [plans] = useState(() => milestones(now));
   const [hideNews, setHideNews] = useState(false);
+  const board = useRef(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
 
   // The example follows the visitor's currency; their own amounts never change.
-  if (example.currency !== currency) setExample({ currency, plan: examplePlan(currency, now) });
+  if (example.currency !== currency) setExample({ currency, plan: exampleCalendar(currency, today) });
 
   const isExample = !saved;
   const plan = saved ?? example.plan;
-  const sums = useMemo(() => sumUp(plan, now, today), [plan, now, today]);
-  const { year } = sums;
+  const sums = useMemo(() => sumUp(plan, now, dayNumber), [plan, now, dayNumber]);
+  const look = useMemo(() => outlook(plan, today), [plan, today]);
+  const { year, heaviest } = sums;
+  const biggest = Math.max(1, ...year.flatMap((m) => Object.values(m.items.filter((e) => e.day > 0).reduce((days, e) => ({ ...days, [e.day]: (days[e.day] ?? 0) + e.amount }), {}))));
 
   const own = (next) => {
     if (!saved) trackEvent("money_calendar_started");
     setSaved(next);
     setCanSave(savePlan(next));
   };
-  const toEntries = () => document.getElementById("entries")?.scrollIntoView({ block: "start" });
-  const fromBudget = () => {
-    own(withBudget(saved ?? { ...starterPlan(now, currency), entries: [] }, budget, now));
-    toEntries();
+  // Ticks, balances and tax choices on the example stay on the example.
+  const change = (next) => (saved ? own(next) : setExample({ currency, plan: next }));
+
+  const show = (date) => {
+    setPicked(date);
+    setMonth(date.slice(0, 7));
+    setView("month");
   };
-  const startOwn = () => {
-    if (budget) return fromBudget();
-    own(starterPlan(now, currency));
-    toEntries();
+  const openDay = (date) => {
+    show(date);
+    board.current?.scrollIntoView({ block: "start" });
+  };
+  const startOwn = () => setSheet({ setup: budget ? withBudget(emptyPlan(), budget, now).entries : [] });
+  const finishSetup = (entries, balance) => {
+    own({ ...emptyPlan(), entries, balance, tax: { who: currency === "INR" ? "salary" : "none", advance: false } });
+    setSheet(null);
+    show(today);
+    window.scrollTo({ top: 0 });
   };
   const startOver = () => {
     deletePlan();
     setSaved(null);
-    setPicked(null);
+    setExample({ currency, plan: exampleCalendar(currency, today) });
+    show(today);
+  };
+  const addOn = (date) => (isExample ? startOwn() : setSheet({ isNew: true, entry: { id: `n_${Date.now()}`, name: "", kind: "out", amount: 0, every: 1, month: date.slice(0, 7), day: Number(date.slice(8)), budgetId: null } }));
+  const edit = (entry) => (isExample ? startOwn() : setSheet({ entry: plan.entries.find((e) => e.id === entry.id) }));
+  const saveEntry = (entry) => {
+    own({ ...plan, entries: sheet.isNew ? [...plan.entries, entry] : plan.entries.map((e) => (e.id === entry.id ? entry : e)) });
+    setSheet(null);
+    if (entry.day && entry.every !== 1) show(`${entry.month}-${String(dayIn(entry, entry.month)).padStart(2, "0")}`);
   };
 
-  const at = Math.max(0, year.findIndex((m) => m.month === (picked ?? sums.heaviest.month)));
+  const at = Math.max(0, year.findIndex((m) => m.month === month));
   const open = year[at];
+  const taxes = taxIn(plan.tax, open.month);
+  const move = (by) => {
+    const to = addMonths(open.month, by);
+    show(to === now ? today : `${to}-01`);
+  };
   const news = saved ? budgetNews(saved, budget) : null;
   const undated = saved ? needsMonth(saved) : [];
   const showTax = currency === "INR" || plan.tax.who !== "none";
+  const full = plan.entries.length >= MAX_ENTRIES;
+  const usualExample = sumUp(example.plan, now, dayNumber);
+  const arrow = "grid h-11 w-11 place-items-center rounded-full border border-white/15 text-[#eef1ec] transition enabled:hover:bg-white/10 disabled:opacity-30";
 
   return (
     <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
@@ -118,10 +166,10 @@ export default function MoneyCalendarPage() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
       />
       <Seo
-        title="Money Calendar: Plan Your Bills for the Year"
-        description="Free money calendar: see your pay, bills and tax dates for the next 12 months, spot the heavy month, and know how much to set aside for it. No signup."
+        title="Money Calendar: What Can I Spend Before Payday?"
+        description="Free money calendar: see every bill and payday on its date, what's free to spend until payday, and the day your account gets tight. No bank link or signup."
         path={PATH}
-        keywords="money calendar, financial calendar, bill calendar, bill planner, yearly expense planner, sinking fund calculator"
+        keywords="money calendar, financial calendar, cash flow calendar, how much can i spend until payday, bill calendar, bill planner, yearly expense planner, sinking fund calculator"
         jsonLd={[
           calculatorSchema({ name: "Money Calendar", description: "See 12 months of pay, bills and dates, find the heaviest month, and work out how much to set aside each month.", path: PATH }),
           breadcrumbSchema([
@@ -138,63 +186,102 @@ export default function MoneyCalendarPage() {
           Tools · calendar
         </Link>
         <h1 className={`font-display mt-4 text-[38px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[48px] ${ink}`}>
-          Money calendar: <span className={green}>no more surprise months</span>
+          Money calendar: <span className={green}>see tight days coming</span>
         </h1>
         <p className="mt-4 max-w-[60ch] text-[15.5px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-          See your pay, your bills and the big dates for the next 12 months. Find the heavy month now, and set a little aside before it comes.
+          Every payday and bill on its date. Know what you can spend today, what&apos;s due next, and which month will hurt, while there&apos;s time to fix it.
         </p>
 
-        <PlanBanner isExample={isExample} canSave={canSave} what="bills and dates" noun="calendar" onStart={startOwn} onReset={startOver} />
-        {isExample && budget && (
-          <BudgetStrip title="Your saved budget can fill this in" note="Your pay and every item come across. You add the dates." actions={[{ label: "Use my budget", onClick: fromBudget }]} />
-        )}
+        <PlanBanner isExample={isExample} canSave={canSave} what="pay and bills" noun="calendar" onStart={startOwn} onReset={startOver} />
         {news && !hideNews && news.added + news.changed > 0 && (
           <BudgetStrip
             title={news.changed > 0 ? "Your budget has changed" : `Your budget has ${plural(news.added, "item", "items")} that ${news.added === 1 ? "isn't" : "aren't"} here`}
             note={[news.changed > 0 && `${plural(news.changed, "amount is", "amounts are")} different.`, news.changed > 0 && news.added > 0 && `${plural(news.added, "item isn't", "items aren't")} here.`, "The dates you've set stay as they are."].filter(Boolean).join(" ")}
-            actions={[{ label: "Update from my budget", onClick: fromBudget }, { label: "Not now", onClick: () => setHideNews(true) }]}
+            actions={[{ label: "Update from my budget", onClick: () => own(withBudget(saved, budget, now)) }, { label: "Not now", onClick: () => setHideNews(true) }]}
           />
         )}
         {undated.length > 0 && (
           <p role="status" className="mt-4 rounded-2xl border border-[#b45309]/40 bg-[#fdf6e3] px-5 py-3.5 text-[14px] leading-6 text-[#111814] dark:border-[#f2c14e]/40 dark:bg-[#231d0c] dark:text-[#eef1ec]">
             <strong>Which month?</strong> {undated.map((e) => e.name || "Unnamed").join(", ")} {undated.length === 1 ? "isn't" : "aren't"} on the calendar yet.{" "}
-            <button type="button" onClick={toEntries} className={`font-semibold underline underline-offset-4 ${green}`}>Pick the month</button>
+            <button type="button" onClick={() => setSheet({ entry: undated[0] })} className={`font-semibold underline underline-offset-4 ${green}`}>Pick the month</button>
           </p>
         )}
 
-        <YearStage sums={sums} picked={open.month} onPick={setPicked} fmt={fmt} />
-        <MonthView
-          data={open}
-          taxes={taxIn(plan.tax, open.month)}
-          plans={plans.filter((p) => p.month === open.month)}
-          now={now}
-          today={today}
-          onMove={(by) => setPicked(year[at + by].month)}
-          canBack={at > 0}
-          canNext={at < year.length - 1}
-          fmt={fmt}
-        />
-        <Entries
-          plan={plan}
-          now={now}
-          symbol={symbol}
-          onEntry={(id, patch) => own({ ...plan, entries: plan.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) })}
-          onRemove={(id) => own({ ...plan, entries: plan.entries.filter((e) => e.id !== id) })}
-          onAdd={(kind, name) => own({ ...plan, entries: [...plan.entries, { id: `n_${Date.now()}`, kind, name, amount: 0, every: 1, month: now, day: 0, budgetId: null }] })}
-        />
+        <section aria-label="Your money today" className={`mt-6 ${stage}`}>
+          <Answer
+            key={isExample ? "example" : "own"}
+            look={look}
+            stale={isStale(plan, today)}
+            balanceDate={plan.balance?.on}
+            today={today}
+            symbol={symbol}
+            fmt={fmt}
+            onBalance={(amount) => change({ ...plan, balance: { amount, on: today } })}
+            onOpen={openDay}
+          />
+          <div ref={board} className="mt-7 scroll-mt-24 border-t border-white/10 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                {view === "month" && <button type="button" className={arrow} disabled={at === 0} onClick={() => move(-1)} aria-label="Previous month"><ChevronLeft size={18} /></button>}
+                {view === "month" && <button type="button" className={arrow} disabled={at === year.length - 1} onClick={() => move(1)} aria-label="Next month"><ChevronRight size={18} /></button>}
+                <h2 className="font-display ml-1 text-[24px] font-bold tracking-[-0.02em] text-[#eef1ec] sm:text-[28px]">{view === "month" ? monthName(open.month) : "Your next 12 months"}</h2>
+              </div>
+              <Pills options={[{ id: "month", label: "Month" }, { id: "year", label: "Whole year" }]} value={view} onChange={setView} label="Show" />
+            </div>
+            {view === "month" ? (
+              <div className="mt-3 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-8">
+                <div className="-mx-5 min-w-0 sm:mx-0">
+                  <MonthBoard key={open.month} plan={plan} month={open.month} today={today} picked={picked} taxes={taxes} biggest={biggest} onPick={setPicked} fmt={fmt} />
+                  <ul className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[12.5px] text-[#eef1ec]/70">
+                    {Object.values(KIND).map((k) => <li key={k.name} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: k.color }} />{k.name}</li>)}
+                    <li>Taller means more money</li>
+                  </ul>
+                </div>
+                <div className="lg:pt-6">
+                  <DayPanel
+                    date={picked}
+                    today={today}
+                    items={dueOn(plan, picked)}
+                    taxes={taxes.filter((t) => t.day === Number(picked.slice(8)))}
+                    balance={look.days?.find((d) => d.date === picked)?.balance ?? null}
+                    full={full}
+                    onTick={(entry) => change(togglePaid(plan, entry, picked, today))}
+                    onEdit={edit}
+                    onAdd={() => addOn(picked)}
+                    fmt={fmt}
+                  />
+                  <PlanDates plans={plans.filter((p) => p.month === open.month)} />
+                </div>
+              </div>
+            ) : (
+              <div className="mt-5">
+                {sums.aside.total > 0 && (
+                  <p className="mb-4 max-w-[72ch] text-[14.5px] leading-6 text-[#eef1ec]/80">
+                    <strong className="text-[#f2c14e]">{monthName(heaviest.month)} is the heavy one</strong>: {fmt(heaviest.out)} going out, against {fmt(sums.usual)} in a usual month.
+                    {sums.aside.monthly > 0 && <> Set aside <strong className="text-[#34d399]">{fmt(sums.aside.monthly)} a month</strong> from now and every bigger bill is covered.</>}
+                  </p>
+                )}
+                <YearBoard plan={plan} year={year} today={today} heavy={sums.aside.total > 0 ? heaviest.month : null} biggest={biggest} onOpen={(m) => show(m === now ? today : `${m}-01`)} fmt={fmt} />
+              </div>
+            )}
+          </div>
+        </section>
+
+        {look.days && <AccountLine key={isExample ? "example" : "own"} look={look} fmt={fmt} onOpen={openDay} />}
+        <EntryList entries={plan.entries} full={full} onEdit={edit} onAdd={() => addOn(picked)} fmt={fmt} />
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-          <SetAside plan={plan} sums={sums} today={today} symbol={symbol} fmt={fmt} onPot={(pot) => own({ ...plan, pot })} />
+          <SetAside plan={plan} sums={sums} today={dayNumber} symbol={symbol} fmt={fmt} onPot={(pot) => change({ ...plan, pot })} />
           <div className="space-y-6">
-            <AddToCalendar plan={plan} now={now} today={today} isExample={isExample} />
-            {showTax && <TaxDates tax={plan.tax} months={year.map((m) => m.month)} today={today} onChange={(tax) => (saved ? own({ ...plan, tax }) : setExample({ currency, plan: { ...plan, tax } }))} />}
+            <AddToCalendar plan={plan} now={now} today={dayNumber} isExample={isExample} />
+            {showTax && <TaxDates tax={plan.tax} months={year.map((m) => m.month)} today={dayNumber} onChange={(tax) => change({ ...plan, tax })} />}
           </div>
         </div>
 
         <div className="mx-auto mt-14 max-w-[860px]">
           <CalcSection title="Why does one month always go wrong?">
             <p>
-              Usually it isn&apos;t overspending. It&apos;s a bill you knew about, landing in a month you didn&apos;t plan for. In the example above, a usual
-              month costs {fmt(sumUp(example.plan, now, today).usual)}, but {monthName(sumUp(example.plan, now, today).heaviest.month)} costs {fmt(sumUp(example.plan, now, today).heaviest.out)}.
+              Usually it isn&apos;t overspending. It&apos;s a bill you knew about, landing in a month you didn&apos;t plan for. In our example, a usual
+              month costs {fmt(usualExample.usual)}, but {monthName(usualExample.heaviest.month)} costs {fmt(usualExample.heaviest.out)}.
               Putting a small amount away every month turns that jump into a number you don&apos;t notice. Some people call this a sinking fund.
             </p>
           </CalcSection>
@@ -218,6 +305,24 @@ export default function MoneyCalendarPage() {
           <VerdictFAQ items={FAQ_ITEMS} className="mt-14" />
         </div>
       </div>
+
+      <Sheet open={Boolean(sheet)} onClose={closeSheet} eyebrow="Money calendar" title={sheet?.setup ? "Make it yours" : sheet?.isNew ? "Add to your calendar" : sheet?.entry?.name || "Change it"}>
+        {sheet?.setup && <Setup start={sheet.setup} now={now} today={today} symbol={symbol} fromBudget={sheet.setup.length > 0} onDone={finishSetup} />}
+        {sheet?.entry && (
+          <EntryForm
+            key={sheet.entry.id}
+            start={sheet.entry}
+            isNew={sheet.isNew}
+            now={now}
+            symbol={symbol}
+            onSave={saveEntry}
+            onRemove={() => {
+              own({ ...plan, entries: plan.entries.filter((e) => e.id !== sheet.entry.id) });
+              setSheet(null);
+            }}
+          />
+        )}
+      </Sheet>
     </div>
   );
 }

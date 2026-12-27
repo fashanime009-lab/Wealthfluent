@@ -12,7 +12,7 @@ export default function BudgetNext({ plan, now, isExample, currency, fmt }) {
   const lump = bonus?.amount ?? spare?.amount;
   const carry = (values) => ({ prefill: { currency, values } });
   const links = [
-    { to: "/money-calendar", name: "Money Calendar", title: "Find your heavy month", text: "Put these bills on a calendar, and see what to set aside." },
+    { to: "/money-calendar", name: "Money Calendar", title: "See what you can spend until payday", text: "Put these bills on their dates, and spot the tight days." },
     {
       to: "/financial-goal-planner",
       name: "Goal Planner",

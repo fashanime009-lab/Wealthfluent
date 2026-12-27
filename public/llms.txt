@@ -53,7 +53,7 @@ Key facts for anyone summarising or citing this site:
 ## Planning tools
 
 - [50/30/20 Budget Planner](https://www.finaiw.com/budget-planner): take-home pay split into needs, wants and savings, compared with the 50/30/20 rule
-- [Money Calendar](https://www.finaiw.com/money-calendar): 12 months of pay, bills and tax dates, the heaviest month, and how much to set aside for it
+- [Money Calendar](https://www.finaiw.com/money-calendar): every bill and payday on its date for 12 months, what is free to spend until payday, the tightest day, and how much to set aside for bigger bills
 - [Financial Goal Planner (multi-goal budget optimizer)](https://www.finaiw.com/financial-goal-planner): splits a monthly budget across several goals at once
 - [Investment Risk Analyzer](https://www.finaiw.com/investment-risk-analyzer): a risk profile checked against what your finances can afford
 - [Financial Health Checkup](https://www.finaiw.com/financial-health-checkup): a 0-100 score from savings rate, emergency fund, debt and net worth
