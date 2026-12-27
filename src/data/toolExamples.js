@@ -36,6 +36,8 @@ export const RISK_TEST = {
 // A month's take-home pay and where it goes. `every` is in months.
 export const BUDGET = {
   pay: 60000,
+  // What last month really came to.
+  spent: { need: 35200, want: 13000, save: 7500 },
   items: [
     { kind: "need", name: "Rent", amount: 18000 },
     { kind: "need", name: "Groceries", amount: 8000 },

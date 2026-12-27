@@ -6,18 +6,18 @@ import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 import BudgetItems from "@/components/budget/BudgetItems";
+import Backup from "@/components/budget/Backup";
 import BudgetStage from "@/components/budget/BudgetStage";
+import Income from "@/components/budget/Income";
 import MonthCheck from "@/components/budget/MonthCheck";
 import Payday from "@/components/budget/Payday";
 import PlanBanner from "@/components/plan/PlanBanner";
 import PlanLevers from "@/components/plan/PlanLevers";
-import { download } from "@/components/plan/download";
 import { green, ink, muted } from "@/components/plan/styles";
 import { currencies } from "@/data/currencies";
 import { useSettings } from "@/context/SettingsContext";
 import {
   addToSavings,
-  budgetCsv,
   cutItem,
   deletePlan,
   examplePlan,
@@ -27,6 +27,7 @@ import {
   ruleOf,
   savedAfterRise,
   savePlan,
+  settle,
   starterPlan,
   sumUp,
 } from "@/services/tools/budgetPlan";
@@ -43,8 +44,9 @@ const FAQ_ITEMS = [
   { q: "Do I use my salary before or after tax?", a: "After tax. Use the amount that reaches your bank account, once tax, provident fund or pension contributions and other deductions are taken out." },
   { q: "Is a loan payment a need or savings?", a: "The payment you must make is a need, because missing it has consequences. Anything you choose to pay on top counts as savings, since it reduces what you owe faster." },
   { q: "Where do yearly bills go?", a: "Choose \"a year\" or \"every 3 months\" next to the amount. The planner turns it into a monthly figure and adds up how much to set aside, so an insurance premium or a holiday doesn't wreck one month." },
-  { q: "What if my income changes every month?", a: "Plan with your lowest usual month. In a better month, send the extra to your emergency fund first, then to your goals, and only then to wants." },
-  { q: "Is my budget stored or shared?", a: "Your budget is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices. You can delete it with Start over, or from Settings." },
+  { q: "What if my income changes every month?", a: "Record each month's income, with its month and year, and the planner can build your budget on your lowest or your average month from the last year. Lowest is safer. In a better month, send the extra to your emergency fund first, then to your goals, and only then to wants." },
+  { q: "Where do I put a yearly bonus?", a: "Add it as a \"Bonus or one-off\" in the month it arrives. It counts in that month's balance, but not in your monthly budget, because a bonus isn't certain. Send it to savings or an expensive debt before anything else." },
+  { q: "Is my budget stored or shared?", a: "Your budget is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices unless you download a backup and restore it there. Clearing your browser deletes it. You can also delete it with Start over, or from Settings." },
 ];
 
 const NEED_OR_WANT = [
@@ -102,18 +104,19 @@ export default function BudgetPlannerPage() {
   const symbol = (currencies.find((c) => c.code === currency) || currencies[0]).symbol;
 
   const [now] = useState(() => thisMonth());
-  const [saved, setSaved] = useState(loadPlan);
-  const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency) }));
+  const [saved, setSaved] = useState(() => loadPlan(now));
+  const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
   const [canSave, setCanSave] = useState(true);
 
   // The example follows the visitor's currency; their own amounts never change.
-  if (example.currency !== currency) setExample({ currency, plan: examplePlan(currency) });
+  if (example.currency !== currency) setExample({ currency, plan: examplePlan(currency, now) });
 
   const isExample = !saved;
   const plan = saved ?? example.plan;
   const sums = useMemo(() => sumUp(plan), [plan]);
 
-  const own = (next) => {
+  const own = (changed) => {
+    const next = settle(changed, now);
     if (!saved) trackEvent("budget_started");
     setSaved(next);
     setCanSave(savePlan(next));
@@ -122,6 +125,10 @@ export default function BudgetPlannerPage() {
   // the budget theirs.
   const change = (next) => (saved ? own(next) : setExample({ currency, plan: next }));
 
+  // The first real edit keeps the example's items to type over, but not the
+  // example's month: that never happened to this visitor.
+  const mine = saved ?? { ...plan, log: [] };
+
   const startOwn = () => {
     own(starterPlan());
     document.getElementById("your-month")?.scrollIntoView({ block: "start" });
@@ -129,7 +136,7 @@ export default function BudgetPlannerPage() {
   const startOver = () => {
     deletePlan();
     setSaved(null);
-    setExample({ currency, plan: examplePlan(currency) });
+    setExample({ currency, plan: examplePlan(currency, now) });
   };
 
   const levers = plan.pay > 0 && sums.used > 0 ? findLevers({ plan, sums, fmt, change }) : [];
@@ -176,29 +183,40 @@ export default function BudgetPlannerPage() {
             <BudgetStage plan={plan} sums={sums} onRule={(rule) => change({ ...plan, rule })} onSaveLeft={(left) => change(addToSavings(plan, left))} fmt={fmt} />
           </div>
           <div id="your-month" className="scroll-mt-24 space-y-5 lg:order-1">
+            <Income
+              plan={plan}
+              now={now}
+              symbol={symbol}
+              fmt={fmt}
+              onPay={(pay) => own({ ...mine, pay, payFrom: "typed" })}
+              onPayFrom={(payFrom) => own({ ...mine, payFrom })}
+              onAdd={(income) => own({ ...mine, incomes: [...mine.incomes, { id: `p_${Date.now()}`, ...income }] })}
+              onRemove={(id) => own({ ...mine, incomes: mine.incomes.filter((i) => i.id !== id) })}
+            />
             <BudgetItems
               plan={plan}
               sums={sums}
               symbol={symbol}
               fmt={fmt}
-              onPay={(pay) => own({ ...plan, pay })}
-              onItem={(id, patch) => own({ ...plan, items: plan.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })}
-              onRemove={(id) => own({ ...plan, items: plan.items.filter((i) => i.id !== id) })}
-              onAdd={(kind, name) => own({ ...plan, items: [...plan.items, { id: `i_${Date.now()}`, kind, name, amount: 0, every: 1 }] })}
-              onDownload={() => download("my-budget.csv", budgetCsv(plan), "text/csv")}
+              onItem={(id, patch) => own({ ...mine, items: mine.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })}
+              onRemove={(id) => own({ ...mine, items: mine.items.filter((i) => i.id !== id) })}
+              onAdd={(kind, name) => own({ ...mine, items: [...mine.items, { id: `i_${Date.now()}`, kind, name, amount: 0, every: 1 }] })}
             />
           </div>
         </div>
 
         {plan.pay > 0 && sums.used > 0 && (
           <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-            <div className="space-y-6">
-              {sums.left > -1 && <Payday plan={plan} sums={sums} now={now} fmt={fmt} />}
-              <MonthCheck plan={plan} now={now} isExample={isExample} symbol={symbol} fmt={fmt} onSave={own} onStart={startOwn} />
-            </div>
+            {sums.left > -1 && <Payday plan={plan} sums={sums} now={now} fmt={fmt} />}
             <PlanLevers title="What would help most" intro="One change at a time, worked out on your budget." levers={levers} />
           </div>
         )}
+        <div className="mt-6 space-y-6">
+          {(sums.used > 0 || plan.log.length > 0 || plan.incomes.length > 0) && (
+            <MonthCheck key={isExample ? "example" : "own"} plan={plan} now={now} isExample={isExample} symbol={symbol} fmt={fmt} onSave={own} onStart={startOwn} />
+          )}
+          <Backup plan={plan} now={now} isExample={isExample} onRestore={own} />
+        </div>
 
         <div className="mx-auto mt-14 max-w-[860px]">
           <CalcSection title="How much is 50/30/20 of my pay?">

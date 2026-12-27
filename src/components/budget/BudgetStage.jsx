@@ -5,6 +5,12 @@ import { KINDS, RULES, monthly, percent, ruleOf, ruleThatFits } from "@/services
 import BudgetTowers from "./BudgetTowers";
 import { KIND, UNUSED } from "./kinds";
 
+// Red for money over plan, green for room left or savings beyond the target.
+function tone(kind, gap) {
+  if (Math.abs(gap) < 1) return "#eef1ec";
+  return (kind === "save" ? gap > 0 : gap < 0) ? "#34d399" : "#ff8a73";
+}
+
 function status(kind, gap, fmt) {
   if (Math.abs(gap) < 1) return "On target";
   if (kind === "save") return gap > 0 ? `${fmt(gap)} above target` : `${fmt(-gap)} short`;
@@ -80,7 +86,7 @@ export default function BudgetStage({ plan, sums, onRule, onSaveLeft, fmt }) {
                 {KIND[k]?.name ?? "Unused"}
               </dt>
               <dd className="font-mono-tech mt-0.5 text-[18px] font-semibold tabular-nums text-[#eef1ec] sm:text-[20px]">{percent(k === "left" ? (left / plan.pay) * 100 : shares[k])}</dd>
-              <dd className="mt-0.5 text-[11.5px] leading-4 text-[#eef1ec]/65 sm:text-[12.5px]">{k === "left" ? fmt(left) : status(k, totals[k] - targets[k], fmt)}</dd>
+              <dd className="mt-0.5 text-[11.5px] font-semibold leading-4 sm:text-[12.5px]" style={{ color: k === "left" ? "#eef1ec" : tone(k, totals[k] - targets[k]) }}>{k === "left" ? fmt(left) : status(k, totals[k] - targets[k], fmt)}</dd>
             </div>
           ))}
         </dl>

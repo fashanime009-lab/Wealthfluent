@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import NumberBox from "@/components/plan/NumberBox";
 import { card, field, green, ink, muted, panel } from "@/components/plan/styles";
 import { KINDS, MAX_ITEMS, monthly } from "@/services/tools/budgetPlan";
@@ -86,20 +86,12 @@ function Group({ kind, plan, total, symbol, fmt, onAdd, onItem, onRemove }) {
   );
 }
 
-export default function BudgetItems({ plan, sums, symbol, fmt, onPay, onAdd, onItem, onRemove, onDownload }) {
+export default function BudgetItems({ plan, sums, symbol, fmt, onAdd, onItem, onRemove }) {
   return (
     <>
-      <div className={`p-5 sm:p-6 ${card}`}>
-        <NumberBox label="Take-home pay a month" prefix={symbol} value={plan.pay} onChange={onPay} hint="What reaches your bank after tax. If it changes, use your lowest usual month." />
-      </div>
       {KINDS.map((kind) => (
         <Group key={kind} kind={kind} plan={plan} total={sums.totals[kind]} symbol={symbol} fmt={fmt} onAdd={onAdd} onItem={onItem} onRemove={onRemove} />
       ))}
-      {sums.used > 0 && (
-        <button type="button" onClick={onDownload} className={`inline-flex h-10 items-center gap-1.5 text-[13.5px] font-semibold ${green}`}>
-          <Download size={15} /> Download my budget as a spreadsheet
-        </button>
-      )}
     </>
   );
 }
