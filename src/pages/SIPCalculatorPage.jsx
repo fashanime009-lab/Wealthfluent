@@ -13,6 +13,7 @@ import SliderField from "@/components/calculators/SliderField";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
 import Milestones from "@/components/sip/Milestones";
+import SipBudget from "@/components/sip/SipBudget";
 import SipStage from "@/components/sip/SipStage";
 import SipTable from "@/components/sip/SipTable";
 import { growSip, milestones, sipInHistory } from "@/services/calculators/sip";
@@ -147,7 +148,9 @@ export default function SIPCalculatorPage() {
             See what a monthly SIP grows into, then see how the same SIP would have ended in real markets, good and bad.
           </p>
 
-          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+          <SipBudget monthly={monthlyInvestment} onUse={setMonthlyInvestment} fmt={fmt} />
+
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
             <div className={`p-6 sm:p-7 ${card}`}>
               <div className="space-y-7">
                 <SliderField label="Monthly SIP" value={monthlyInvestment} onChange={setMonthlyInvestment} {...monthlyBounds} format={fmt} />

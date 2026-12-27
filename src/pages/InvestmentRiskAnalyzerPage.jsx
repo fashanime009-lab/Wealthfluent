@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
 import CalcSection from "@/components/calculators/CalcSection";
+import BudgetStrip from "@/components/plan/BudgetStrip";
 import PlanBanner from "@/components/plan/PlanBanner";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
@@ -18,6 +19,7 @@ import { currencies } from "@/data/currencies";
 import { RISK_TEST } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
 import { computeFinancialHealth, getFinancialProfile } from "@/engine/financialProfile";
+import { checkupState, myBudget } from "@/services/tools/budgetLink";
 import { thisMonth } from "@/services/tools/months";
 import {
   LEVELS,
@@ -99,6 +101,22 @@ function findLevers({ answers, result, profile, onAnswer }) {
   return levers;
 }
 
+// The budget reaches this tool through the health checkup, which adds the cash
+// and loans a budget doesn't know.
+const CHECKUP_STRIPS = {
+  none: {
+    title: "Your budget can help set your money limit.",
+    note: "Do the health checkup first. Your budget fills in the monthly numbers, and you add your cash and loans.",
+    actions: [{ label: "Do the checkup", to: "/financial-health-checkup" }],
+  },
+  old: {
+    title: "Your budget and your health checkup don't match.",
+    note: "This test uses the checkup. Update it, then come back for a limit that fits your budget.",
+    actions: [{ label: "Update my checkup", to: "/financial-health-checkup" }],
+  },
+  same: { matched: true, title: "Your money limit uses your health checkup, which matches your budget." },
+};
+
 export default function InvestmentRiskAnalyzerPage() {
   const { settings } = useSettings();
   const currency = settings.currency;
@@ -107,6 +125,10 @@ export default function InvestmentRiskAnalyzerPage() {
 
   const [now] = useState(() => thisMonth());
   const [profile] = useState(() => getFinancialProfile());
+  const [checkup] = useState(() => {
+    const budget = myBudget();
+    return budget && checkupState(budget);
+  });
   const [own, setOwn] = useState(loadTest);
   const [example, setExample] = useState(() => ({ currency, test: exampleTest(currency) }));
   const [canSave, setCanSave] = useState(true);
@@ -204,6 +226,7 @@ export default function InvestmentRiskAnalyzerPage() {
         </p>
 
         <PlanBanner isExample={isExample} canSave={canSave} what="answers" noun="test" onStart={startOwn} onReset={startOver} />
+        {checkup && <BudgetStrip {...CHECKUP_STRIPS[checkup]} />}
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div id="risk-stage" className="scroll-mt-20 lg:order-2 lg:sticky lg:top-[88px]">

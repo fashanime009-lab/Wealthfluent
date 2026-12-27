@@ -15,7 +15,7 @@ function advice(profile, health, changes, fmt) {
       return {
         title: `Close a gap of ${fmt(-left)} a month`,
         text: "More goes out than comes in, so savings shrink or debt grows. Start with your three biggest costs: they move this faster than small cuts.",
-        link: { to: "/learn/budgeting-basics", label: "Budgeting basics" },
+        link: { to: "/budget-planner", label: "Find them in your budget" },
       };
     case "firstMonth": {
       const need = profile.monthlyExpenses - fund;
@@ -43,7 +43,7 @@ function advice(profile, health, changes, fmt) {
       return {
         title: `Free up ${fmt(changes.savings.less)} a month`,
         text: `You keep ${health.savingsRate.toFixed(0)}% of what you earn. Reaching 20% speeds up everything else. A pay rise is the easiest time: save it before you get used to it.`,
-        link: { to: "/blog/build-wealth-on-an-average-salary", label: "How one ordinary earner did it" },
+        link: { to: "/budget-planner", label: "Find it in your budget" },
       };
     default:
       return {
