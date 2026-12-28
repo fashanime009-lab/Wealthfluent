@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "sitemap": "node scripts/generate-sitemap.js",
     "check-calculator-nan": "node scripts/check-calculator-nan.mjs",
+    "test:percentile": "node --test scripts/test-global-percentile.mjs",
     "add-lessons": "node scripts/add-lesson-from-draft.mjs",
     "postbuild": "node scripts/prerender.mjs && node scripts/generate-sitemap.js",
     "build:cloudflare": "npm run build && node scripts/build-cloudflare.mjs"

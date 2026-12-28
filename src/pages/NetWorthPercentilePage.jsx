@@ -7,9 +7,9 @@ import { formatCurrency } from "../utils/currency";
 import {
   calculateGlobalWealthPercentile,
   getReferenceThresholdsUSD,
-  USD_CONVERSION_RATES,
   MEDIAN_DISPLAY_USD,
 } from "../services/calculators/globalWealthPercentile";
+import { wealthUsdPerUnit } from "../services/calculators/globalRankConversion";
 import Animated3D from "@/components/ui/Animated3D";
 import CalcResultPanel from "@/components/calculators/CalcResultPanel";
 import CalcSection from "@/components/calculators/CalcSection";
@@ -221,7 +221,7 @@ export default function NetWorthPercentilePage() {
   const fmtShort = (v) => formatCurrency(v, currency, true);
 
   // Scale everything to the active currency: the reference data is in USD.
-  const rate = USD_CONVERSION_RATES[currency] ?? 1;
+  const rate = wealthUsdPerUnit(currency);
   const scale = (usd) => Math.round(usd / rate);
   const usdFmt = (usd) => fmt(scale(usd));
   const FAQ_ITEMS = buildFaqItems(usdFmt);
