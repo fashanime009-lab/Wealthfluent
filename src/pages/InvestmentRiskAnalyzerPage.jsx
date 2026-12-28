@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
-import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
+import { breadcrumbSchema, calculatorSchema, faqSchema } from "@/components/seo/schema";
 import CalcSection from "@/components/calculators/CalcSection";
 import BudgetStrip from "@/components/plan/BudgetStrip";
 import PlanBanner from "@/components/plan/PlanBanner";
@@ -28,7 +28,9 @@ import {
   LEVEL_HISTORY,
   QUESTIONS,
   YEARS_COUNT,
+  CRASH_YEAR,
   blankTest,
+  crashOn,
   syncHoldings,
   withHoldings,
   deleteTest,
@@ -50,6 +52,10 @@ const FAQ_ITEMS = [
   {
     q: "Why does the lowest limit decide, instead of an average?",
     a: "Because strength in one doesn't fix weakness in another. If you need the money in two years, being calm about losses won't bring the market back in time. If you have no emergency fund, you may have to sell at the bottom to pay bills, however patient you are.",
+  },
+  {
+    q: "What would a crash like 2008 do to my investments?",
+    a: `It depends on what they're in. In ${CRASH_YEAR}, US shares lost about ${Math.abs(Math.round(crashOn("shares")))}%, while 10-year US government bonds gained about ${Math.round(crashOn("bonds"))}%. Add your investments to the Budget Planner with what they're worth today, and this page shows the effect on each one. The next crash won't be the same.`,
   },
   {
     q: "Is the crash in the test real?",
@@ -235,10 +241,11 @@ export default function InvestmentRiskAnalyzerPage() {
       />
       <Seo
         title="Risk Profile Analyzer: Risk Tolerance vs Capacity"
-        description="Find your investment risk profile: play through a real market crash with your own amount, check what your finances can take, and see an example asset mix."
+        description="See what a crash like 2008 could do to your own investments, play through a real one, and find how much risk your finances can take. Free, no signup."
         path="/investment-risk-analyzer"
         keywords="investment risk analyzer, risk profile, risk tolerance, asset allocation tool"
         jsonLd={[
+          calculatorSchema({ name: "Investment Risk Analyzer", description: "Play through a real market crash and find how much of your money it makes sense to hold in shares.", path: "/investment-risk-analyzer" }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
             { name: "Tools", path: "/tools" },

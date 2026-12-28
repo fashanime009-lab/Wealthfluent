@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
-import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
+import { breadcrumbSchema, calculatorSchema, faqSchema } from "@/components/seo/schema";
 import CalcSection from "@/components/calculators/CalcSection";
 import SliderField from "@/components/calculators/SliderField";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
@@ -50,6 +50,10 @@ const FAQ_ITEMS = [
   {
     q: "How does the planner split my money between goals?",
     a: "Each month, every goal gets the amount it needs to be ready by its date, starting with the soonest. When a goal is reached, its money moves on to the others. If the dates can't all be met, the planner keeps the most important ones it can and tells you when the rest will be ready.",
+  },
+  {
+    q: "How much of my income can I put towards goals?",
+    a: "Take your monthly income and subtract your needs, your wants and any extra loan payments. What remains is what's free for goals. If it's below zero, you're spending more than you earn, so close that gap first. If you've saved a budget here, the planner works this out for you.",
   },
   {
     q: "Why not just fund my most important goal first?",
@@ -230,10 +234,11 @@ export default function FinancialGoalPlannerPage() {
       />
       <Seo
         title="Financial Goal Planner: Split Your Monthly Budget"
-        description="Plan several money goals at once: enter your goals and monthly budget, and see what to save for each one every month and when it will be ready."
+        description="See how much of your income is really free for goals, then split it: what to save for each goal every month, and when each one will be ready. Free."
         path="/financial-goal-planner"
         keywords="financial goal planner, goal optimizer, budget allocation tool, multi-goal planning"
         jsonLd={[
+          calculatorSchema({ name: "Financial Goal Planner", description: "Split one monthly amount across several goals and see the month each one is ready.", path: "/financial-goal-planner" }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
             { name: "Tools", path: "/tools" },
