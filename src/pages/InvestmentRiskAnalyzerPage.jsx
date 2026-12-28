@@ -7,6 +7,7 @@ import BudgetStrip from "@/components/plan/BudgetStrip";
 import PlanBanner from "@/components/plan/PlanBanner";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
+import MyInvestments from "@/components/risk/MyInvestments";
 import CrashTest from "@/components/risk/CrashTest";
 import RiskAnswers from "@/components/risk/RiskAnswers";
 import RiskHoldings from "@/components/risk/RiskHoldings";
@@ -19,7 +20,8 @@ import { currencies } from "@/data/currencies";
 import { RISK_TEST } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
 import { computeFinancialHealth, getFinancialProfile } from "@/engine/financialProfile";
-import { checkupState, myBudget } from "@/services/tools/budgetLink";
+import { checkupState, holdingsOf, investmentsOf, myBudget, saveItem } from "@/services/tools/budgetLink";
+import { loadPlan as loadBudget } from "@/services/tools/budgetPlan";
 import { thisMonth } from "@/services/tools/months";
 import {
   LEVELS,
@@ -27,6 +29,8 @@ import {
   QUESTIONS,
   YEARS_COUNT,
   blankTest,
+  syncHoldings,
+  withHoldings,
   deleteTest,
   isComplete,
   leftToAnswer,
@@ -129,7 +133,21 @@ export default function InvestmentRiskAnalyzerPage() {
     const budget = myBudget();
     return budget && checkupState(budget);
   });
-  const [own, setOwn] = useState(loadTest);
+  const [budget, setBudget] = useState(() => loadBudget(now));
+  const investments = investmentsOf(budget);
+  const holdings = holdingsOf(budget);
+  // A test of the money in the budget, or null when it doesn't know any.
+  const fresh = () => {
+    if (!holdings) return null;
+    const cushion = cushionFrom(profile);
+    const blank = blankTest(0);
+    if (cushion !== null) blank.answers.cushion = cushion;
+    return withHoldings(blank, holdings);
+  };
+  const [own, setOwn] = useState(() => {
+    const test = loadTest();
+    return test ? syncHoldings(test, holdings) : fresh();
+  });
   const [example, setExample] = useState(() => ({ currency, test: exampleTest(currency) }));
   const [canSave, setCanSave] = useState(true);
   const [riding, setRiding] = useState(false);
@@ -160,6 +178,26 @@ export default function InvestmentRiskAnalyzerPage() {
     if (window.innerWidth < 1024) document.getElementById("risk-stage")?.scrollIntoView({ block: "start" });
   };
 
+  const changeInvestment = (id, patch) => {
+    const next = saveItem(id, patch);
+    if (!next) return;
+    setBudget(next);
+    const worth = holdingsOf(next);
+    if (own && worth) {
+      const synced = syncHoldings(own, worth);
+      setOwn(synced);
+      setCanSave(saveTest(synced));
+    }
+    setRiding(false);
+  };
+  const useMine = () => {
+    const next = withHoldings(own ?? fresh(), holdings);
+    setOwn(next);
+    setCanSave(saveTest(next));
+    setRiding(false);
+    toStage();
+  };
+
   const startOwn = () => {
     const blank = blankTest(exampleAmount(RISK_TEST.amount, currency));
     const cushion = cushionFrom(profile);
@@ -172,7 +210,7 @@ export default function InvestmentRiskAnalyzerPage() {
   };
   const startOver = () => {
     deleteTest();
-    setOwn(null);
+    setOwn(fresh());
     setExample({ currency, test: exampleTest(currency) });
     setRiding(false);
   };
@@ -226,6 +264,20 @@ export default function InvestmentRiskAnalyzerPage() {
         </p>
 
         <PlanBanner isExample={isExample} canSave={canSave} what="answers" noun="test" onStart={startOwn} onReset={startOver} />
+        {investments.length > 0 && (
+          <MyInvestments
+            list={investments}
+            linked={!isExample && test.linked}
+            onItem={changeInvestment}
+            onUse={useMine}
+            onRide={() => {
+              setRiding(true);
+              document.getElementById("risk-stage")?.scrollIntoView({ block: "start" });
+            }}
+            symbol={symbol}
+            fmt={fmt}
+          />
+        )}
         {checkup && <BudgetStrip {...CHECKUP_STRIPS[checkup]} />}
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -290,7 +342,7 @@ export default function InvestmentRiskAnalyzerPage() {
               </div>
               <PlanLevers title="What would raise your limit" intro="Changes to your situation, not your courage. A higher limit isn't better, only more room." levers={levers} />
               <div className="min-w-0 lg:col-span-2">
-                <RiskHoldings holdings={test.holdings} level={LEVELS[result.final]} onChange={(holdings) => change({ holdings })} fmt={fmt} symbol={symbol} isExample={isExample} now={now} />
+                <RiskHoldings holdings={test.holdings} level={LEVELS[result.final]} onChange={(next) => change({ holdings: next, linked: false })} fmt={fmt} symbol={symbol} isExample={isExample} now={now} />
               </div>
             </>
           )}

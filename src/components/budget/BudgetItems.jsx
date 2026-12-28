@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import NumberBox from "@/components/plan/NumberBox";
 import { card, field, green, ink, muted, panel } from "@/components/plan/styles";
 import { KINDS, MAX_ITEMS, monthly } from "@/services/tools/budgetPlan";
+import ItemDetails from "./ItemDetails";
 import { KIND, MORE_ITEMS } from "./kinds";
 
 function Row({ item, symbol, fmt, onChange, onRemove }) {
@@ -36,6 +37,7 @@ function Row({ item, symbol, fmt, onChange, onRemove }) {
         </select>
       </div>
       {item.every > 1 && item.amount > 0 && <p className={`mt-1.5 px-1 text-[12.5px] ${muted}`}>Set aside {fmt(monthly(item))} a month</p>}
+      <ItemDetails item={item} symbol={symbol} onChange={onChange} />
     </li>
   );
 }

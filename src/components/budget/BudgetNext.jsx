@@ -1,23 +1,30 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { card, green, ink, muted, panel } from "@/components/plan/styles";
-import { firePatch, lumpsOf, readBudget, retirementPatch } from "@/services/tools/budgetLink";
+import { firePatch, freeForGoals, lumpsOf, readBudget, retirementPatch } from "@/services/tools/budgetLink";
 
 /** Where this budget's numbers go next. */
 export default function BudgetNext({ plan, now, isExample, currency, fmt }) {
   const budget = readBudget(plan);
   if (!budget) return null;
-  const { forGoals, investing } = budget;
+  const { investing, loans, owed, worth } = budget;
+  const free = freeForGoals(budget);
   const { bonus, spare } = lumpsOf(plan, now);
   const lump = bonus?.amount ?? spare?.amount;
   const carry = (values) => ({ prefill: { currency, values } });
   const links = [
-    { to: "/money-calendar", name: "Money Calendar", title: "See what you can spend until payday", text: "Put these bills on their dates, and spot the tight days." },
+    { to: "/money-calendar", name: "Money Calendar", title: "See what you can spend until payday", text: "Your pay, needs, wants and savings are there. Add the dates." },
     {
       to: "/financial-goal-planner",
       name: "Goal Planner",
-      title: forGoals > 0 ? `Give ${fmt(forGoals)} a month a goal` : "Decide what to save for",
+      title: free > 0 ? `Give ${fmt(free)} a month a goal` : "See what's free for goals",
       text: "See the month each goal is ready.",
+    },
+    (loans > 0 || owed > 0) && {
+      to: "/debt-payoff-planner",
+      name: "Debt Payoff Planner",
+      title: owed > 0 ? `See when you clear ${fmt(owed)}` : "See when you're debt-free",
+      text: owed > 0 ? "Your loans are already there." : "Your loans are there. Add what you still owe.",
     },
     {
       to: "/sip-calculator",
@@ -35,14 +42,14 @@ export default function BudgetNext({ plan, now, isExample, currency, fmt }) {
       title: `See what ${fmt(lump)} becomes`,
       text: bonus ? "Your latest bonus, invested once." : "What you had left over, invested once.",
     },
-    { to: "/financial-health-checkup", name: "Health Checkup", title: "Get your score out of 100", text: "Income, spending and loan payments come from here." },
-    { to: "/investment-risk-analyzer", name: "Risk Analyzer", title: "Check how much risk you can take", text: "It uses your budget through your health checkup." },
+    { to: "/financial-health-checkup", name: "Health Checkup", title: "Get your score out of 100", text: "Filled in from here, with every month you've recorded." },
+    { to: "/investment-risk-analyzer", name: "Risk Analyzer", title: worth > 0 ? `Put your ${fmt(worth)} through a crash` : "Put your investments through a crash", text: worth > 0 ? "Your investments are already there." : "Your investments are there. Add what they're worth." },
   ].filter(Boolean);
   return (
     <section className={`p-5 sm:p-7 ${card}`} aria-labelledby="budget-next">
       <h2 id="budget-next" className={`font-display text-[20px] font-bold tracking-[-0.01em] ${ink}`}>Use this budget in your other plans</h2>
       <p className={`mt-1 max-w-[70ch] text-[13.5px] leading-6 ${muted}`}>
-        {isExample ? "Once you start your own budget, these tools offer its numbers, so you don't type them twice." : "These numbers carry over, so you don't type them twice. Your saved plans don't change until you say so."}
+        {isExample ? "Once you start your own budget, its numbers show up in these tools, so you don't type them twice." : "Your numbers are already in these tools, so you don't type them twice."}
       </p>
       <ul className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {links.map((l) => (

@@ -12,6 +12,7 @@ import { monthlyReminder, toCsv } from "./planFiles.js";
 //         importance, color, linkedTo }], monthly, stepUp, order,
 //         lump: { amount, month }, month, log: [{ month, deposits, lump }] }
 //  - month: the next month to save in
+//  - follow: `monthly` is whatever the budget has free for goals
 //  - due: the month the money is needed
 //  - since: the month `target` was entered, where its price rises start from
 //  - linkedTo: the goal on the /goals page this one came from, if any
@@ -20,7 +21,7 @@ export const MAX_GOALS = 10;
 const OLD_RATES = { conservative: 5, moderate: 9, aggressive: 13 };
 
 export function emptyPlan(month) {
-  return { goals: [], monthly: 0, stepUp: 0, order: "ontime", lump: { amount: 0, month }, month, log: [] };
+  return { goals: [], monthly: 0, follow: false, stepUp: 0, order: "ontime", lump: { amount: 0, month }, month, log: [] };
 }
 
 export const newGoal = (month) => ({ name: "", target: 0, saved: 0, due: addMonths(month, 24), since: month, rate: 5, inflation: 0, importance: 2, linkedTo: null });
@@ -78,6 +79,7 @@ export function loadPlan(month) {
   return {
     goals: raw.goals.filter((g) => g && typeof g === "object").map((g, i) => cleanGoal(g, i, month, old)),
     monthly: amount(raw.monthly ?? raw.budget),
+    follow: raw.follow === true,
     stepUp: amount(raw.stepUp, 50),
     order: raw.order === "important" ? "important" : "ontime",
     lump: { amount: amount(raw.lump?.amount), month: isMonth(raw.lump?.month) ? raw.lump.month : month },

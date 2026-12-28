@@ -1,17 +1,12 @@
-// What the other tools can take from the visitor's saved budget, and the one
-// thing they can send back: a new monthly investment.
+// How the visitor's saved budget reaches the other tools, and what they send
+// back: a new monthly investment, what a loan still owes, what savings are worth.
 import { getFinancialProfile } from "../../engine/financialProfile.js";
-import { MAX_ITEMS, incomeIn, loadPlan, monthly, savePlan, sumUp } from "./budgetPlan.js";
+import { ASSET_KEYS, assetOf, isEmergency, isExtraDebt, isInvesting, isInvestment, isLoan, isLongTerm, maybeLoan } from "./budgetItems.js";
+import { MAX_ITEMS, incomeIn, loadPlan, monthly, newItem, savePlan, sumUp } from "./budgetPlan.js";
 import { addMonths, thisMonth } from "./months.js";
 
-const LOAN = /\b(loans?|emis?|mortgage|debts?|credit cards?)\b/i;
-const RENT = /\brent\b/i;
-const INVESTING = /\b(invest\w*|sips?|mutual funds?|index funds?|etfs?|stocks?|shares|equity)\b/i;
-
-const RETIRING = /\b(retire\w*|pension|superannuation|nps|ppf|epf|401\(?k\)?|ira)\b/i;
-
-const isInvesting = (i) => i.kind === "save" && INVESTING.test(i.name) && !LOAN.test(i.name);
 const sum = (items) => Math.round(items.reduce((total, i) => total + monthly(i), 0));
+const add = (items, key) => Math.round(items.reduce((total, i) => total + (i[key] ?? 0), 0));
 
 /**
  * A budget in the other tools' terms, all per month. `loans` counts only the
@@ -22,18 +17,24 @@ export function readBudget(plan) {
   if (!plan) return null;
   const { totals, used, left } = sumUp(plan);
   if (!(plan.pay > 0) || !(used > 0)) return null;
-  const needs = plan.items.filter((i) => i.kind === "need" && i.amount > 0 && LOAN.test(i.name));
+  const loans = plan.items.filter(isLoan);
   const months = plan.log.filter((e) => e.spent.save > 0);
   return {
     income: Math.round(plan.pay),
     spending: Math.round(totals.need + totals.want),
-    loans: sum(needs.filter((i) => !RENT.test(i.name))),
-    unclear: needs.find((i) => RENT.test(i.name))?.name ?? null,
+    needs: Math.round(totals.need),
+    wants: Math.round(totals.want),
+    loans: sum(loans),
+    owed: add(loans, "owed"),
+    unclear: plan.items.find((i) => maybeLoan(i) && i.amount > 0)?.name ?? null,
     // Extra debt payments are savings in a budget, but they don't reach a goal.
-    forGoals: sum(plan.items.filter((i) => i.kind === "save" && !LOAN.test(i.name))),
+    forGoals: sum(plan.items.filter((i) => i.kind === "save" && !isExtraDebt(i))),
+    extraDebt: sum(plan.items.filter(isExtraDebt)),
     investing: sum(plan.items.filter(isInvesting)),
     // Money that stays invested until work stops.
-    longTerm: sum(plan.items.filter((i) => isInvesting(i) || (i.kind === "save" && RETIRING.test(i.name) && !LOAN.test(i.name)))),
+    longTerm: sum(plan.items.filter(isLongTerm)),
+    emergency: add(plan.items.filter(isEmergency), "worth"),
+    worth: add(plan.items.filter(isInvestment), "worth"),
     left: Math.round(left),
     saved: { months: months.length, amount: Math.round(months.reduce((total, e) => total + e.spent.save, 0)) },
   };
@@ -49,7 +50,15 @@ export const myBudget = () => readBudget(loadPlan(thisMonth()));
 export function checkupPatch(budget, profile) {
   const theirs = budget.unclear ? Math.round(Number(profile?.monthlyDebtPayments) || 0) : 0;
   const loans = Math.max(budget.loans, theirs);
-  return { monthlyIncome: budget.income, monthlyExpenses: budget.spending, ...(loans > 0 ? { monthlyDebtPayments: loans } : {}) };
+  // A budget may not know everything owned or owed, so it never lowers a total.
+  const least = (key, value) => (value > 0 ? { [key]: Math.max(value, Math.round(Number(profile?.[key]) || 0)) } : {});
+  return {
+    monthlyIncome: budget.income,
+    monthlyExpenses: budget.spending,
+    ...filled({ monthlyDebtPayments: loans, emergencyFundAmount: budget.emergency }),
+    ...least("totalAssets", budget.worth + budget.emergency),
+    ...least("totalLiabilities", budget.owed),
+  };
 }
 
 export const matchesCheckup = (budget, profile) => Object.entries(checkupPatch(budget, profile)).every(([key, value]) => Math.round(Number(profile?.[key]) || 0) === value);
@@ -95,7 +104,7 @@ export function withInvesting(plan, amount) {
   const mine = plan.items.filter(isInvesting);
   if (!mine.length) {
     if (plan.items.length >= MAX_ITEMS) return null;
-    return { ...plan, items: [...plan.items, { id: `sip_${Date.now()}`, name: "Investments", kind: "save", amount, every: 1 }] };
+    return { ...plan, items: [...plan.items, newItem({ id: `sip_${Date.now()}`, name: "Investments", kind: "save", amount })] };
   }
   const first = mine.find((i) => i.every === 1) ?? mine[0];
   const others = mine.filter((i) => i !== first).reduce((total, i) => total + monthly(i), 0);
@@ -109,4 +118,28 @@ export function saveInvesting(amount) {
   const before = loadPlan(thisMonth());
   const next = before && withInvesting(before, amount);
   return next && savePlan(next) ? before : null;
+}
+
+/**
+ * What goals can have each month: what's saved for them, plus anything left
+ * over, less any overspend. Below zero, the budget itself is short.
+ */
+export const freeForGoals = (budget) => budget.forGoals + budget.left;
+
+/** The investments in a budget: [{ id, name, monthly, worth, asset }]. */
+export const investmentsOf = (plan) =>
+  (plan?.items ?? []).filter((i) => isInvestment(i) && (i.amount > 0 || i.worth > 0)).map((i) => ({ id: i.id, name: i.name, monthly: monthly(i), worth: i.worth, asset: assetOf(i) }));
+
+/** What they're worth, by what they're held in. Null until one has a value. */
+export function holdingsOf(plan) {
+  const list = investmentsOf(plan).filter((i) => i.worth > 0);
+  return list.length ? Object.fromEntries(ASSET_KEYS.map((key) => [key, list.filter((i) => i.asset === key).reduce((total, i) => total + i.worth, 0)])) : null;
+}
+
+/** Changes one item in the saved budget. Returns the new budget, or null. */
+export function saveItem(id, patch) {
+  const plan = loadPlan(thisMonth());
+  if (!plan) return null;
+  const next = { ...plan, items: plan.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) };
+  return savePlan(next) ? next : null;
 }

@@ -12,6 +12,7 @@ import Answer from "@/components/calendar/Answer";
 import DayPanel, { PlanDates } from "@/components/calendar/DayPanel";
 import EntryForm from "@/components/calendar/EntryForm";
 import EntryList from "@/components/calendar/EntryList";
+import MonthTotals from "@/components/calendar/MonthTotals";
 import MonthGrid from "@/components/calendar/MonthGrid";
 import SetAside from "@/components/calendar/SetAside";
 import Setup from "@/components/calendar/Setup";
@@ -40,6 +41,7 @@ import {
   savePlan,
   sumUp,
   taxIn,
+  syncBudget,
   withBudget,
 } from "@/services/tools/moneyCalendar";
 import { addMonths, monthName } from "@/services/tools/months";
@@ -55,7 +57,7 @@ const FAQ_ITEMS = [
   { q: "Do you connect to my bank?", a: "No. You type your balance yourself, and it stays in this browser. When you come back within a month, the calendar carries it forward using your bills and pay, and you can correct it in one tap." },
   { q: "How is the amount to set aside worked out?", a: "It takes every bill in the next 12 months that doesn't come monthly, and finds the smallest equal amount that covers each one by the time it's due, starting this month. A bill that's close needs more each month than one that's far away. Money you've already put aside is counted first." },
   { q: "Will FINAIW remind me?", a: "Not directly. Your dates stay in your browser, so we have no way to message you. Add them to your phone or computer calendar with one file, and that calendar reminds you." },
-  { q: "Do I have to type my bills again if I use the Budget Planner?", a: "No. If you've saved a budget on this device, one button brings in your pay and every item. A budget doesn't know dates, so you then pick the day, and the month for yearly bills. If your budget changes later, the calendar offers the new amounts and keeps your dates." },
+  { q: "Do I have to type my bills again if I use the Budget Planner?", a: "No. If you've saved a budget on this device, your pay and every item are already here. A budget doesn't know dates, so you pick the day, and the month for yearly bills. If an amount changes in your budget later, it changes here too and keeps its date." },
   { q: "How is this different from the Budget Planner?", a: "The Budget Planner shows an average month: how much goes to needs, wants and savings. This shows real months, so you can see that one of them has the insurance, the school fees and the holiday in it." },
   { q: "Is my calendar stored or shared?", a: "It's saved only in this browser, on this device, and isn't sent to FINAIW or anyone else. The calendar file you download leaves the amounts out. Clearing your browser deletes the calendar, and you can delete it yourself with Start over or from Settings." },
 ];
@@ -80,7 +82,6 @@ export default function MoneyCalendarPage() {
   const [today] = useState(() => localDate());
   const now = today.slice(0, 7);
   const dayNumber = Number(today.slice(8));
-  const [saved, setSaved] = useState(loadPlan);
   const [example, setExample] = useState(() => ({ currency, plan: exampleCalendar(currency, today) }));
   const [canSave, setCanSave] = useState(true);
   const [picked, setPicked] = useState(today);
@@ -91,6 +92,12 @@ export default function MoneyCalendarPage() {
   const [budget] = useState(() => {
     const b = loadBudget(now);
     return b && (b.pay > 0 || b.items.some((i) => i.amount > 0)) ? b : null;
+  });
+  // With a budget, the calendar starts from it rather than the example.
+  const fresh = () => budget && { ...withBudget(emptyPlan(), budget, now), tax: { who: currency === "INR" ? "salary" : "none", advance: false } };
+  const [saved, setSaved] = useState(() => {
+    const plan = loadPlan();
+    return plan ? syncBudget(plan, budget) : fresh();
   });
   const [plans] = useState(() => milestones(now));
   const [hideNews, setHideNews] = useState(false);
@@ -134,7 +141,7 @@ export default function MoneyCalendarPage() {
   };
   const startOver = () => {
     deletePlan();
-    setSaved(null);
+    setSaved(fresh());
     setExample({ currency, plan: exampleCalendar(currency, today) });
     show(today);
   };
@@ -154,7 +161,8 @@ export default function MoneyCalendarPage() {
     show(to === now ? today : `${to}-01`);
   };
   const news = saved ? budgetNews(saved, budget) : null;
-  const undated = saved ? needsMonth(saved) : [];
+  const noDates = saved && !saved.entries.some((e) => e.day > 0) && saved.entries.some((e) => e.budgetId);
+  const undated = saved && !noDates ? needsMonth(saved) : [];
   const showTax = currency === "INR" || plan.tax.who !== "none";
   const full = plan.entries.length >= MAX_ENTRIES;
   const usualExample = sumUp(example.plan, now, dayNumber);
@@ -201,6 +209,13 @@ export default function MoneyCalendarPage() {
             actions={[{ label: "Update from my budget", onClick: () => own(withBudget(saved, budget, now)) }, { label: "Not now", onClick: () => setHideNews(true) }]}
           />
         )}
+        {noDates && (
+          <BudgetStrip
+            title="Your pay, needs, wants and savings are here, from your budget."
+            note="Add the dates, and this shows what's free to spend and which day gets tight. Yearly bills appear once they have a month."
+            actions={[{ label: "Add the dates", onClick: () => setSheet({ setup: saved.entries }) }]}
+          />
+        )}
         {undated.length > 0 && (
           <p role="status" className="mt-4 rounded-2xl border border-[#b45309]/40 bg-[#fdf6e3] px-5 py-3.5 text-[14px] leading-6 text-[#111814] dark:border-[#f2c14e]/40 dark:bg-[#231d0c] dark:text-[#eef1ec]">
             <strong>Which month?</strong> {undated.map((e) => e.name || "Unnamed").join(", ")} {undated.length === 1 ? "isn't" : "aren't"} on the calendar yet.{" "}
@@ -229,6 +244,7 @@ export default function MoneyCalendarPage() {
               </div>
               <Pills options={[{ id: "month", label: "Month" }, { id: "year", label: "Whole year" }]} value={view} onChange={setView} label="Show" />
             </div>
+            {view === "month" && <MonthTotals month={open} fmt={fmt} />}
             {view === "month" ? (
               <div className="mt-5 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
                 <div className="-mx-3 min-w-0 sm:mx-0">

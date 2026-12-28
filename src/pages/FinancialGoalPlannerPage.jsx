@@ -11,7 +11,7 @@ import GoalMonth from "@/components/goalplan/GoalMonth";
 import GoalOrder from "@/components/goalplan/GoalOrder";
 import GoalStage from "@/components/goalplan/GoalStage";
 import LumpField from "@/components/plan/LumpField";
-import BudgetStrip from "@/components/plan/BudgetStrip";
+import FreeForGoals from "@/components/goals/FreeForGoals";
 import PlanBanner from "@/components/plan/PlanBanner";
 import PlanLevers from "@/components/plan/PlanLevers";
 import PlanTable from "@/components/plan/PlanTable";
@@ -21,7 +21,8 @@ import { inYears } from "@/components/plan/time";
 import { currencies } from "@/data/currencies";
 import { GOALS, GOAL_BUDGET } from "@/data/toolExamples";
 import { useSettings } from "@/context/SettingsContext";
-import { myBudget } from "@/services/tools/budgetLink";
+import { myDebts } from "@/services/tools/budgetDebts";
+import { freeForGoals, myBudget } from "@/services/tools/budgetLink";
 import { affordableTarget, monthlyNeeded, planGoals } from "@/services/tools/goalPlanEngine";
 import {
   deletePlan,
@@ -138,14 +139,19 @@ export default function FinancialGoalPlannerPage() {
   const [sent] = useState(() => location.state?.importGoals ?? null);
 
   const [now] = useState(() => thisMonth());
+  const [budget] = useState(myBudget);
+  const [debts] = useState(() => (budget ? (myDebts(now)?.debts ?? []) : []));
+  const free = budget ? Math.max(0, freeForGoals(budget)) : 0;
+  // With a budget, a new plan starts from what it has free, not the example.
+  const fresh = () => (budget ? { ...emptyPlan(now), monthly: free, follow: true } : null);
   const [saved, setSaved] = useState(() => {
-    const plan = loadPlan(now);
+    const loaded = loadPlan(now) ?? fresh();
+    const plan = loaded?.follow && budget ? { ...loaded, monthly: free } : loaded;
     if (sent?.length) return importGoals(plan ?? emptyPlan(now), sent, nextColor);
     return plan && syncLinked(plan);
   });
   const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
   const [canSave, setCanSave] = useState(true);
-  const [budget] = useState(myBudget);
   const [editing, setEditing] = useState(null);
   const [at, setAt] = useState(0);
 
@@ -172,7 +178,9 @@ export default function FinancialGoalPlannerPage() {
   };
   // Trying things on the example stays on the example. Entering or editing a
   // goal makes the plan theirs.
-  const change = (patch) => {
+  const change = (changes) => {
+    // An amount chosen here is theirs, and stops following the budget.
+    const patch = "monthly" in changes ? { follow: false, ...changes } : changes;
     if (saved) own({ ...plan, ...patch });
     else {
       setExample({ currency, plan: { ...plan, ...patch } });
@@ -185,14 +193,14 @@ export default function FinancialGoalPlannerPage() {
     own({ ...plan, goals: [...plan.goals, { ...newGoal(plan.month), id, name, color: nextColor(plan.goals) }] });
     setEditing(id);
   };
-  const startOwn = (monthly = 0) => {
-    own({ ...emptyPlan(now), monthly });
+  const startOwn = () => {
+    own(emptyPlan(now));
     setEditing(null);
     document.getElementById("planner-goals")?.scrollIntoView({ block: "start" });
   };
   const startOver = () => {
     deletePlan();
-    setSaved(null);
+    setSaved(fresh());
     setExample({ currency, plan: examplePlan(currency, now) });
     setEditing(null);
     setAt(0);
@@ -251,24 +259,7 @@ export default function FinancialGoalPlannerPage() {
         </p>
 
         <PlanBanner isExample={isExample} canSave={canSave} what="goals" onStart={() => startOwn()} onReset={startOver} />
-        {budget?.forGoals > 0 && (
-          <BudgetStrip
-            matched={!isExample && plan.monthly === budget.forGoals}
-            title={
-              !isExample && plan.monthly === budget.forGoals
-                ? `This plan uses what your budget saves: ${fmt(budget.forGoals)} a month.`
-                : `Your budget saves ${fmt(budget.forGoals)} a month.${isExample ? "" : ` This plan uses ${fmt(plan.monthly)}.`}`
-            }
-            note={budget.investing > 0 && `That includes ${fmt(budget.investing)} you invest. Use a lower amount if it isn't meant for these goals.`}
-            actions={
-              isExample
-                ? [{ label: `Start my plan with ${fmt(budget.forGoals)}`, onClick: () => startOwn(budget.forGoals) }]
-                : plan.monthly === budget.forGoals
-                  ? []
-                  : [{ label: `Use ${fmt(budget.forGoals)}`, onClick: () => change({ monthly: budget.forGoals }) }]
-            }
-          />
-        )}
+        {budget && <FreeForGoals budget={budget} debts={debts} following={plan.follow === true} monthly={plan.monthly} onUse={() => change({ monthly: free, follow: true })} fmt={fmt} />}
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="lg:order-2 lg:sticky lg:top-[88px]">

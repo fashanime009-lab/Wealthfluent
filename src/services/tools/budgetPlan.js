@@ -1,17 +1,22 @@
 import { getItem, removeItem, setItem } from "../../utils/safeStorage.js";
 import { exampleAmount } from "../../utils/exampleAmounts.js";
 import { BUDGET } from "../../data/toolExamples.js";
+import { ASSET_KEYS } from "./budgetItems.js";
+import { yearLabel, yearOf } from "./financialYear.js";
 import { addMonths, isMonth, monthName } from "./months.js";
 import { monthlyReminder, toCsv } from "./planFiles.js";
 
 // The Budget Planner's saved plan. It lives only in this browser.
 //
 // plan: { pay, payFrom, incomes: [{ id, month, kind, amount }], rule,
-//         items: [{ id, name, kind, amount, every }], log }
+//         items: [{ id, name, kind, amount, every, owed, rate, worth, asset }], log }
 //  - pay:   the monthly income the budget is built on
 //  - payFrom: "typed", or "lowest"/"average" of the recorded months
 //  - kind:  "need", "want" or "save"
 //  - every: how many months one payment covers (1, 3 or 12)
+//  - owed, rate:   for a loan, what's left to pay and its interest a year
+//  - worth, asset: for savings, what they're worth today and what they're in.
+//    All four are null until the visitor fills them in.
 //  - log:   [{ month, pay, spent: { need, want, save }, planned: { ... } }]
 //    `planned` is null for a month from before the plan: see plannedFor.
 export const BUDGET_KEY = "finaiw-budget-planner";
@@ -31,6 +36,8 @@ export const RULES = [
   { id: "70-20-10", label: "70/20/10", need: 70, want: 20, save: 10 },
 ];
 export const ruleOf = (plan) => RULES.find((r) => r.id === plan.rule) ?? RULES[0];
+
+export const newItem = (item) => ({ name: "", amount: 0, every: 1, owed: null, rate: null, worth: null, asset: null, ...item });
 
 const STARTERS = [
   ["need", "Rent or home loan"],
@@ -52,7 +59,7 @@ export const starterPlan = () => ({
   payFrom: "typed",
   incomes: [],
   rule: RULES[0].id,
-  items: STARTERS.map(([kind, name, every = 1], i) => ({ id: `s_${i}`, kind, name, amount: 0, every })),
+  items: STARTERS.map(([kind, name, every = 1], i) => newItem({ id: `s_${i}`, kind, name, every })),
   log: [],
 });
 
@@ -62,7 +69,7 @@ export function examplePlan(currency, now) {
     payFrom: "typed",
     incomes: [],
     rule: RULES[0].id,
-    items: BUDGET.items.map((item, i) => ({ id: `e_${i}`, every: 1, ...item, amount: exampleAmount(item.amount, currency) })),
+    items: BUDGET.items.map((item, i) => newItem({ id: `e_${i}`, ...item, amount: exampleAmount(item.amount, currency) })),
     log: [],
   };
   const spent = Object.fromEntries(KINDS.map((k) => [k, exampleAmount(BUDGET.spent[k], currency)]));
@@ -70,6 +77,7 @@ export function examplePlan(currency, now) {
 }
 
 const amount = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0);
+const known = (v, most = 1e12) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.min(most, amount(v)));
 const three = (o) => Object.fromEntries(KINDS.map((k) => [k, amount(o?.[k])]));
 
 /** A plan we can trust, from anything read back in, or null if it isn't one. */
@@ -92,6 +100,10 @@ function cleanPlan(raw, now) {
         kind: i.kind,
         amount: amount(i.amount),
         every: EVERY.includes(i.every) ? i.every : 1,
+        owed: known(i.owed),
+        rate: known(i.rate, 100),
+        worth: known(i.worth),
+        asset: ASSET_KEYS.includes(i.asset) ? i.asset : null,
       })),
     log: (Array.isArray(raw.log) ? raw.log : [])
       .filter((e) => e && isMonth(e.month))
@@ -123,8 +135,10 @@ const total = (list) => list.reduce((sum, i) => sum + i.amount, 0);
 
 /**
  * The regular income recorded in the last 12 months, month by month. Bonuses
- * are left out because they aren't certain, and this month because it may not
- * be complete yet, unless it's all there is. Null with nothing recent.
+ * are left out because they aren't certain (`withBonus` has them), and this
+ * month because it may not be complete yet, unless it's all there is. Months
+ * recorded with no income count in the average, but can't be the lowest: a
+ * budget can't be built on nothing. Null with nothing recent.
  */
 export function incomeStats(plan, now) {
   const from = addMonths(now, -12);
@@ -135,7 +149,17 @@ export function incomeStats(plan, now) {
   if (Object.keys(byMonth).length > 1) delete byMonth[now];
   const months = Object.values(byMonth);
   if (!months.length) return null;
-  return { count: months.length, lowest: Math.min(...months), best: Math.max(...months), average: Math.round(months.reduce((a, b) => a + b, 0) / months.length) };
+  const earned = months.filter((m) => m > 0);
+  const all = months.reduce((a, b) => a + b, 0);
+  const bonus = total(plan.incomes.filter((i) => i.kind === "bonus" && i.month >= from && i.month <= now && (i.month < now || now in byMonth)));
+  return {
+    count: months.length,
+    empty: months.length - earned.length,
+    lowest: earned.length ? Math.min(...earned) : 0,
+    best: Math.max(...months),
+    average: Math.round(all / months.length),
+    withBonus: Math.round((all + bonus) / months.length),
+  };
 }
 
 /** Keeps `pay` in step with the recorded months when the plan follows them. */
@@ -167,25 +191,39 @@ export function balanceOf({ income, spent, planned }) {
   };
 }
 
-/** Everything recorded, newest first: [{ year, months: [{ month, income, spent }], income, saved, left }]. */
-export function yearsOf(plan) {
+const spentOn = (months, kind) => months.reduce((sum, m) => sum + (m.spent?.[kind] ?? 0), 0);
+
+/**
+ * Everything recorded, by year, newest first. A year starts in month `start`
+ * (4 for April to March). Averages are over the months that have the number:
+ * [{ year, label, months: [{ month, income, spent, left }], income, need,
+ *    want, saved, left, filled, average: { income, need, want, saved } }].
+ */
+export function yearsOf(plan, start = 1) {
   const years = {};
   for (const month of new Set([...plan.log, ...plan.incomes].map((e) => e.month))) {
     const entry = plan.log.find((e) => e.month === month);
     // With no spending noted, count only income that was really recorded.
     const income = entry ? incomeIn(plan, month).amount : total(plan.incomes.filter((i) => i.month === month));
     const left = entry ? leftOf(income, entry.spent) : null;
-    (years[month.slice(0, 4)] ??= []).push({ month, income, spent: entry?.spent ?? null, left });
+    (years[yearOf(month, start)] ??= []).push({ month, income, spent: entry?.spent ?? null, left });
   }
   return Object.entries(years)
-    .map(([year, months]) => ({
-      year,
-      months: months.sort((a, b) => b.month.localeCompare(a.month)),
-      income: months.reduce((sum, m) => sum + m.income, 0),
-      saved: months.reduce((sum, m) => sum + (m.spent?.save ?? 0), 0),
-      left: months.some((m) => m.spent) ? months.reduce((sum, m) => sum + (m.left ?? 0), 0) : null,
-    }))
-    .sort((a, b) => b.year.localeCompare(a.year));
+    .map(([year, months]) => {
+      const filled = months.filter((m) => m.spent).length;
+      const sums = { income: months.reduce((sum, m) => sum + m.income, 0), need: spentOn(months, "need"), want: spentOn(months, "want"), saved: spentOn(months, "save") };
+      const each = (v) => (filled ? v / filled : null);
+      return {
+        year,
+        label: yearLabel(Number(year), start),
+        months: months.sort((a, b) => b.month.localeCompare(a.month)),
+        ...sums,
+        left: filled ? months.reduce((sum, m) => sum + (m.left ?? 0), 0) : null,
+        filled,
+        average: { income: sums.income / months.length, need: each(sums.need), want: each(sums.want), saved: each(sums.saved) },
+      };
+    })
+    .sort((a, b) => b.year - a.year);
 }
 
 /** Everything the page shows about a plan. Shares are % of pay, or null with no pay. */
@@ -216,7 +254,7 @@ export function addToSavings(plan, more) {
   if (more <= 0) return plan;
   const at = plan.items.findIndex((i) => i.kind === "save" && i.every === 1);
   if (at >= 0) return { ...plan, items: plan.items.map((i, n) => (n === at ? { ...i, amount: i.amount + more } : i)) };
-  return { ...plan, items: [...plan.items, { id: "savings", name: "Savings", kind: "save", amount: more, every: 1 }] };
+  return { ...plan, items: [...plan.items, newItem({ id: "savings", name: "Savings", kind: "save", amount: more })] };
 }
 
 /**
@@ -275,7 +313,7 @@ export function logMonth(plan, month, spent, now) {
 export const KIND_NAMES = { need: "Needs", want: "Wants", save: "Savings" };
 const EVERY_NAMES = { 1: "every month", 3: "every 3 months", 12: "every year" };
 
-export function budgetCsv(plan) {
+export function budgetCsv(plan, start = 1) {
   const money = (v) => Math.round(v * 100) / 100;
   const { totals, targets, left } = sumUp(plan);
   const share = (v) => (plan.pay > 0 ? Math.round((v / plan.pay) * 1000) / 10 : "");
@@ -291,8 +329,11 @@ export function budgetCsv(plan) {
       ? [
           [],
           ["Month", "Income", "Needs", "Wants", "Saved", "Left"],
-          ...yearsOf(plan).flatMap((y) => y.months.map((m) => [monthName(m.month, "short"), money(m.income), ...KINDS.map((k) => (m.spent ? money(m.spent[k]) : "")), m.spent ? money(m.left) : ""])),
+          ...yearsOf(plan, start).flatMap((y) => y.months.map((m) => [monthName(m.month, "short"), money(m.income), ...KINDS.map((k) => (m.spent ? money(m.spent[k]) : "")), m.spent ? money(m.left) : ""])),
         ]
+      : []),
+    ...(plan.log.length || plan.incomes.length
+      ? [[], [start === 1 ? "Year" : "Financial year", "Income", "Needs", "Wants", "Saved", "Left"], ...yearsOf(plan, start).map((y) => [y.label, money(y.income), ...(y.filled ? [money(y.need), money(y.want), money(y.saved), money(y.left)] : ["", "", "", ""])])]
       : []),
     ...(plan.incomes.length
       ? [[], ["Month", "Income from", "Amount"], ...[...plan.incomes].sort((a, b) => b.month.localeCompare(a.month)).map((i) => [monthName(i.month, "short"), INCOME_KINDS[i.kind], money(i.amount)])]

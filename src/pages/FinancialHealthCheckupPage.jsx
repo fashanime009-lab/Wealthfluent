@@ -5,6 +5,7 @@ import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
 import CalcSection from "@/components/calculators/CalcSection";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 import HealthHistory from "@/components/health/HealthHistory";
+import HealthMonths from "@/components/health/HealthMonths";
 import HealthInputs from "@/components/health/HealthInputs";
 import HealthNext from "@/components/health/HealthNext";
 import HealthStage from "@/components/health/HealthStage";
@@ -85,7 +86,10 @@ export default function FinancialHealthCheckupPage() {
   const [checkups, setCheckups] = useState(getCheckups);
   const [own, setOwn] = useState(() => {
     const saved = getFinancialProfile();
-    return saved && typeof saved === "object" ? amountsOf(saved) : null;
+    if (saved && typeof saved === "object") return amountsOf(saved);
+    // Nothing saved yet: start from the budget rather than the example.
+    const mine = myBudget();
+    return mine && { ...EMPTY, ...checkupPatch(mine) };
   });
   const [example, setExample] = useState(() => ({ currency, profile: exampleProfile(currency) }));
   const [failed, setFailed] = useState(false);
@@ -199,13 +203,13 @@ export default function FinancialHealthCheckupPage() {
             matched={fromBudget}
             title={
               fromBudget
-                ? "Money in and money out match your budget."
-                : `Your budget has ${fmt(budget.income)} coming in and ${fmt(budget.spending)} going out a month${budget.loans > 0 ? `, with ${fmt(budget.loans)} of loan payments` : ""}.`
+                ? "These numbers match your budget."
+                : `Your budget has ${fmt(budget.income)} coming in and ${fmt(budget.spending)} going out a month${budget.loans > 0 ? `, with ${fmt(budget.loans)} of loan payments` : ""}${budget.owed > 0 ? ` and ${fmt(budget.owed)} owed` : ""}.`
             }
             note={
               budget.unclear && !(!isExample && profile.monthlyDebtPayments > budget.loans)
                 ? `If "${budget.unclear}" is a loan, add it to loan payments yourself.`
-                : !fromBudget && "It fills in the monthly numbers. The totals are yours to add."
+                : "Check the totals: add anything your budget doesn't have, like property."
             }
             actions={fromBudget ? [] : [{ label: "Use my budget numbers", onClick: useBudget }]}
           />
@@ -249,6 +253,8 @@ export default function FinancialHealthCheckupPage() {
             />
           </div>
         </div>
+
+        <HealthMonths now={now} currency={currency} fmt={fmt} />
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
           {ready && <HealthNext profile={profile} last={last} fmt={fmt} step={step} />}

@@ -188,11 +188,30 @@ export function compare(holdings, mix) {
   return { total, rows, own: Object.fromEntries(rows.map((r) => [r.key, r.percent])) };
 }
 
+// ---- What the visitor's budget says they own ----
+
+const totalOf = (holdings) => ASSETS.reduce((sum, a) => sum + holdings[a.key], 0);
+
+/** Puts these holdings in the test, and tests that amount of money. */
+export const withHoldings = (test, holdings) => ({ ...test, holdings, amount: totalOf(holdings), linked: true });
+
+/** Keeps a linked test, or one with nothing entered, in step with the budget. */
+export function syncHoldings(test, holdings) {
+  const had = totalOf(test.holdings);
+  if (!holdings || (!test.linked && had > 0)) return test;
+  return { ...withHoldings(test, holdings), amount: test.linked && test.amount !== had ? test.amount : totalOf(holdings) };
+}
+
+/** What a year like 2008 did to one kind of holding, in percent. */
+export const CRASH_YEAR = 2008;
+const crash = MARKET_YEARS.find((row) => row[0] === CRASH_YEAR);
+export const crashOn = (asset) => crash[ASSETS.findIndex((a) => a.key === asset) + 1];
+
 // ---- Saving ----
 
 export const RISK_KEY = "finaiw-risk-test";
 export const NO_HOLDINGS = { shares: 0, bonds: 0, gold: 0, cash: 0 };
-export const blankTest = (amount) => ({ amount, answers: { choices: [] }, holdings: NO_HOLDINGS, month: null });
+export const blankTest = (amount) => ({ amount, answers: { choices: [] }, holdings: NO_HOLDINGS, linked: false, month: null });
 
 const money = (v) => (Number.isFinite(Number(v)) ? Math.min(1e12, Math.max(0, Number(v))) : 0);
 
@@ -215,6 +234,7 @@ export function loadTest() {
       amount: money(saved.amount),
       answers,
       holdings: Object.fromEntries(ASSETS.map((a) => [a.key, money(saved.holdings?.[a.key])])),
+      linked: saved.linked === true,
       month: isMonth(saved.month) ? saved.month : null,
     };
   } catch {
