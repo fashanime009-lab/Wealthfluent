@@ -15,6 +15,7 @@ import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 
 const FAQ_ITEMS = [
+  { q: "How do I calculate my net worth?", a: "Add up everything you own (cash, savings, investments, retirement accounts, property and vehicles at today's value), then subtract everything you owe (home loan, car loan, credit cards, other loans). The result is your net worth." },
   { q: "Should I include my home in net worth?", a: "Yes, as an asset at its current market value, with any outstanding mortgage counted as a liability. Some people track net worth with and without the primary home separately, since it's illiquid and not usually meant to be sold." },
   { q: "Is a negative net worth bad?", a: "Common early in careers — student loans or a recent home purchase can put net worth below zero temporarily. What matters is the trend: is it moving toward positive over time?" },
   { q: "How often should I recalculate my net worth?", a: "Quarterly or annually is enough for most people. Checking daily or weekly just tracks market noise rather than genuine progress." },
@@ -127,7 +128,9 @@ savingsCertificate: 0,
   const partialLiquidAssets = sumOf(PARTLY_LIQUID_KEYS);
   const illiquidAssets = sumOf(ILLIQUID_KEYS);
 
-  // Worked example for the body copy.
+  // Worked examples for the body copy.
+  const exampleAssets = inr(5000000);
+  const exampleDebts = inr(2000000);
   const exampleHome = inr(5000000);
   const exampleLoan = inr(3500000);
 
@@ -135,14 +138,15 @@ savingsCertificate: 0,
   return (
     <>
       <Seo
-        title="Net Worth Calculator – Track Your Financial Health"
-        description="Calculate your net worth by listing all assets and liabilities. Understand your financial position with clear asset and liability analysis."
+        title="Net Worth Calculator: Calculate Your Net Worth in 1 Minute (Free)"
+        appendSiteName={false}
+        description="Free net worth calculator. Add what you own, subtract what you owe, and see your net worth instantly, in any currency. No sign-up, nothing leaves your device."
         path="/networth-calculator"
         keywords="net worth calculator, financial health, assets, liabilities, debt ratio"
         jsonLd={[
         calculatorSchema({
           name: "Net Worth Calculator",
-          description: "Calculate your net worth by listing all assets and liabilities. Understand your financial position with clear asset and liability analysis.",
+          description: "Free net worth calculator. Add what you own, subtract what you owe, and see your net worth instantly, in any currency. No sign-up, nothing leaves your device.",
           path: "/networth-calculator",
         }),
         faqSchema(FAQ_ITEMS.map((f) => ({ question: f.q, answer: f.a }))),
@@ -286,6 +290,24 @@ savingsCertificate: 0,
               </p>
             </CalcSection>
 
+            <CalcSection title="How to calculate your net worth">
+              <p>
+                <strong className={calcStrongClass}>Net worth = total assets − total liabilities</strong>
+              </p>
+              <ol className="list-decimal space-y-2 pl-5">
+                <li>List everything you own at today&apos;s value.</li>
+                <li>List everything you owe.</li>
+                <li>Subtract what you owe from what you own.</li>
+              </ol>
+              <p>
+                For example, assets of {formatCurrency(exampleAssets, currency)} − debts of {formatCurrency(exampleDebts, currency)} = a net
+                worth of {formatCurrency(exampleAssets - exampleDebts, currency)}.
+              </p>
+              <p>
+                Negative is common early on, especially with a home or education loan. What matters is that it rises each year.
+              </p>
+            </CalcSection>
+
             <CalcSection title="What to count as an asset, and at what value">
               <p>
                 Count everything you own that has a cash value, at the price it would sell for today, not what you
@@ -382,9 +404,8 @@ savingsCertificate: 0,
 
             <CalcSection title="How to Use This Calculator">
               <ol className="list-decimal space-y-2 pl-5">
-                <li>Enter all your assets in the left column (bank balances, investments, real estate, etc.).</li>
-                <li>Enter all your liabilities in the right column (loans, credit card dues, taxes, etc.).</li>
-                <li>Your net worth and debt ratio update automatically.</li>
+                <li>Replace the sample figures with your own, and enter 0 for anything you don&apos;t have.</li>
+                <li>Your net worth and debt ratio update as you type.</li>
                 <li>Use the liquidity breakdown to see how easily you can access your wealth.</li>
               </ol>
             </CalcSection>
