@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
-import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
+import { breadcrumbSchema, calculatorSchema, faqSchema } from "@/components/seo/schema";
 import CalcSection from "@/components/calculators/CalcSection";
 import SliderField from "@/components/calculators/SliderField";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
@@ -45,6 +45,7 @@ const FAQ_ITEMS = [
   { q: "Why do snowball and avalanche sometimes take the same number of months?", a: "When your extra payment is large relative to your balances, both strategies clear everything at close to the same pace — the difference is mainly in total interest paid, and in which debt disappears first (a real psychological factor snowball is built around)." },
   { q: "Which is better, snowball or avalanche?", a: "Avalanche always pays the same or less total interest, because the most expensive debt shrinks first. Snowball can pay a little more interest but clears small debts sooner, and those early wins help many people keep going. If the interest difference is small, pick the one you'll actually stick to." },
   { q: "Should I invest or pay off debt first?", a: "Compare the loan's interest rate with what you can realistically earn after tax. Credit card debt at 36% a year beats almost any investment return, so clear it first. A home loan at 8 to 9% is a closer call. The debt vs invest verdict on FINAIW works through that decision with your own numbers." },
+  { q: "Do I have to type in loans that are already in my budget?", a: "No. Loans in your saved Budget Planner show up here by themselves. If you add what you owe or the interest rate in one place, it appears in the other too." },
   { q: "Does the order I enter debts in matter?", a: "No. The plan sorts them itself: smallest balance first for snowball, highest interest rate first for avalanche." },
   { q: "What if my payments don't even cover the interest?", a: "Then the balance grows however long you pay. The planner tells you when that happens and works out the extra amount a month that would clear everything within 10 years." },
   { q: "Is my debt information stored or shared?", a: "Your plan is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices. You can delete it with Start over, or from Settings." },
@@ -174,10 +175,11 @@ export default function DebtPayoffPlannerPage() {
       />
       <Seo
         title="Debt Payoff Planner: Snowball vs Avalanche"
-        description="List your debts and compare snowball vs avalanche payoff month by month: total interest, your debt-free date and which strategy wins for your numbers."
+        description="List your loans and cards and compare snowball vs avalanche month by month: total interest, your debt-free date and which one wins. Free, no signup."
         path="/debt-payoff-planner"
         keywords="debt payoff calculator, debt snowball calculator, debt avalanche calculator, debt payoff strategy, pay off multiple debts"
         jsonLd={[
+          calculatorSchema({ name: "Debt Payoff Planner", description: "Compare the snowball and avalanche methods month by month and see your debt-free date.", path: "/debt-payoff-planner" }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
             { name: "Tools", path: "/tools" },

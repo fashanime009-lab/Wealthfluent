@@ -48,6 +48,8 @@ const FAQ_ITEMS = [
   { q: "Is a loan payment a need or savings?", a: "The payment you must make is a need, because missing it has consequences. Anything you choose to pay on top counts as savings, since it reduces what you owe faster." },
   { q: "Where do yearly bills go?", a: "Choose \"a year\" or \"every 3 months\" next to the amount. The planner turns it into a monthly figure and adds up how much to set aside, so an insurance premium or a holiday doesn't wreck one month." },
   { q: "What if my income changes every month?", a: "Record each month's income, with its month and year, and the planner can build your budget on your lowest or your average month from the last year. Lowest is safer. In a better month, send the extra to your emergency fund first, then to your goals, and only then to wants." },
+  { q: "How do I work out my average monthly income?", a: "Add up what came in over the months you're counting, then divide by the number of months, including any month when nothing came in. Leaving out empty months makes the average too high. Keep bonuses separate, because you can't count on them every month." },
+  { q: "Can I see my income and spending by financial year?", a: "Yes. Record your months and the planner adds up income, needs, wants, savings and what's left for each year. In Indian rupees and British pounds the year starts in April, in Australian dollars in July, and in US dollars in January." },
   { q: "Where do I put a yearly bonus?", a: "Add it as a \"Bonus or one-off\" in the month it arrives. It counts in that month's balance and in the year's total, but not in your monthly budget, because a bonus isn't certain. Send it to savings or an expensive debt before anything else." },
   { q: "Does my budget work with the other tools?", a: "Yes. The Money Calendar shows your pay, needs, wants and savings. The Goal Planner uses what's really free each month. The Debt Payoff Planner lists your loans, with the interest and balance you enter here. The Risk Analyzer puts your investments through a crash. The Health Checkup takes your totals and shows each month you've recorded. The SIP, Retirement, FIRE and Lumpsum calculators offer your numbers at the press of a button. It all stays in your browser." },
   { q: "Is my budget stored or shared?", a: "Your budget is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices unless you download a backup and restore it there. Clearing your browser deletes it. You can also delete it with Start over, or from Settings." },
@@ -155,7 +157,7 @@ export default function BudgetPlannerPage() {
       />
       <Seo
         title="50/30/20 Budget Planner: Free Monthly Calculator"
-        description="Free budget planner: enter your take-home pay and bills, see your needs, wants and savings against the 50/30/20 rule, and what to do on payday. No signup."
+        description="Free budget planner: split your pay by the 50/30/20 rule, record income and spending by month, and see totals for each financial year. No signup."
         path={PATH}
         keywords="budget planner, 50/30/20 rule calculator, 50 30 20 budget, monthly budget planner, budget calculator, salary budget planner"
         jsonLd={[

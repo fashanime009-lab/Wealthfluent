@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
-import { breadcrumbSchema, faqSchema } from "@/components/seo/schema";
+import { breadcrumbSchema, calculatorSchema, faqSchema } from "@/components/seo/schema";
 import CalcSection from "@/components/calculators/CalcSection";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 import HealthHistory from "@/components/health/HealthHistory";
@@ -36,6 +36,10 @@ const FAQ_ITEMS = [
   {
     q: "What does debt-to-income mean in this score?",
     a: "Your monthly loan payments (home, car, personal loans and cards) as a share of your monthly income after tax. At 20% or less you get full marks, and the points fall steadily to 0 at 50%. If you don't enter your payments, the score uses the total you owe against a year's income instead, which is harsher on long loans such as a home loan.",
+  },
+  {
+    q: "Can I see my money in and out for each month?",
+    a: "Yes. Record your months in the Budget Planner, and this page lists money in, money out, needs, wants, savings and what's left for each one, with totals for the year.",
   },
   {
     q: "How often should I check my financial health?",
@@ -159,10 +163,11 @@ export default function FinancialHealthCheckupPage() {
       />
       <Seo
         title="Financial Health Checkup: Your Score Out of 100"
-        description="Get a financial health score out of 100 from your savings rate, emergency fund, debt-to-income and net worth. See what to do next and track it over time."
+        description="Get a financial health score out of 100 from your savings, emergency fund, debt and net worth, with your money in and out for every month. Free."
         path="/financial-health-checkup"
         keywords="financial health score, financial checkup, financial wellness score, personal finance score calculator"
         jsonLd={[
+          calculatorSchema({ name: "Financial Health Checkup", description: "A financial health score out of 100 from savings, emergency fund, debt and net worth.", path: "/financial-health-checkup" }),
           breadcrumbSchema([
             { name: "Home", path: "/" },
             { name: "Tools", path: "/tools" },
