@@ -10,6 +10,7 @@ import DebtList from "@/components/debt/DebtList";
 import DebtMonth from "@/components/debt/DebtMonth";
 import DebtOrder from "@/components/debt/DebtOrder";
 import DebtStage from "@/components/debt/DebtStage";
+import BudgetStrip from "@/components/plan/BudgetStrip";
 import LumpField from "@/components/plan/LumpField";
 import PlanBanner from "@/components/plan/PlanBanner";
 import PlanLevers from "@/components/plan/PlanLevers";
@@ -20,6 +21,8 @@ import { inYears } from "@/components/plan/time";
 import { DEBT_EXTRA } from "@/data/toolExamples";
 import { currencies } from "@/data/currencies";
 import { useSettings } from "@/context/SettingsContext";
+import { addLoans, loansToAdd, myDebts, planFromBudget, saveDebts } from "@/services/tools/budgetDebts";
+import { loadPlan as loadBudget } from "@/services/tools/budgetPlan";
 import { compareDebtStrategies, extraNeeded } from "@/services/tools/debtPayoffStrategy";
 import {
   clearedDebts,
@@ -28,11 +31,9 @@ import {
   emptyPlan,
   examplePlan,
   freedUp,
-  loadPlan,
   markPaid,
   planCsv,
   run,
-  savePlan,
   undoPaid,
 } from "@/services/tools/debtPlan";
 import { monthName, thisMonth } from "@/services/tools/months";
@@ -98,7 +99,9 @@ export default function DebtPayoffPlannerPage() {
   const inr = (rupees) => exampleAmount(rupees, currency);
 
   const [now] = useState(() => thisMonth());
-  const [saved, setSaved] = useState(() => loadPlan(now));
+  const [saved, setSaved] = useState(() => myDebts(now));
+  const [budget, setBudget] = useState(() => loadBudget(now));
+  const [hidden, setHidden] = useState(false);
   const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
   const [canSave, setCanSave] = useState(true);
   const [editing, setEditing] = useState(null);
@@ -113,7 +116,8 @@ export default function DebtPayoffPlannerPage() {
   const own = (next) => {
     if (!saved) trackEvent("debt_plan_started");
     setSaved(next);
-    setCanSave(savePlan(next));
+    setCanSave(saveDebts(next));
+    setBudget(loadBudget(now));
     setAt(0);
   };
   // Trying things on the example stays on the example. Entering a debt makes
@@ -138,7 +142,7 @@ export default function DebtPayoffPlannerPage() {
   };
   const startOver = () => {
     deletePlan();
-    setSaved(null);
+    setSaved(planFromBudget(budget, now));
     setExample({ currency, plan: examplePlan(currency, now) });
     setEditing(null);
     setAt(0);
@@ -157,6 +161,8 @@ export default function DebtPayoffPlannerPage() {
     };
   }, [plan, currency]);
 
+  const linked = isExample ? [] : plan.debts.filter((d) => d.budgetId);
+  const toAdd = isExample ? [] : loansToAdd(plan, budget);
   const finished = !sums && plan.log.length > 0;
   const levers = sums ? findLevers({ plan, debts, result: sums.result, fmt, change }) : [];
 
@@ -197,6 +203,21 @@ export default function DebtPayoffPlannerPage() {
         </p>
 
         <PlanBanner isExample={isExample} canSave={canSave} what="debts" onStart={startOwn} onReset={startOver} />
+        {!hidden && toAdd.length > 0 && (
+          <BudgetStrip
+            title={`Your budget has ${toAdd.length === 1 ? "a loan that isn't" : `${toAdd.length} loans that aren't`} here: ${toAdd.map((i) => i.name).join(", ")}.`}
+            note="One with the same name as a debt below is matched to it, not added twice."
+            actions={[{ label: "Add from my budget", onClick: () => own(addLoans(plan, budget)) }, { label: "Not now", onClick: () => setHidden(true) }]}
+          />
+        )}
+        {linked.length > 0 && (
+          <BudgetStrip
+            matched
+            title={linked.length === 1 ? `${linked[0].name || "This loan"} comes from your budget.` : `${linked.length} loans come from your budget.`}
+            note={linked.some((d) => !(d.balance > 0) && !clearedIds.has(d.id)) ? "Add what you still owe and the interest rate below. They're saved in your budget too." : "A change here or there shows in both."}
+            actions={[{ label: "Open my budget", to: "/budget-planner" }]}
+          />
+        )}
 
         <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="lg:order-2 lg:sticky lg:top-[88px]">

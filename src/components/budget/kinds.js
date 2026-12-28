@@ -8,7 +8,7 @@ export const KIND = {
 export const UNUSED = "#8a968f";
 
 export const MORE_ITEMS = {
-  need: ["Rent or home loan", "Groceries", "Bills and phone", "Transport", "Insurance", "School fees", "Medicine", "Loan payments"],
+  need: ["Rent or home loan", "Groceries", "Bills and phone", "Transport", "Insurance", "School fees", "Medicine", "Home loan EMI", "Car loan EMI", "Personal loan EMI", "Credit card payment"],
   want: ["Eating out", "Shopping", "Subscriptions", "Travel", "Hobbies", "Gifts and festivals"],
-  save: ["Emergency fund", "Investments", "Retirement", "Extra debt payments"],
+  save: ["Emergency fund", "Investments", "Mutual funds SIP", "PPF or NPS", "Fixed deposits", "Gold", "Retirement", "Extra debt payments"],
 };

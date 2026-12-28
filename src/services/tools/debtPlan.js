@@ -9,7 +9,7 @@ import { monthlyReminder, toCsv } from "./planFiles.js";
 // paying them off, and the payments ticked off so far. It lives only in this
 // browser.
 //
-// plan: { debts: [{ id, name, balance, rate, minPayment, color }], extra,
+// plan: { debts: [{ id, name, balance, rate, minPayment, color, budgetId? }], extra,
 //         strategy, lump: { amount, month }, month, log: [{ month, paid,
 //         interest, lump, before }] }
 //  - month: the next payment to make
@@ -46,6 +46,7 @@ const cleanDebts = (debts) =>
       rate: Math.min(100, amount(d.rate)),
       minPayment: amount(d.minPayment),
       color: Number.isInteger(d.color) ? d.color : i,
+      ...(typeof d.budgetId === "string" ? { budgetId: d.budgetId } : {}),
     }));
 
 // The planner used to save its own example on the first visit. Someone who

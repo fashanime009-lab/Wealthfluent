@@ -3,7 +3,8 @@ import { exampleAmount } from "../../utils/exampleAmounts.js";
 import { BUDGET, CALENDAR } from "../../data/toolExamples.js";
 import { TAX_DATES, TAX_WHO } from "../../data/taxDatesIndia.js";
 import { getCheckups } from "../../engine/financialProfile.js";
-import { loadPlan as loadDebts, run as runDebts } from "./debtPlan.js";
+import { myDebts } from "./budgetDebts.js";
+import { run as runDebts } from "./debtPlan.js";
 import { goalName, loadPlan as loadGoals } from "./goalPlan.js";
 import { CHECK_EVERY } from "./healthPlan.js";
 import { addMonths, isMonth, monthsBetween, pad, thisMonth } from "./months.js";
@@ -11,7 +12,7 @@ import { calendarFile } from "./planFiles.js";
 
 // The Money Calendar's saved plan. It lives only in this browser.
 //
-// plan: { entries: [{ id, name, kind, amount, every, month, day, budgetId }],
+// plan: { entries: [{ id, name, kind, amount, every, month, day, budgetId, group, seen }],
 //         pot, tax: { who, advance }, balance: { amount, on } | null, paid }
 //  - kind:  "in" (income), "out" (a bill or spending) or "save"
 //  - every: months between payments (1, 3, 6 or 12), or 0 for once
@@ -19,6 +20,8 @@ import { calendarFile } from "./planFiles.js";
 //           knows a bill is yearly, but not which month.
 //  - day:   1 to 31, or 0 for no fixed day (groceries)
 //  - budgetId: the Budget Planner item it came from, if any
+//  - group:  "need" or "want", for an entry the budget sorted
+//  - seen:   the budget's { amount, every } when it was last taken from there
 //  - balance: what the visitor said was in their account, and on which date
 //  - paid:  { "entryId@2027-01-05": "2027-01-04" }: due date, then when ticked
 //  - pot:   already put aside for the bills that don't come monthly
@@ -35,7 +38,7 @@ export function examplePlan(currency, now) {
   const pay = { id: "e_pay", name: "Salary", kind: "in", amount: amount(BUDGET.pay), every: 1, month: now, day: CALENDAR.payday, budgetId: null };
   const items = BUDGET.items.map((item, i) => {
     const { day = 0, inMonths = 0 } = CALENDAR.when[item.name] ?? {};
-    return { id: `e_${i}`, name: item.name, kind: item.kind === "save" ? "save" : "out", amount: amount(item.amount), every: item.every ?? 1, month: addMonths(now, inMonths), day, budgetId: null };
+    return { id: `e_${i}`, name: item.name, kind: item.kind === "save" ? "save" : "out", amount: amount(item.amount), every: item.every ?? 1, month: addMonths(now, inMonths), day, budgetId: null, group: item.kind === "save" ? null : item.kind };
   });
   return { ...emptyPlan(), entries: [pay, ...items], tax: { who: currency === "INR" ? "salary" : "none", advance: false } };
 }
@@ -58,6 +61,8 @@ function cleanPlan(raw) {
         month: isMonth(e.month) ? e.month : null,
         day: Number.isInteger(e.day) && e.day >= 0 && e.day <= 31 ? e.day : 0,
         budgetId: typeof e.budgetId === "string" ? e.budgetId : null,
+        group: e.group === "need" || e.group === "want" ? e.group : null,
+        seen: e.seen ? { amount: amount(e.seen.amount), every: EVERY.includes(e.seen.every) ? e.seen.every : 1 } : null,
       })),
     pot: amount(raw.pot),
     tax: { who: TAX_WHO.some((w) => w.id === raw.tax?.who) ? raw.tax.who : "none", advance: raw.tax?.advance === true },
@@ -103,7 +108,7 @@ export function milestones(now = thisMonth()) {
   const list = [];
   const goals = loadGoals(now);
   for (const g of goals?.goals ?? []) if (g.target > g.saved) list.push({ id: `goal-${g.id}`, month: g.due, name: `${goalName(g)}: money needed`, to: "/financial-goal-planner" });
-  const debts = loadDebts(now);
+  const debts = myDebts(now);
   const months = debts && runDebts(debts)?.months;
   if (months) list.push({ id: "debt-free", month: addMonths(debts.month, months - 1), name: "Debt-free, on your plan", to: "/debt-payoff-planner" });
   const last = getCheckups().at(-1);
@@ -162,12 +167,38 @@ export function sumUp(plan, now, today) {
 
 // ---- The Budget Planner's items
 
-const fromItem = (item) => ({ name: item.name, kind: item.kind === "save" ? "save" : "out", amount: item.amount, every: item.every });
+const fromItem = (item) => ({ name: item.name, kind: item.kind === "save" ? "save" : "out", amount: item.amount, every: item.every, group: item.kind === "save" ? null : item.kind });
 
 /** The budget as calendar entries, without the dates it doesn't know. */
 function budgetEntries(budget) {
   const items = budget.items.filter((i) => i.amount > 0).map((i) => ({ budgetId: i.id, ...fromItem(i) }));
-  return budget.pay > 0 ? [{ budgetId: "pay", name: "Take-home pay", kind: "in", amount: budget.pay, every: 1 }, ...items] : items;
+  return budget.pay > 0 ? [{ budgetId: "pay", name: "Take-home pay", kind: "in", amount: budget.pay, every: 1, group: null }, ...items] : items;
+}
+
+const agrees = (a, b) => !!a && a.amount === b.amount && a.every === b.every;
+const taken = (entry, b) => ({ ...entry, amount: b.amount, every: b.every, group: b.group, seen: { amount: b.amount, every: b.every } });
+
+/**
+ * Follows the budget: an amount that changed there changes here, unless the
+ * visitor gave it another amount on the calendar.
+ */
+export function syncBudget(plan, budget) {
+  const byId = Object.fromEntries((budget ? budgetEntries(budget) : []).map((b) => [b.budgetId, b]));
+  return {
+    ...plan,
+    entries: plan.entries.map((e) => {
+      const b = byId[e.budgetId];
+      if (!b) return e;
+      return agrees(e.seen, e) || agrees(e, b) ? taken(e, b) : { ...e, group: b.group };
+    }),
+  };
+}
+
+/** One month's money, split the way the budget splits it. */
+export function monthSplit({ items }) {
+  const of = (test) => items.filter(test).reduce((total, e) => total + e.amount, 0);
+  const parts = { in: of((e) => e.kind === "in"), need: of((e) => e.group === "need" && e.kind === "out"), want: of((e) => e.group === "want" && e.kind === "out"), other: of((e) => e.kind === "out" && !e.group), save: of((e) => e.kind === "save") };
+  return { ...parts, left: parts.in - parts.need - parts.want - parts.other - parts.save };
 }
 
 /** What the budget has that the calendar doesn't: { added, changed }, as counts. */
@@ -176,7 +207,7 @@ export function budgetNews(plan, budget) {
   const list = budget ? budgetEntries(budget) : [];
   return {
     added: list.filter((b) => !mine[b.budgetId]).length,
-    changed: list.filter((b) => mine[b.budgetId] && (mine[b.budgetId].amount !== b.amount || mine[b.budgetId].every !== b.every)).length,
+    changed: list.filter((b) => mine[b.budgetId] && !agrees(mine[b.budgetId], b) && !agrees(mine[b.budgetId].seen, b)).length,
   };
 }
 
@@ -184,9 +215,9 @@ export function budgetNews(plan, budget) {
 export function withBudget(plan, budget, now) {
   const list = budgetEntries(budget);
   const byId = Object.fromEntries(list.map((b) => [b.budgetId, b]));
-  const kept = plan.entries.map((e) => (byId[e.budgetId] ? { ...e, amount: byId[e.budgetId].amount, every: byId[e.budgetId].every } : e));
+  const kept = plan.entries.map((e) => (byId[e.budgetId] ? taken(e, byId[e.budgetId]) : e));
   const have = new Set(kept.map((e) => e.budgetId));
-  const added = list.filter((b) => !have.has(b.budgetId)).map((b) => ({ id: `b_${b.budgetId}`, day: 0, month: b.every === 1 ? now : null, ...b }));
+  const added = list.filter((b) => !have.has(b.budgetId)).map((b) => ({ id: `b_${b.budgetId}`, day: 0, month: b.every === 1 ? now : null, ...taken(b, b) }));
   return { ...plan, entries: [...kept, ...added].slice(0, MAX_ENTRIES) };
 }
 

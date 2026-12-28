@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { X } from "lucide-react";
 import NumberBox from "@/components/plan/NumberBox";
-import { card, green, ink, muted, panel } from "@/components/plan/styles";
-import { KINDS, balanceOf, incomeIn, logMonth, plannedFor, ruleOf, yearsOf } from "@/services/tools/budgetPlan";
+import { card, ink, muted, panel } from "@/components/plan/styles";
+import { KINDS, balanceOf, incomeIn, logMonth, plannedFor, ruleOf } from "@/services/tools/budgetPlan";
 import { addMonths, monthName } from "@/services/tools/months";
 import Balance from "./Balance";
 import MonthYear from "./MonthYear";
+import YearSplit from "./YearSplit";
 import { KIND } from "./kinds";
 
 function words(kind, value, byRule) {
@@ -41,50 +41,8 @@ function Result({ kind, spent, planned, byRule, value, target, fmt }) {
   );
 }
 
-function History({ plan, month, onPick, onSave, fmt }) {
-  const years = yearsOf(plan);
-  if (!years.length) return null;
-  return (
-    <div className="mt-6 border-t border-[#111814]/10 pt-5 dark:border-[#eef1ec]/10">
-      <h3 className={`text-[15px] font-bold ${ink}`}>Your months</h3>
-      <div className="mt-3 space-y-2">
-        {years.map((y, i) => (
-          <details key={y.year} open={i === 0} className={`px-4 py-3 ${panel}`}>
-            <summary className={`cursor-pointer text-[14px] font-semibold ${ink}`}>
-              {y.year}
-              <span className={`ml-2 text-[12.5px] font-normal ${muted}`}>
-                {fmt(y.income)} in{y.left !== null && `, ${fmt(y.saved)} saved`}
-              </span>
-            </summary>
-            <ul className="mt-2 divide-y divide-[#111814]/8 dark:divide-[#eef1ec]/10">
-              {y.months.map((m) => (
-                <li key={m.month} className="flex items-center gap-2 py-1">
-                  <button type="button" onClick={() => onPick(m.month)} aria-current={m.month === month} className="min-h-11 min-w-0 flex-1 text-left">
-                    <span className={`block text-[13.5px] font-semibold ${m.month === month ? green : ink}`}>{monthName(m.month)}</span>
-                    <span className={`block text-[12px] ${muted}`}>
-                      {fmt(m.income)} in{m.spent ? `, ${fmt(m.spent.need + m.spent.want)} spent, ${fmt(m.spent.save)} saved` : ". Add what you spent"}
-                    </span>
-                  </button>
-                  {m.spent && (
-                    <>
-                      <Balance value={m.left} fmt={fmt} className="text-[14px]" />
-                      <button type="button" onClick={() => onSave({ ...plan, log: plan.log.filter((e) => e.month !== m.month) })} aria-label={`Remove spending for ${monthName(m.month)}`} className={`grid h-9 w-9 flex-none place-items-center rounded-full ${muted}`}>
-                        <X size={15} />
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** How a month really went: what's left of each part, and of the month's income. */
-export default function MonthCheck({ plan, now, isExample, symbol, fmt, onSave, onStart }) {
+export default function MonthCheck({ plan, now, isExample, start, symbol, fmt, onSave, onStart }) {
   const [month, setMonth] = useState(() => addMonths(now, -1));
   const [draft, setDraft] = useState({});
   const saved = plan.log.find((e) => e.month === month);
@@ -100,7 +58,7 @@ export default function MonthCheck({ plan, now, isExample, symbol, fmt, onSave, 
     setDraft({});
   };
 
-  // From the list at the bottom, back up to that month's form.
+  // From the table at the bottom, back up to that month's form.
   const reopen = (m) => {
     pick(m);
     document.getElementById("month-balance")?.scrollIntoView({ block: "start" });
@@ -179,7 +137,12 @@ export default function MonthCheck({ plan, now, isExample, symbol, fmt, onSave, 
           <p className={`p-5 text-[14px] leading-6 ${panel} ${muted}`}>Fill in the three amounts, and your balance for {monthName(month)} shows up here.</p>
         )}
       </div>
-      {!isExample && <History plan={plan} month={month} onPick={reopen} onSave={onSave} fmt={fmt} />}
+      {!isExample && (plan.log.length > 0 || plan.incomes.length > 0) && (
+        <div className="mt-7 border-t border-[#111814]/10 pt-6 dark:border-[#eef1ec]/10">
+          <h3 className={`font-display text-[19px] font-bold tracking-[-0.01em] ${ink}`}>{start === 1 ? "Your money by year" : "Your money by financial year"}</h3>
+          <YearSplit plan={plan} now={now} start={start} month={month} onPick={reopen} onRemove={(m) => onSave({ ...plan, log: plan.log.filter((e) => e.month !== m) })} fmt={fmt} />
+        </div>
+      )}
     </section>
   );
 }

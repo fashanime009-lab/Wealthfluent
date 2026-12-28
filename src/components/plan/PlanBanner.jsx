@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { card, ink, muted } from "./styles";
 
-/** Says whether this is the example or the visitor's own saved plan (or test). */
+/**
+ * Says whether this is the example or the visitor's own saved plan (or test).
+ * Leave out onReset when there is nothing saved here to delete.
+ */
 export default function PlanBanner({ isExample, canSave, what, noun = "plan", onStart, onReset }) {
   const [resetting, setResetting] = useState(false);
   return (
@@ -42,7 +45,7 @@ export default function PlanBanner({ isExample, canSave, what, noun = "plan", on
                 Yes, delete my {noun}
               </button>
             </span>
-          ) : (
+          ) : onReset && (
             <button type="button" onClick={() => setResetting(true)} className={`h-10 text-[13.5px] font-semibold ${muted}`}>Start over</button>
           )}
         </>

@@ -24,6 +24,7 @@ import {
   examplePlan,
   loadPlan,
   monthly,
+  newItem,
   percent,
   ruleOf,
   savedAfterRise,
@@ -32,6 +33,7 @@ import {
   starterPlan,
   sumUp,
 } from "@/services/tools/budgetPlan";
+import { yearStart } from "@/services/tools/financialYear";
 import { thisMonth } from "@/services/tools/months";
 import { trackEvent } from "@/lib/analytics";
 import { formatCurrency } from "@/utils/currency";
@@ -46,8 +48,8 @@ const FAQ_ITEMS = [
   { q: "Is a loan payment a need or savings?", a: "The payment you must make is a need, because missing it has consequences. Anything you choose to pay on top counts as savings, since it reduces what you owe faster." },
   { q: "Where do yearly bills go?", a: "Choose \"a year\" or \"every 3 months\" next to the amount. The planner turns it into a monthly figure and adds up how much to set aside, so an insurance premium or a holiday doesn't wreck one month." },
   { q: "What if my income changes every month?", a: "Record each month's income, with its month and year, and the planner can build your budget on your lowest or your average month from the last year. Lowest is safer. In a better month, send the extra to your emergency fund first, then to your goals, and only then to wants." },
-  { q: "Where do I put a yearly bonus?", a: "Add it as a \"Bonus or one-off\" in the month it arrives. It counts in that month's balance, but not in your monthly budget, because a bonus isn't certain. Send it to savings or an expensive debt before anything else." },
-  { q: "Does my budget work with the other tools?", a: "Yes. Once you've saved a budget, the Goal Planner offers your monthly savings, the Financial Health Checkup offers your income, spending and loan payments, and the SIP, Retirement and FIRE calculators offer what you invest and spend. The Lumpsum Calculator offers your latest bonus, or what you had left over. The Risk Analyzer uses your checkup. The Money Calendar takes your pay and every item, and you add the dates. Your saved plans don't change until you press the button, and it all stays in your browser." },
+  { q: "Where do I put a yearly bonus?", a: "Add it as a \"Bonus or one-off\" in the month it arrives. It counts in that month's balance and in the year's total, but not in your monthly budget, because a bonus isn't certain. Send it to savings or an expensive debt before anything else." },
+  { q: "Does my budget work with the other tools?", a: "Yes. The Money Calendar shows your pay, needs, wants and savings. The Goal Planner uses what's really free each month. The Debt Payoff Planner lists your loans, with the interest and balance you enter here. The Risk Analyzer puts your investments through a crash. The Health Checkup takes your totals and shows each month you've recorded. The SIP, Retirement, FIRE and Lumpsum calculators offer your numbers at the press of a button. It all stays in your browser." },
   { q: "Is my budget stored or shared?", a: "Your budget is saved only in this browser, on this device. It isn't sent to FINAIW or anyone else, so it won't appear on your other devices unless you download a backup and restore it there. Clearing your browser deletes it. You can also delete it with Start over, or from Settings." },
 ];
 
@@ -105,6 +107,7 @@ export default function BudgetPlannerPage() {
   const fmt = (v) => formatCurrency(Math.round(v), currency, settings.compactNumbers);
   const symbol = (currencies.find((c) => c.code === currency) || currencies[0]).symbol;
 
+  const start = yearStart(currency);
   const [now] = useState(() => thisMonth());
   const [saved, setSaved] = useState(() => loadPlan(now));
   const [example, setExample] = useState(() => ({ currency, plan: examplePlan(currency, now) }));
@@ -192,7 +195,7 @@ export default function BudgetPlannerPage() {
               fmt={fmt}
               onPay={(pay) => own({ ...mine, pay, payFrom: "typed" })}
               onPayFrom={(payFrom) => own({ ...mine, payFrom })}
-              onAdd={(income) => own({ ...mine, incomes: [...mine.incomes, { id: `p_${Date.now()}`, ...income }] })}
+              onAdd={(list) => own({ ...mine, incomes: [...mine.incomes, ...list.map((income, n) => ({ id: `p_${Date.now()}_${n}`, ...income }))] })}
               onRemove={(id) => own({ ...mine, incomes: mine.incomes.filter((i) => i.id !== id) })}
             />
             <BudgetItems
@@ -202,7 +205,7 @@ export default function BudgetPlannerPage() {
               fmt={fmt}
               onItem={(id, patch) => own({ ...mine, items: mine.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) })}
               onRemove={(id) => own({ ...mine, items: mine.items.filter((i) => i.id !== id) })}
-              onAdd={(kind, name) => own({ ...mine, items: [...mine.items, { id: `i_${Date.now()}`, kind, name, amount: 0, every: 1 }] })}
+              onAdd={(kind, name) => own({ ...mine, items: [...mine.items, newItem({ id: `i_${Date.now()}`, kind, name })] })}
             />
           </div>
         </div>
@@ -215,10 +218,10 @@ export default function BudgetPlannerPage() {
         )}
         <div className="mt-6 space-y-6">
           {(sums.used > 0 || plan.log.length > 0 || plan.incomes.length > 0) && (
-            <MonthCheck key={isExample ? "example" : "own"} plan={plan} now={now} isExample={isExample} symbol={symbol} fmt={fmt} onSave={own} onStart={startOwn} />
+            <MonthCheck key={isExample ? "example" : "own"} plan={plan} now={now} isExample={isExample} start={start} symbol={symbol} fmt={fmt} onSave={own} onStart={startOwn} />
           )}
           <BudgetNext plan={plan} now={now} isExample={isExample} currency={currency} fmt={fmt} />
-          <Backup plan={plan} now={now} isExample={isExample} onRestore={own} />
+          <Backup plan={plan} start={start} now={now} isExample={isExample} onRestore={own} />
         </div>
 
         <div className="mx-auto mt-14 max-w-[860px]">

@@ -8,7 +8,7 @@ const button = `inline-flex h-10 items-center gap-1.5 rounded-full border border
 const LARGEST = 3_000_000;
 
 /** Take the budget away as a file, and bring it back. */
-export default function Backup({ plan, now, isExample, onRestore }) {
+export default function Backup({ plan, start, now, isExample, onRestore }) {
   const input = useRef(null);
   const [waiting, setWaiting] = useState(null);
   const [message, setMessage] = useState(null);
@@ -48,7 +48,7 @@ export default function Backup({ plan, now, isExample, onRestore }) {
           <Upload size={15} /> Restore a backup
         </button>
         <input ref={input} type="file" accept=".json,application/json" onChange={read} className="hidden" aria-label="Backup file" />
-        <button type="button" onClick={() => download("my-budget.csv", budgetCsv(plan), "text/csv")} className={button}>
+        <button type="button" onClick={() => download("my-budget.csv", budgetCsv(plan, start), "text/csv")} className={button}>
           <FileDown size={15} /> Spreadsheet
         </button>
       </div>
