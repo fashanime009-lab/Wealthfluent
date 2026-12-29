@@ -8,13 +8,22 @@ const HEIGHT = 630;
 
 const el = (type, style, children) => ({ type, props: { style, children } });
 
-function clampPercent(raw) {
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0 || n > 100) return null;
-  return Math.round(n * 10) / 10;
-}
+// One entry per folder of cards in dist/og/.
+const KINDS = {
+  "net-worth": {
+    label: "GLOBAL NET WORTH PERCENTILE",
+    line: "Free global net worth percentile calculator — any currency, no signup",
+    url: "finaiw.com/net-worth-percentile",
+  },
+  income: {
+    label: "GLOBAL INCOME PERCENTILE",
+    line: "Free global income percentile calculator — any currency, no signup",
+    url: "finaiw.com/income-percentile",
+  },
+};
 
-function buildCard(p) {
+function buildCard(p, kind = "net-worth") {
+  const { label, line, url } = KINDS[kind];
   return el(
     "div",
     {
@@ -34,7 +43,7 @@ function buildCard(p) {
         el("span", { fontSize: 40, fontWeight: 700, color: "#34d399" }, "AIW"),
       ]),
       el("div", { display: "flex", flexDirection: "column" }, [
-        el("span", { fontSize: 26, fontWeight: 700, color: "#34d399", letterSpacing: 1 }, "GLOBAL NET WORTH PERCENTILE"),
+        el("span", { fontSize: 26, fontWeight: 700, color: "#34d399", letterSpacing: 1 }, label),
         el(
           "span",
           { fontSize: 108, fontWeight: 700, color: "#ffffff", lineHeight: 1.05, marginTop: 12 },
@@ -43,16 +52,16 @@ function buildCard(p) {
         el(
           "span",
           { fontSize: 34, color: "rgba(238,241,236,0.75)", marginTop: 18 },
-          "Free global net worth percentile calculator — any currency, no signup"
+          line
         ),
       ]),
       el(
         "div",
         { display: "flex", alignItems: "center", fontSize: 28, color: "rgba(238,241,236,0.55)" },
-        "finaiw.com/net-worth-percentile"
+        url
       ),
     ]
   );
 }
 
-module.exports = { WIDTH, HEIGHT, clampPercent, buildCard };
+module.exports = { WIDTH, HEIGHT, KINDS, buildCard };

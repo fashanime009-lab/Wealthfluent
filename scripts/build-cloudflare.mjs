@@ -55,10 +55,12 @@ execFileSync(process.execPath, [path.join(ROOT, "scripts", "generate-og-images.m
 
 const ogSource = path.join(ROOT, ".cache", "og");
 cpSync(ogSource, path.join(DIST, "og"), { recursive: true });
-const count = readdirSync(path.join(DIST, "og", "net-worth")).length;
-if (count !== 1001) {
-  console.error(`❌ Expected 1001 share cards in dist/og/net-worth, found ${count}.`);
-  process.exit(1);
+for (const kind of ["net-worth", "income"]) {
+  const count = readdirSync(path.join(DIST, "og", kind)).length;
+  if (count !== 1001) {
+    console.error(`❌ Expected 1001 share cards in dist/og/${kind}, found ${count}.`);
+    process.exit(1);
+  }
 }
 // Embedded tools (/embed/:id) run inside other people's sites, so they
 // must never load AdSense (ads on a site that isn't ours, inside an iframe,
@@ -91,4 +93,4 @@ if (embedFiles.length === 0) {
   process.exit(1);
 }
 
-console.log(`✅ dist/ ready for Cloudflare (404.html, _headers, _redirects + ${slashRoutes.length} trailing-slash 301s, 1001 share cards, ${embedFiles.length} ad-free embed pages)`);
+console.log(`✅ dist/ ready for Cloudflare (404.html, _headers, _redirects + ${slashRoutes.length} trailing-slash 301s, 2002 share cards, ${embedFiles.length} ad-free embed pages)`);

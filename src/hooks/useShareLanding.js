@@ -7,14 +7,14 @@ import { trackEvent } from "@/lib/analytics";
 // valid. Generic across tools: pass the query param name this page uses
 // and a short context string to tell events from different tools apart.
 // Returns the parsed number (never the full precision an attacker-ish
-// value could carry — capped to 0 < n <= 100), or null when absent/bad.
+// value could carry — capped to 0.1 <= n <= 100, so never "top 0%"), or null when absent/bad.
 export default function useShareLanding(paramName, { context } = {}) {
   const [searchParams] = useSearchParams();
   const raw = searchParams.get(paramName);
 
   const value = useMemo(() => {
     const n = Number(raw);
-    return raw != null && Number.isFinite(n) && n > 0 && n <= 100 ? Math.round(n * 10) / 10 : null;
+    return raw != null && Number.isFinite(n) && n > 0 && n <= 100 ? Math.max(0.1, Math.round(n * 10) / 10) : null;
   }, [raw]);
 
   // Guards against StrictMode's dev-only double-invoked effects firing this

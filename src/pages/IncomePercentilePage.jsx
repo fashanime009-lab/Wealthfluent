@@ -99,7 +99,7 @@ export default function IncomePercentilePage() {
             <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
               {sharedTopPercent !== null && (
                 <p className="border border-[#047857]/30 bg-[#047857]/[0.08] px-4 py-3 text-[13.5px] font-semibold text-[#047857] dark:border-[#34d399]/25 dark:bg-[#34d399]/[0.08] dark:text-[#34d399]">
-                  Your friend earns more than the top {sharedTopPercent}% of the world. Where do you rank?
+                  Your friend is in the top {sharedTopPercent}% of the world by income. Where do you rank?
                 </p>
               )}
               <CalcField
@@ -159,7 +159,7 @@ export default function IncomePercentilePage() {
               {result.percentile !== null && (
                 <ShareResult
                   shareUrl={`${SITE_URL}/income-percentile/share?p=${result.topPercent}`}
-                  shareText={`I earn more than the top ${result.topPercent}% of the world — higher-earning than ${result.percentile}% of adults. Where do you rank?`}
+                  shareText={`I'm in the top ${result.topPercent}% of the world by income — higher-earning than ${result.percentile}% of adults. Where do you rank?`}
                   drawCard={(ctx, size) => drawIncomeShareCard(ctx, size, result)}
                   fileName="finaiw-income-percentile.png"
                   analyticsContext="income_percentile"
