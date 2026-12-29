@@ -14,6 +14,7 @@ import feedback from "../api/feedback.js";
 import newsletter from "../api/newsletter.js";
 import news from "../api/news.js";
 import netWorthShare from "../api/net-worth-share.js";
+import incomeShare from "../api/income-share.js";
 import { fromVercelHandler } from "./vercelAdapter.mjs";
 
 const HANDLERS = {
@@ -22,26 +23,30 @@ const HANDLERS = {
   "/api/newsletter": fromVercelHandler(newsletter),
   "/api/news": fromVercelHandler(news),
   "/api/net-worth-share": fromVercelHandler(netWorthShare),
-  // The URL people actually share, kept out of /api/.
+  // The URLs people actually share, kept out of /api/.
   "/net-worth-percentile/share": fromVercelHandler(netWorthShare),
+  "/income-percentile/share": fromVercelHandler(incomeShare),
 };
 
-// Same rounding as api/og/_card.js's clampPercent(), so the lookup lands
-// on the file scripts/generate-og-images.mjs wrote for this percentage.
+// Same rounding as api/lib/percentileShare.js's clampPercent(), so the
+// image always matches the shared title, and the lookup lands on the file scripts/generate-og-images.mjs wrote for this percentage.
 function ogKey(raw) {
   const n = Number(raw);
   if (!Number.isFinite(n) || n <= 0 || n > 100) return null;
-  return String(Math.round(n * 10) / 10);
+  return String(Math.max(0.1, Math.round(n * 10) / 10));
 }
 
 // Share cards are pre-rendered at build time (the free plan's 10 ms CPU
 // budget can't run satori + resvg per request); /api/og?p= stays the
-// public URL so existing share links keep their preview image.
+// public URL so existing share links keep their preview image. Income
+// cards add &type=income.
 async function serveOgImage(request, env) {
-  const key = ogKey(new URL(request.url).searchParams.get("p"));
+  const params = new URL(request.url).searchParams;
+  const key = ogKey(params.get("p"));
   if (key === null) return new Response("Missing or invalid p", { status: 400 });
 
-  const file = await env.ASSETS.fetch(new URL(`/og/net-worth/${key}.png`, request.url));
+  const folder = params.get("type") === "income" ? "income" : "net-worth";
+  const file = await env.ASSETS.fetch(new URL(`/og/${folder}/${key}.png`, request.url));
   if (!file.ok) return new Response("Image not found", { status: 404 });
 
   return new Response(file.body, {
