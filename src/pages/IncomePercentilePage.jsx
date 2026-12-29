@@ -7,9 +7,9 @@ import { formatCurrency } from "../utils/currency";
 import {
   calculateGlobalIncomePercentile,
   getIncomeReferenceThresholdsUSD,
-  USD_CONVERSION_RATES,
   MEDIAN_INCOME_USD,
 } from "../services/calculators/globalIncomePercentile";
+import { incomeIntlDollarsPerUnit } from "../services/calculators/globalRankConversion";
 import CalcField from "@/components/calculators/CalcField";
 import CalcResultPanel from "@/components/calculators/CalcResultPanel";
 import CalcStat from "@/components/calculators/CalcStat";
@@ -37,7 +37,7 @@ export default function IncomePercentilePage() {
 
   // Scale the default/slider range to whichever currency is active — same
   // reasoning as the net worth percentile page's own slider scaling.
-  const rate = USD_CONVERSION_RATES[currency] ?? 1;
+  const rate = incomeIntlDollarsPerUnit(currency);
   const scale = (usd) => Math.round(usd / rate);
   // The World Inequality Report / IMF reference figures quoted in the
   // methodology copy below were originally written in USD; usdFmt converts

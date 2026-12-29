@@ -6,9 +6,9 @@ import { formatCurrency } from "@/utils/currency";
 import {
   calculateGlobalWealthPercentile,
   getReferenceThresholdsUSD,
-  USD_CONVERSION_RATES,
   MEDIAN_DISPLAY_USD,
 } from "@/services/calculators/globalWealthPercentile";
+import { wealthUsdPerUnit } from "@/services/calculators/globalRankConversion";
 import CalcField from "@/components/calculators/CalcField";
 import CalcResultPanel from "@/components/calculators/CalcResultPanel";
 import CalcStat from "@/components/calculators/CalcStat";
@@ -37,7 +37,7 @@ export default function NetWorthPercentileCalculator({ compact = false, sharedTo
   // slider hardcoded in raw numbers looks absurd in JPY (millions) or
   // wrong in INR (lakhs), and this tool's whole point is a fair
   // comparison, so getting the input's scale right matters.
-  const rate = USD_CONVERSION_RATES[currency] ?? 1;
+  const rate = wealthUsdPerUnit(currency);
   const scale = (usd) => Math.round(usd / rate);
 
   const [netWorth, setNetWorth] = useState(() => scale(45000));

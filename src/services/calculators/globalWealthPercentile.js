@@ -1,3 +1,5 @@
+import { wealthUsdPerUnit } from "./globalRankConversion";
+
 // Where a net worth figure ranks among the world's adults.
 //
 // There is no live, per-person global wealth register — no tool anywhere
@@ -55,23 +57,6 @@ export function roundForDisplayUSD(usd) {
 // The world median as quoted on the site (≈ $15,000).
 export const MEDIAN_DISPLAY_USD = roundForDisplayUSD(MEDIAN_NET_WORTH_USD);
 
-// Approximate, fixed conversion to USD — NOT a live exchange rate, but a
-// real one: Federal Reserve H.10 noon buying rates, 18 Sep 2026. Good
-// enough to place a figure on a global curve; not precise enough for
-// anything that needs today's actual rate. (The previous table's INR
-// rate — ~83/$ — was stale enough by ~15% to move someone's result by a
-// meaningful number of percentile points; update this table periodically
-// rather than treating it as permanent.)
-export const USD_CONVERSION_RATES = {
-  USD: 1,
-  EUR: 1.15,
-  GBP: 1.34,
-  INR: 0.0104,
-  JPY: 0.0064,
-  AUD: 0.71,
-  CAD: 0.714,
-};
-
 // Abramowitz & Stegun 7.1.26 — accurate to ~1.5e-7, plenty for this.
 function erf(x) {
   const sign = x < 0 ? -1 : 1;
@@ -121,8 +106,7 @@ function bucketFor(percentile) {
 }
 
 export function calculateGlobalWealthPercentile({ netWorth, currencyCode }) {
-  const rate = USD_CONVERSION_RATES[currencyCode] ?? 1;
-  const netWorthUSD = (Number(netWorth) || 0) * rate;
+  const netWorthUSD = (Number(netWorth) || 0) * wealthUsdPerUnit(currencyCode);
   const rawPercentile = percentileFromNetWorth(netWorthUSD);
 
   if (rawPercentile === null) {

@@ -1,4 +1,4 @@
-import { USD_CONVERSION_RATES } from "./globalWealthPercentile";
+import { incomeIntlDollarsPerUnit } from "./globalRankConversion";
 
 // Where an annual income figure ranks among the world's adults.
 //
@@ -44,11 +44,6 @@ const MU = Math.log(MEAN_INCOME_USD) - (SIGMA * SIGMA) / 2;
 
 // The fitted curve's own 50th percentile — derived, not assumed. ≈ $13,900.
 export const MEDIAN_INCOME_USD = Math.exp(MU);
-
-// Same fixed, approximate USD conversion table as the net worth percentile
-// calculator — see globalWealthPercentile.js for its sourcing note. Shared
-// here rather than duplicated so the two pages never drift apart.
-export { USD_CONVERSION_RATES };
 
 // Abramowitz & Stegun 7.1.26 — accurate to ~1.5e-7, plenty for this.
 function erf(x) {
@@ -98,9 +93,9 @@ function bucketFor(percentile) {
   return "the lower-earning half of the world's adults";
 }
 
-export function calculateGlobalIncomePercentile({ income, currencyCode }) {
-  const rate = USD_CONVERSION_RATES[currencyCode] ?? 1;
-  const incomeUSD = (Number(income) || 0) * rate;
+// `pppFactors` is only for tests; pages use the shared table.
+export function calculateGlobalIncomePercentile({ income, currencyCode, pppFactors }) {
+  const incomeUSD = (Number(income) || 0) * incomeIntlDollarsPerUnit(currencyCode, pppFactors);
   const rawPercentile = percentileFromIncome(incomeUSD);
 
   if (rawPercentile === null) {
