@@ -123,10 +123,11 @@ async function runWealthAgeEdgeCases(browser, problems, retireeScores) {
           // a number input here — type() then appends to it instead of
           // replacing it (50000 + typed "0" silently became 500000). Select
           // via the DOM API directly instead, which is reliable.
-          await input.evaluate((el) => {
-            el.focus();
-            el.select();
-          });
+          await input.evaluate((el) => el.focus());
+          // Focusing turns the box from text into a number, which drops any
+          // selection made before it.
+          await page.waitForFunction((el) => el.type === "number", {}, input);
+          await input.evaluate((el) => el.select());
           await input.type(String(value));
           // Blur so the final onChange commits before we read the DOM.
           await page.keyboard.press("Tab");
@@ -197,10 +198,10 @@ async function main() {
           // the chunk finishes evaluating and the real inputs mount.
           await page.waitForSelector("input[type=range]", { timeout: 10000 });
 
-          // Headline result — the single CalcResultPanel readout styled
-          // in the shared green-on-dark instrument panel.
+          // Headline result: the big answer on the redesigned pages' dark
+          // stage, or the CalcResultPanel readout on the older ones.
           const headline = await page.evaluate(() => {
-            const p = Array.from(document.querySelectorAll("p")).find(
+            const p = document.querySelector("[aria-live] p.font-display.font-extrabold") ?? Array.from(document.querySelectorAll("p")).find(
               (el) => el.className.includes("font-mono-tech") && el.className.includes("text-[#34d399]")
             );
             return p ? p.textContent : null;
