@@ -102,7 +102,7 @@ export const CATEGORY_DATA = {
       { title: "Cost of Delay Calculator", desc: "What waiting a few years to start investing actually costs.", route: "/cost-of-delay-calculator", example: ({ inr, fmt }) => { const p = inr(10000); return `5-yr delay on ${fmt(p)}/mo → ${fmt(Math.round(p * 898))} less`; }, note: "New" },
       { title: "PPF Calculator", desc: "Maturity value of your Public Provident Fund contributions, India.", route: "/ppf-calculator", example: "₹1.5L/yr at 7.1% for 15 yrs → ₹40.7L", note: "New" },
       { title: "Lumpsum Calculator", desc: "What a one-time investment grows to, compounded monthly.", route: "/lumpsum-calculator", example: ({ inr, fmt }) => { const p = inr(100000); return `${fmt(p)} at 12% for 10 yrs → ${fmt(Math.round(p * 3.3))}`; }, note: "New" },
-      { title: "Step-Up SIP Calculator", desc: "A SIP that increases every year, against a flat SIP.", route: "/step-up-sip-calculator", example: ({ inr, fmt }) => { const p = inr(5000); return `${fmt(p)}/mo, +10%/yr at 12% for 15 yrs → ${fmt(Math.round(p * 868))}`; }, note: "New" },
+      { title: "Step-Up SIP Calculator", desc: "A SIP you raise every year, and whether your pay can keep up.", route: "/step-up-sip-calculator", example: ({ inr, fmt }) => { const p = inr(5000); return `${fmt(p)}/mo, +10%/yr at 12% for 15 yrs → ${fmt(Math.round(p * 868))}`; }, note: "New" },
     ],
   },
   retirement: {

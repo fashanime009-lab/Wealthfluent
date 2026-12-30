@@ -7,14 +7,15 @@ const BASE = 250;
 const TALL = 215;
 
 /**
- * SIPs as 3D columns: money put in, with the growth on top.
+ * SIPs as 3D columns: money put in, with the growth on top. `top` recolours
+ * the upper part, for columns split some other way.
  *
  * columns  [{ key, invested, value, tick }]; `tick` is the label below, if any
  * at       how many columns have grown so far (a fraction is part-grown)
  * picked   index of the one column to keep bright
  * line     an amount to mark across all of them
  */
-export default function SipColumns({ columns, at = columns.length, picked = null, line = null, label }) {
+export default function SipColumns({ columns, at = columns.length, picked = null, line = null, top = GROWTH, label }) {
   const slot = W / columns.length;
   const half = Math.min(28, slot * 0.4);
   const deep = half / 2;
@@ -34,7 +35,7 @@ export default function SipColumns({ columns, at = columns.length, picked = null
             <Block x={x} y={BASE + 5} half={half * 1.14} height={5} color="#1d3a2e" light={0.14} />
             <g opacity={picked === null || picked === i ? 1 : 0.72}>
               {low > 0 && <Block x={x} y={BASE} half={half} height={low} color={lost ? LOSS : PUT_IN} />}
-              {high > 0 && <Block x={x} y={BASE - low} half={half} height={high} color={GROWTH} />}
+              {high > 0 && <Block x={x} y={BASE - low} half={half} height={high} color={top} />}
             </g>
             {picked === i && <polygon points={`${x - 8},${BASE - low - high - deep - 18} ${x + 8},${BASE - low - high - deep - 18} ${x},${BASE - low - high - deep - 6}`} fill="#eef1ec" />}
             {c.tick && (

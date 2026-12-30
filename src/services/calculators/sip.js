@@ -5,16 +5,17 @@ import { MARKET_YEARS } from "@/data/marketHistory";
 const monthlyIn = (monthly, step, year) => monthly * (1 + step / 100) ** year;
 
 /**
- * A SIP at a steady return, paid at the start of every month.
+ * A SIP at a steady return, paid at the start of every month. `amounts`, if
+ * given, is the monthly amount in each year, instead of `monthly` and `step`.
  * Each row is the end of a month: { month, paid, invested, value }.
  */
-export function growSip({ monthly, rate, years, step = 0 }) {
+export function growSip({ monthly, rate, years, step = 0, amounts = null }) {
   const r = rate / 12 / 100;
   const rows = [];
   let invested = 0;
   let value = 0;
   for (let m = 0; m < years * 12; m += 1) {
-    const paid = monthlyIn(monthly, step, Math.floor(m / 12));
+    const paid = amounts ? amounts[Math.floor(m / 12)] : monthlyIn(monthly, step, Math.floor(m / 12));
     invested += paid;
     value = (value + paid) * (1 + r);
     rows.push({ month: m + 1, paid, invested, value });
@@ -30,13 +31,13 @@ export const sipYears = (rows) => rows.filter((r) => r.month % 12 === 0).map((r)
  * have started in. Only yearly returns are known, so each is spread evenly
  * over its months.
  */
-export function sipInHistory({ monthly, years, step = 0 }) {
+export function sipInHistory({ monthly, years, step = 0, amounts = null }) {
   const runs = [];
   for (let s = 0; s + years <= MARKET_YEARS.length; s += 1) {
     let invested = 0;
     let value = 0;
     for (let y = 0; y < years; y += 1) {
-      const paid = monthlyIn(monthly, step, y);
+      const paid = amounts ? amounts[y] : monthlyIn(monthly, step, y);
       const r = (1 + MARKET_YEARS[s + y][1] / 100) ** (1 / 12);
       for (let m = 0; m < 12; m += 1) value = (value + paid) * r;
       invested += paid * 12;

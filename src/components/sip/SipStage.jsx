@@ -57,7 +57,8 @@ function Steady({ plan, years, rate, today, inflation, fmt }) {
   );
 }
 
-function Real({ plan, history, years, rate, fmt }) {
+/** The SIP from every start year since 1928. */
+export function Real({ plan, history, years, rate, fmt }) {
   const { runs, worst, middle, best } = history;
   // The start year being looked at. Opens on the worst one.
   const [start, setStart] = useState(null);
