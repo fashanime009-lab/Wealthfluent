@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import WealthAgeCalculator from "@/components/calculators/WealthAgeCalculator";
+import WealthAgeTool from "@/components/wealth-age/WealthAgeTool";
+import { green, ink } from "@/components/plan/styles";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
 import { calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
@@ -45,29 +45,33 @@ export default function WealthAgeCalculatorPage() {
           name: "How to Use the Wealth Age Calculator",
           description: "Compare your financial age to your real age using your income, savings, investments and debt.",
           steps: [
-            { name: "Enter your current age", text: "Enter your real age in the Current Age field." },
-            { name: "Enter your monthly income", text: "Enter your monthly income in the Monthly Income field." },
-            { name: "Enter your monthly savings", text: "Enter how much you save every month in the Monthly Savings field." },
+            { name: "Enter your current age", text: "Enter your real age in the Your age field." },
+            { name: "Enter your monthly income", text: "Enter your monthly income in the Monthly income field." },
+            { name: "Enter your monthly savings", text: "Enter how much you save every month in the Monthly savings field." },
             { name: "Enter your investments", text: "Enter the total value of your investments in the Investments field." },
             { name: "Enter your debt", text: "Enter your total outstanding debt in the Debt field." },
-            { name: "Enter your monthly expenses", text: "Enter your monthly expenses in the Monthly Expenses field." },
+            { name: "Enter your monthly spending if you have no income", text: "With no income, your net worth is compared with a year of spending instead. Enter it in the Monthly spending field." },
             { name: "View your result instantly", text: "The calculator instantly shows your financial age, wealth score, savings rate and net worth." },
           ],
         }),
       ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Wealth & Goals"
-            title="Wealth Age Calculator"
-            description="Discover your financial age, wealth score, and investment personality using your income, savings, debt, and financial habits."
-          />
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Where you stand · works worldwide</span>
+          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+            Wealth Age <span className={green}>Calculator</span>
+          </h1>
+          <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            How old is your money? See its age next to yours, why it came out that way, and exactly what would make it younger.
+          </p>
 
-          <div className="mt-10">
-            <WealthAgeCalculator />
-          </div>
+          <WealthAgeTool />
 
           <p className="mt-8 text-[14px] leading-6 text-[#111814]/70 dark:text-[#eef1ec]/65">
             Not sure what the result means? Take the{" "}

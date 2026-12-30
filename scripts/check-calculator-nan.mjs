@@ -59,8 +59,8 @@ const BAD_TOKEN = /\bNaN\b|\bInfinity\b|\bundefined\b|\bnull\b/;
 // default — proportional to its own scale rather than one flat number
 // that would be trivial for JPY and enormous for GBP.
 const WEALTH_AGE_FIELD_LABELS = {
-  monthlyIncome: "Monthly Income",
-  monthlyExpenses: "Monthly Expenses",
+  monthlyIncome: "Monthly income",
+  monthlyExpenses: "Monthly spending",
   investments: "Investments",
 };
 
@@ -140,7 +140,7 @@ async function runWealthAgeEdgeCases(browser, problems, retireeScores) {
 
         if (edgeCase.reportScore) {
           const score = await page.evaluate(() => {
-            const el = Array.from(document.querySelectorAll("p")).find((p) => p.textContent === "Wealth Score");
+            const el = Array.from(document.querySelectorAll("p")).find((p) => p.textContent === "Wealth score");
             return el?.nextElementSibling?.textContent ?? null;
           });
           retireeScores.push(`${currency}: wealth score = ${score}`);

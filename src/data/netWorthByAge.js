@@ -147,3 +147,9 @@ export function ageWords(label) {
   if (label.endsWith("+")) return `${label.slice(0, -1)} or older`;
   return `aged ${label}`;
 }
+
+/** The survey for a currency's country, or null if we don't have one. */
+export const surveyFor = (currency) => Object.values(NET_WORTH_BY_AGE).find((d) => d.currency === currency) ?? null;
+
+/** The age group a person of `age` falls in. Groups are youngest first. */
+export const groupOf = (data, age) => data.groups.find((g) => age <= (/^under/i.test(g.label) ? Number(g.label.match(/\d+/)[0]) - 1 : g.label.endsWith("+") ? Infinity : Number(g.label.match(/\d+$/)[0])));
