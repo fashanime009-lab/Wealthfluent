@@ -1,67 +1,81 @@
 import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { formatCurrency } from "../utils/currency";
-import { useMemo } from "react";
-import useDefaultableField, { useAssumptionField, useFieldBounds } from "@/hooks/useDefaultableField";
+import { useState } from "react";
+import useDefaultableField, { useAssumptionField, useDefaultableValue, useFieldBounds } from "@/hooks/useDefaultableField";
 import { assumptionsFor, defaultFor } from "@/data/calculatorDefaults";
+import { currencies } from "@/data/currencies";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcField from "@/components/calculators/CalcField";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
-import CalcStat from "@/components/calculators/CalcStat";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
-import { calcButtonClass, calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
+import PostResultPrompt from "@/components/calculators/PostResultPrompt";
+import SliderField from "@/components/calculators/SliderField";
+import { calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
+import AddToPlanner from "@/components/goal-sip/AddToPlanner";
+import CanPay from "@/components/goal-sip/CanPay";
+import GoalSipStage from "@/components/goal-sip/GoalSipStage";
+import HowSure from "@/components/goal-sip/HowSure";
+import Waiting from "@/components/goal-sip/Waiting";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import SipTable from "@/components/sip/SipTable";
+import { costOfWaiting, goalInHistory, goalRows, neededFor } from "@/services/calculators/goalSip";
+import { freeForGoals, myBudget } from "@/services/tools/budgetLink";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
 
-// Monthly SIP (paid at the start of each month) that grows to `goal`.
-function requiredSip(goal, years, annualRate) {
-  const r = annualRate / 100 / 12;
-  const n = years * 12;
-  if (n <= 0) return 0;
-  return r > 0 ? (goal * r) / ((Math.pow(1 + r, n) - 1) * (1 + r)) : goal / n;
-}
+// The worked examples in the body copy, from the same engine as the calculator.
+const requiredSip = (price, years, rate) => neededFor({ price, years, rate, inflation: 0, saved: 0, step: 0 });
+
+const PRICES = [
+  { id: "today", label: "Today's price" },
+  { id: "then", label: "Price on the date" },
+];
 
 const FAQ_ITEMS = [
   { q: "What if I can't afford the required monthly SIP?", a: "Extend the duration if your goal allows it, start with what you can afford and raise it every year, or split the goal into a smaller near-term target and a larger stretch target. Don't fix the gap by assuming a higher return than your investments can realistically deliver." },
   { q: "Should I increase my SIP every year?", a: "A step-up SIP, raising your contribution each year in line with your income, can shorten how long it takes to reach a goal, or let you start with a smaller monthly amount for the same goal." },
   { q: "Is the expected return guaranteed?", a: "No. This is a planning estimate, not a promise. Market-linked investments carry real risk, and actual returns vary from year to year even if the long-term average ends up close to your assumption." },
   { q: "What expected return should I use?", a: "Match it to how far away the goal is. For goals a few years away, money usually sits in debt funds or deposits, so use a lower return. For goals more than five to seven years away, a mostly equity portfolio is common and a higher long-run return is reasonable, with bigger swings along the way." },
-  { q: "Should I adjust my goal for inflation?", a: "Yes. Enter what the goal will cost when you need it, not what it costs today. A goal that costs a certain amount now will cost noticeably more in ten or fifteen years, so a SIP sized to today's price will fall short." },
+  { q: "Should I adjust my goal for inflation?", a: "Yes, and this calculator does it for you. Enter what the goal costs today and how fast its price rises, and the SIP is sized for the price on the date. If you already know the final amount, choose \"Price on the date\" instead." },
+  { q: "How likely am I to reach my goal?", a: "No calculator can promise it, but this one shows how the same plan would have done in real US markets from every start year since 1928, and how much more a month it would have taken to get there 9 times in 10." },
   { q: "Is a lump sum better than a SIP for a goal?", a: "If you already have the money, investing it as a lump sum gives it longer to grow. If you're investing from your monthly income, a SIP is the natural way to do it, and it also spreads your purchases across market ups and downs." },
 ];
 
 export default function GoalSIPCalculatorPage() {
-  // ─── State ──────────────────────────────────────────────────────
-  const [goalAmount, setGoalAmount] = useDefaultableField("goalSip", "target");
-  const [investmentDuration, setInvestmentDuration] = useDefaultableField("goalSip", "years");
-  const [expectedReturn, setExpectedReturn] = useAssumptionField("equityReturn");
+  const { settings } = useSettings();
+  const { currency } = settings;
+  const [price, setPrice] = useDefaultableField("goalSip", "target");
+  const [asOf, setAsOf] = useState("today");
+  const [years, setYears] = useDefaultableField("goalSip", "years");
+  const [rate, setRate] = useAssumptionField("equityReturn");
+  const [rises, setRises] = useAssumptionField("inflation");
+  const [saved, setSaved] = useDefaultableValue(() => 0);
+  const [step, setStep] = useState(0);
+  // What the visitor can pay: typed, or what their budget has free for goals.
+  const [budget] = useState(myBudget);
+  const free = budget ? Math.max(0, freeForGoals(budget)) : 0;
+  const [typedPay, setPay] = useDefaultableValue(() => null);
   const targetBounds = useFieldBounds("goalSip", "target");
   const yearsBounds = useFieldBounds("goalSip", "years");
-  const expectedReturnBounds = useFieldBounds("goalSip", "expectedReturn");
-  const { settings } = useSettings();
-  const currency = settings.currency;
+  const rateBounds = useFieldBounds("goalSip", "expectedReturn");
   const { inflation, equityReturn } = assumptionsFor(currency);
 
-  // ─── Calculations ──────────────────────────────────────────────
-  const results = useMemo(() => {
-    const monthlySIP = requiredSip(goalAmount, investmentDuration, expectedReturn);
-    const totalInvestment = monthlySIP * investmentDuration * 12;
-    return {
-      monthlySIP: Math.round(monthlySIP * 100) / 100,
-      totalInvestment: Math.round(totalInvestment * 100) / 100,
-      // A goal of 0 made this 0/0 = NaN in the share bar and its caption.
-      goalShare: goalAmount > 0 ? (totalInvestment / goalAmount) * 100 : 0,
-    };
-  }, [goalAmount, investmentDuration, expectedReturn]);
+  const goal = { price, years, rate, inflation: asOf === "today" ? rises : 0, saved, step };
+  const needed = neededFor(goal);
+  const history = goalInHistory(goal, needed);
+  const waits = costOfWaiting(goal);
+  const pay = typedPay ?? (free > 0 ? free : Math.round(needed * 0.7));
+  const change = (next) => {
+    // Keep the amount being tried, so the answer can be seen to work.
+    setPay(pay);
+    if (next.years !== undefined) setYears(next.years);
+    if (next.price !== undefined) setPrice(next.price);
+    if (next.step !== undefined) setStep(next.step);
+  };
 
-  // Shared, currency-aware formatters (lakh/crore grouping for INR). SIP
-  // amounts keep two decimals; goal amounts are whole units.
-  const fmt = (v) => formatCurrency(v, currency, false, 2);
-  const fmt0 = (v) => formatCurrency(v, currency);
+  const fmt = (v) => formatCurrency(v, currency);
 
   // Worked examples, from this currency's default goal.
   const exampleGoal = defaultFor("goalSip", "target", currency);
@@ -72,7 +86,7 @@ export default function GoalSIPCalculatorPage() {
 
   const tableRates = [...new Set([Math.max(equityReturn - 5, 1), equityReturn - 2, equityReturn])];
   const tableYears = [3, 5, 10, 15, 20];
-  const sipRows = tableYears.map((y) => [`${y} years`, ...tableRates.map((rate) => fmt0(Math.round(requiredSip(exampleGoal, y, rate))))]);
+  const sipRows = tableYears.map((y) => [`${y} years`, ...tableRates.map((rate) => fmt(Math.round(requiredSip(exampleGoal, y, rate))))]);
 
   const inflatedGoal = Math.round(exampleGoal * Math.pow(1 + inflation / 100, exampleYears));
   const sipToday = requiredSip(exampleGoal, exampleYears, equityReturn);
@@ -96,66 +110,92 @@ export default function GoalSIPCalculatorPage() {
             name: "How to Use the Goal SIP Calculator",
             description: "Calculate the monthly SIP investment needed to reach a specific financial goal.",
             steps: [
-              { name: "Enter your goal amount", text: "Enter the target amount you want to reach in the Goal Amount field." },
-              { name: "Enter the investment duration", text: "Enter how many years you have to invest in the Investment Duration field." },
-              { name: "Enter the expected rate of return", text: "Enter your expected annual rate of return as a percentage in the Expected Rate of Return field." },
+              { name: "Enter your goal amount", text: "Enter what the goal costs in the What it costs field, and choose whether that is today's price or the price on the date." },
+              { name: "Enter the investment duration", text: "Enter how many years you have to invest in the Time field." },
+              { name: "Enter the expected rate of return", text: "Enter your expected annual rate of return as a percentage in the Expected return a year field." },
               { name: "View your result instantly", text: "The calculator instantly shows the monthly SIP amount required to reach your goal." },
             ],
           }),
         ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Investment planning"
-            title="Goal SIP Calculator"
-            description="Determine the monthly SIP investments you need to make to reach a particular goal."
-          />
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Investing · works worldwide</span>
+          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+            Goal SIP <span className={green}>Calculator</span>
+          </h1>
+          <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+            Find the monthly SIP that reaches your goal, with its rising price counted in. Then see how often it would have worked in real markets, and what to change if it&apos;s too much.
+          </p>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            {/* Left Panel – Inputs */}
-            <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField label="Goal Amount" value={goalAmount} onChange={setGoalAmount} {...targetBounds} format={fmt0} />
-              <CalcField label="Investment Duration (In Years)" value={investmentDuration} onChange={setInvestmentDuration} {...yearsBounds} suffix=" Years" />
-              <CalcField label="Expected Rate of Return (p.a.) %" value={expectedReturn} onChange={setExpectedReturn} {...expectedReturnBounds} suffix="%" hint="Sample value. Enter your own." />
+          <div className="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+            <div className={`p-6 sm:p-7 ${card}`}>
+              <div className="space-y-7">
+                <div>
+                  <SliderField label="What it costs" value={price} onChange={setPrice} {...targetBounds} format={fmt} />
+                  <div className="mt-4 flex gap-1 rounded-full bg-[#111814]/[0.06] p-1 dark:bg-[#eef1ec]/[0.08]" role="group" aria-label="Which price this is">
+                    {PRICES.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={asOf === p.id}
+                        onClick={() => setAsOf(p.id)}
+                        className={`h-9 flex-1 rounded-full text-[13px] font-semibold transition ${asOf === p.id ? `bg-[#ffffff] shadow-sm dark:bg-[#24332c] ${ink}` : muted}`}
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {asOf === "today" && <SliderField label="Its price rises each year by" value={rises} onChange={setRises} min={0} max={15} step={0.5} suffix="%" hint="Sample value. College and medical costs often rise faster." />}
+                <SliderField label="Time" value={years} onChange={setYears} {...yearsBounds} suffix={years === 1 ? " yr" : " yrs"} />
+                <SliderField label="Expected return a year" value={rate} onChange={setRate} {...rateBounds} suffix="%" hint={years < 5 ? "Sample value. For a goal this close, a deposit-like return is safer to plan on." : "Sample value. Enter your own."} />
+              </div>
+              <div className="mt-7 space-y-7 border-t border-[#111814]/10 pt-6 dark:border-[#eef1ec]/10">
+                <SliderField label="Saved for it already" value={saved} onChange={setSaved} {...targetBounds} format={fmt} hint="It's counted as growing at the same return." />
+                <SliderField label="Raise the SIP every year by" value={step} onChange={setStep} min={0} max={50} step={1} suffix="%" hint="As your pay goes up, for example." />
+              </div>
             </div>
-
-            {/* Right Panel – Results */}
-            <div className="space-y-6">
-              <CalcResultPanel label="Monthly SIP Amount" value={fmt(results.monthlySIP)} />
-
-              <div className="border border-[#111814]/12 bg-[#ffffff] p-6 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat
-                  label="Your Total Investment"
-                  value={fmt(results.totalInvestment)}
-                  share={results.goalShare}
-                  tone="signal"
-                />
-                <p className="mt-1 text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-                  {results.goalShare.toFixed(1)}% of your goal amount
-                </p>
-              </div>
-
-              <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat label="Goal Amount" value={fmt0(goalAmount)} />
-                <CalcStat label="Investment Duration" value={`${investmentDuration} years`} />
-                <CalcStat label="Expected Return" value={`${expectedReturn}% p.a.`} />
-                <CalcStat label="Monthly SIP Required" value={fmt(results.monthlySIP)} tone="signal" />
-              </div>
-
-              <Link to="/step-up-sip-calculator" className={calcButtonClass}>
-                Start smaller with a yearly step-up →
-              </Link>
-
-              {/* Disclaimer */}
-              <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                <span className="font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Disclaimer:</span>{" "}
-                Please note that these calculators are for illustrations only and do not represent actual returns.
-                Stock Market does not have a fixed rate of return and it is not possible to predict the rate of return.
-              </p>
+            <div className="space-y-4 lg:sticky lg:top-24">
+              <GoalSipStage goal={goal} needed={needed} history={history} fmt={fmt} />
+              {price > 0 && needed > 0 && (
+                <>
+                  <PostResultPrompt label="Monthly SIP Amount" value={fmt(needed)} route="/goal-sip" />
+                  <AddToPlanner goal={goal} needed={needed} />
+                </>
+              )}
             </div>
           </div>
+
+          {price > 0 && needed > 0 && (
+            <div className="mt-6 space-y-5 lg:space-y-6">
+              <CanPay
+                goal={goal}
+                needed={needed}
+                amount={pay}
+                setAmount={setPay}
+                source={typedPay !== null ? null : free > 0 ? "What your budget has free for goals." : "Example, 70% of what's needed. Enter your own."}
+                maxYears={yearsBounds.max}
+                onChange={change}
+                symbol={currencies.find((c) => c.code === currency)?.symbol}
+                fmt={fmt}
+              />
+              <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2 lg:gap-6">
+                <HowSure history={history} needed={needed} rate={rate} fmt={fmt} />
+                {waits.length > 1 && <Waiting waits={waits} fmt={fmt} />}
+              </div>
+              <SipTable rows={goalRows(goal, needed)} fmt={fmt} />
+            </div>
+          )}
+          <p className={`mt-6 max-w-[80ch] text-[12.5px] leading-5 ${muted}`}>
+            Please note that these calculators are for illustrations only and do not represent actual returns. The stock
+            market does not have a fixed rate of return and it is not possible to predict the rate of return.
+          </p>
 
           {/* SEO Content */}
           <div className="mt-16">
@@ -186,21 +226,21 @@ export default function GoalSIPCalculatorPage() {
                 Here <strong className={calcStrongClass}>FV</strong> is your goal amount,{" "}
                 <strong className={calcStrongClass}>r</strong> is the
                 monthly expected return (annual rate ÷ 12 ÷ 100), and <strong className={calcStrongClass}>n</strong> is
-                the number of months. Time has an outsized effect: for a {fmt0(exampleGoal)} goal at{" "}
+                the number of months. Time has an outsized effect: for a {fmt(exampleGoal)} goal at{" "}
                 {equityReturn}% a year, stretching it from 10 to 15 years cuts the monthly SIP from{" "}
-                {fmt0(Math.round(sip10))} to {fmt0(Math.round(sip15))}, about {cutPercent}% less, because more of the
+                {fmt(Math.round(sip10))} to {fmt(Math.round(sip15))}, about {cutPercent}% less, because more of the
                 goal is reached through compounding instead of your own contributions.
               </p>
             </CalcSection>
 
             <CalcSection title="Monthly SIP needed, by time and return">
               <p>
-                The table shows the monthly SIP needed to reach {fmt0(exampleGoal)} at three different returns. The
+                The table shows the monthly SIP needed to reach {fmt(exampleGoal)} at three different returns. The
                 gap between rows is far bigger than the gap between columns: giving a goal more years does more
                 than chasing a higher return.
               </p>
               <CalcTable
-                caption={`Monthly SIP to reach ${fmt0(exampleGoal)}`}
+                caption={`Monthly SIP to reach ${fmt(exampleGoal)}`}
                 columns={["Years to goal", ...tableRates.map((rate) => `At ${rate}% a year`)]}
                 rows={sipRows}
               />
@@ -238,11 +278,11 @@ export default function GoalSIPCalculatorPage() {
 
             <CalcSection title="Inflate your goal before you plan">
               <p>
-                Enter what the goal will cost when you need it, not what it costs today. Something that costs{" "}
-                {fmt0(exampleGoal)} now will cost about <strong className={calcStrongClass}>{fmt0(inflatedGoal)}</strong> in{" "}
+                A goal gets dearer while you save for it. Something that costs{" "}
+                {fmt(exampleGoal)} now will cost about <strong className={calcStrongClass}>{fmt(inflatedGoal)}</strong> in{" "}
                 {exampleYears} years at {inflation}% inflation. Planning for today's price, you'd invest about{" "}
-                {fmt0(Math.round(sipToday))} a month; planning for the real future price, you need about{" "}
-                <strong className={calcStrongClass}>{fmt0(Math.round(sipInflated))}</strong>. The{" "}
+                {fmt(Math.round(sipToday))} a month; planning for the real future price, you need about{" "}
+                <strong className={calcStrongClass}>{fmt(Math.round(sipInflated))}</strong>. The calculator above does this when you enter today's price. The{" "}
                 <Link to="/inflation-calculator" className={calcLinkClass}>
                   Inflation Calculator
                 </Link>{" "}
@@ -255,7 +295,7 @@ export default function GoalSIPCalculatorPage() {
                 </Link>{" "}
                 shows how a smaller SIP that rises each year can reach the same goal, and the{" "}
                 <Link to="/financial-goal-planner" className={calcLinkClass}>
-                  Multi-Goal Budget Optimizer
+                  Financial Goal Planner
                 </Link>{" "}
                 splits one monthly budget across several goals.
               </p>
@@ -263,11 +303,11 @@ export default function GoalSIPCalculatorPage() {
 
             <CalcSection title="How to Use This Calculator">
               <ol className="list-decimal space-y-2 pl-5">
-                <li>Enter your goal amount in future money (for example, {fmt0(exampleGoal)} for a home down payment).</li>
-                <li>Set your investment duration (number of years you can invest).</li>
+                <li>Enter what your goal costs today, and how fast its price rises. If you know the final amount, choose Price on the date.</li>
+                <li>Set the time until you need the money.</li>
                 <li>Enter the expected annual rate of return from your investments.</li>
-                <li>The calculator will show the monthly SIP amount required and total investment.</li>
-                <li>Adjust the inputs to find a comfortable monthly investment amount.</li>
+                <li>Add anything you have already saved for it.</li>
+                <li>See the monthly SIP, and use What can you really pay? if it is too much.</li>
               </ol>
             </CalcSection>
 
