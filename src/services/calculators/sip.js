@@ -29,13 +29,13 @@ export const sipYears = (rows) => rows.filter((r) => r.month % 12 === 0).map((r)
 /**
  * The same SIP put through real US share returns, once for every year it could
  * have started in. Only yearly returns are known, so each is spread evenly
- * over its months.
+ * over its months. `start` is money already there on day one.
  */
-export function sipInHistory({ monthly, years, step = 0, amounts = null }) {
+export function sipInHistory({ monthly, years, step = 0, amounts = null, start = 0 }) {
   const runs = [];
   for (let s = 0; s + years <= MARKET_YEARS.length; s += 1) {
-    let invested = 0;
-    let value = 0;
+    let invested = start;
+    let value = start;
     for (let y = 0; y < years; y += 1) {
       const paid = amounts ? amounts[y] : monthlyIn(monthly, step, y);
       const r = (1 + MARKET_YEARS[s + y][1] / 100) ** (1 / 12);
