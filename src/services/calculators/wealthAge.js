@@ -62,3 +62,49 @@ export function calculateWealthAge({ age, monthlyIncome, monthlySavings, investm
 
   return { savingsRate, netWorth, wealthAge, wealthScore, personality, status, incomeRelativeNote };
 }
+
+const BANDS = [
+  { from: 40, years: -8 },
+  { from: 30, years: -5 },
+  { from: 20, years: -2 },
+  { from: -Infinity, years: 3 },
+];
+const bandOf = (rate) => BANDS.find((b) => rate >= b.from);
+// What net worth is measured against: a year's income, or a year's spending
+// when there's no income.
+const yearOf = ({ monthlyIncome, monthlyExpenses }) => (monthlyIncome > 0 ? monthlyIncome : monthlyExpenses) * 12;
+
+/** The two adjustments behind a wealth age, in years. Below zero is younger. */
+export function wealthAgeParts(inputs) {
+  const { savingsRate, netWorth } = calculateWealthAge(inputs);
+  const year = yearOf(inputs);
+  return { savings: bandOf(savingsRate).years, worth: netWorth < 0 ? 5 : year > 0 && netWorth >= year ? -5 : 0, year };
+}
+
+/**
+ * What would lower the wealth age, each by itself:
+ *  - { key: "save", rate, amount, more, years }  save `amount` a month
+ *  - { key: "debt", amount, years }              net worth back to zero
+ *  - { key: "worth", amount, months, years }     net worth up to a year's income;
+ *    `months` at today's saving with no growth, or null when nothing is saved
+ */
+export function waysToLower(inputs) {
+  const now = calculateWealthAge(inputs);
+  const steps = [];
+  const add = (step, change) => {
+    const years = now.wealthAge - calculateWealthAge({ ...inputs, ...change }).wealthAge;
+    if (years > 0) steps.push({ ...step, years, change });
+  };
+  const next = [20, 30, 40].find((rate) => now.savingsRate < rate);
+  if (next && inputs.monthlyIncome > 0) {
+    const amount = Math.ceil((inputs.monthlyIncome * next) / 100);
+    add({ key: "save", rate: next, amount, more: amount - inputs.monthlySavings }, { monthlySavings: amount });
+  }
+  if (now.netWorth < 0) add({ key: "debt", amount: -now.netWorth }, { debt: inputs.investments });
+  const year = yearOf(inputs);
+  if (year > 0 && now.netWorth < year) {
+    const amount = year - now.netWorth;
+    add({ key: "worth", amount, months: inputs.monthlySavings > 0 ? Math.ceil(amount / inputs.monthlySavings) : null }, { investments: inputs.investments + amount });
+  }
+  return steps;
+}

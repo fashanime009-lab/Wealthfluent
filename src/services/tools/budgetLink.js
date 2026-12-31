@@ -72,6 +72,16 @@ export const retirementPatch = (budget, retired = false) => filled({ monthly: re
 export const firePatch = (budget) => filled({ monthlyExpenses: budget.spending, monthlyInvestment: budget.longTerm });
 
 /**
+ * For the Wealth Age Calculator. A budget may not list everything owned or
+ * owed, so those two are only filled in when it has them.
+ */
+export const wealthAgePatch = (budget) => ({
+  monthlyIncome: budget.income,
+  monthlySavings: budget.forGoals + budget.extraDebt,
+  ...filled({ investments: budget.worth + budget.emergency, debt: budget.owed }),
+});
+
+/**
  * One-off money from the last 12 months, for the Lumpsum Calculator:
  *  - bonus: the latest month with one, { month, amount }
  *  - spare: what was left over in the months recorded, { months, amount }
