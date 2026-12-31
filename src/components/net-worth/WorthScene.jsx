@@ -26,18 +26,8 @@ export default function WorthScene({ currency }) {
     </div>
   );
   return (
-    <div className="mx-auto w-full max-w-[520px] lg:max-w-none">
-      <div className="relative mt-3 lg:-mt-4">
-        {/* Phones get the last frame as a picture: far lighter than the video. */}
-        <img
-          src="/3d/net-worth-ground-poster.webp"
-          alt=""
-          width="1000"
-          height="840"
-          loading="lazy"
-          className="block h-auto w-full lg:hidden"
-          style={{ maskImage: FADE, WebkitMaskImage: FADE }}
-        />
+    <div className="hidden lg:block">
+      <div className="relative -mt-4">
         <Animated3D
           name="net-worth-ground"
           label={`3D view of the example. ${points.owe} coins drop into a hole in the ground, the home loan, and fill it. A home and ${points.left} coins are left.`}
