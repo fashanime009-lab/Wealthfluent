@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Headline, Pills, Stat } from "@/components/plan/StageParts";
 import { stage } from "@/components/plan/styles";
+import AgeTrack from "./AgeTrack";
 import Cake from "./Cake";
 
 const VIEWS = [
@@ -29,11 +30,24 @@ export default function WealthAgeStage({ inputs, result, parts, fmt }) {
   ];
   return (
     <section aria-label="Your wealth age" className={stage}>
-      <Pills className="mb-5" options={VIEWS} value={view} onChange={setView} label="Whose candles to light" />
+      {/* Computers have the rendered cake above, so here they get the track. */}
+      <Pills className="mb-5 lg:hidden" options={VIEWS} value={view} onChange={setView} label="Whose candles to light" />
       <Headline title={yours ? "You are" : "Your money acts like it's"} value={`${years(yours ? age : wealthAge)} old`} tone={yours ? "#eef1ec" : gap < 0 ? "#f08a75" : "#34d399"}>
-        {yours ? "One candle for every year. Now switch back to see your money's cake." : gap > 0 ? `That's ${years(gap)} younger than you. The candles that went out are the years you've gained.` : gap < 0 ? `That's ${years(-gap)} older than you. The red candles are the years to win back.` : "The same as you."}
+        {yours ? "One candle for every year. Now switch back to see your money's cake." : gap > 0 ? `That's ${years(gap)} younger than you.` : gap < 0 ? `That's ${years(-gap)} older than you.` : "The same as you."}
+        {!yours && gap !== 0 && <span className="lg:hidden"> {gap > 0 ? "The candles that went out are the years you've gained." : "The red candles are the years to win back."}</span>}
       </Headline>
-      <div className="mt-3">
+      <div className="mt-5 hidden lg:block">
+        <AgeTrack
+          age={age}
+          wealthAge={wealthAge}
+          jumps={[
+            { name: "Saving", years: parts.savings },
+            { name: "Net worth", years: parts.worth },
+          ]}
+          label={`A track of ages. You stand on ${age} and your money on ${wealthAge}. Saving moves it ${signed(parts.savings)} and net worth ${signed(parts.worth)}.`}
+        />
+      </div>
+      <div className="mt-3 lg:hidden">
         <Cake
           lit={yours ? age : wealthAge}
           extra={yours ? 0 : Math.max(0, -gap)}
