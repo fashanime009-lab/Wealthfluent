@@ -49,6 +49,10 @@ export default function AgeTrack({ age, wealthAge, jumps, label }) {
   const between = (n) => (younger ? n >= wealthAge && n < age : n > age && n <= wealthAge);
   const tone = younger ? GOOD : BAD;
   const same = wealthAge === age;
+  const rest = top - 62; // where a jump starts and lands, above the pieces
+  const arcs = jumps
+    .map((j, i) => ({ ...j, from: middle(stops[i]), to: middle(stops[i + 1]), peak: rest - 40 - i * 44, color: j.years < 0 ? "#34d399" : "#f08a75" }))
+    .filter((j) => j.years);
   const text = { className: "font-display", textAnchor: "middle", fontWeight: "700", fill: "#eef1ec", stroke: "#0f201a", strokeWidth: "5", paintOrder: "stroke" };
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="block w-full overflow-visible">
@@ -65,21 +69,16 @@ export default function AgeTrack({ age, wealthAge, jumps, label }) {
           </g>
         );
       })}
-      {jumps.map((j, i) => {
-        if (!j.years) return null;
-        const [from, to] = [middle(stops[i]), middle(stops[i + 1])];
-        const start = top - 62;
-        const peak = start - 40 - i * 40;
-        const color = j.years < 0 ? "#34d399" : "#f08a75";
-        const x = (from + to) / 2;
-        return (
-          <g key={j.name}>
-            <path d={`M${from},${start} C${from},${peak} ${to},${peak} ${to},${start}`} fill="none" stroke={color} strokeWidth="3.5" strokeDasharray="2 8" strokeLinecap="round" />
-            <polygon points={at([[to - 7, start - 5], [to + 7, start - 5], [to, start + 6]])} fill={color} />
-            <text {...text} x={x} y={peak + 4} fontSize="19" fill={color}>{`${j.name} ${j.years < 0 ? "−" : "+"}${Math.abs(j.years)}`}</text>
-          </g>
-        );
-      })}
+      {arcs.map((a) => (
+        <g key={a.name}>
+          <path d={`M${a.from},${rest} C${a.from},${a.peak} ${a.to},${a.peak} ${a.to},${rest}`} fill="none" stroke={a.color} strokeWidth="3.5" strokeDasharray="2 8" strokeLinecap="round" />
+          <polygon points={at([[a.to - 7, rest - 5], [a.to + 7, rest - 5], [a.to, rest + 6]])} fill={a.color} />
+        </g>
+      ))}
+      {/* After every line, so none of them crosses a name. */}
+      {arcs.map((a) => (
+        <text key={a.name} {...text} strokeWidth="9" x={(a.from + a.to) / 2} y={a.peak + 4} fontSize="19" fill={a.color}>{`${a.name} ${a.years < 0 ? "−" : "+"}${Math.abs(a.years)}`}</text>
+      ))}
       <Pawn x={middle(age) + (same ? 12 : 0)} y={top + 6} color={YOU} />
       <Pawn x={middle(wealthAge) - (same ? 12 : 0)} y={top + 6} color={same ? GOOD : tone} />
       <text {...text} x={middle(age)} y={FLOOR + THICK + 26} fontSize="19">You</text>
