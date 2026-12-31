@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 import { field, ink, muted } from "./styles";
 
-export default function NumberBox({ label, prefix, suffix, value, onChange, max = 1e12, hint, hideLabel = false }) {
+/** `locale` groups the digits (50,00,000) while it isn't being typed in. */
+export default function NumberBox({ label, prefix, suffix, value, onChange, max = 1e12, hint, hideLabel = false, locale = null }) {
   const id = useId();
   // Its own text while typing, so the box can be emptied and "9." can be typed.
   const [text, setText] = useState(null);
@@ -16,7 +17,7 @@ export default function NumberBox({ label, prefix, suffix, value, onChange, max 
           inputMode="decimal"
           autoComplete="off"
           placeholder="0"
-          value={text ?? (value || "")}
+          value={text ?? (value ? (locale ? value.toLocaleString(locale) : value) : "")}
           onFocus={() => setText(value ? String(value) : "")}
           onBlur={() => setText(null)}
           onChange={(e) => {

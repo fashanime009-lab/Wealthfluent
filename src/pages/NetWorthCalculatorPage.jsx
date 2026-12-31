@@ -1,14 +1,13 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { formatCurrency } from "../utils/currency";
-import { defaultFor } from "@/data/calculatorDefaults";
 import { calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
-import CalcStat from "@/components/calculators/CalcStat";
+import NetWorthTool from "@/components/net-worth/NetWorthTool";
+import WorthScene from "@/components/net-worth/WorthScene";
+import { scaledTo } from "@/services/tools/netWorthBook";
+import { green, ink, muted } from "@/components/plan/styles";
 import CalcSection from "@/components/calculators/CalcSection";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
@@ -24,109 +23,10 @@ const FAQ_ITEMS = [
   { q: "What is a good net worth for my age?", a: "Compare yourself with the median for your age group and country, not the average, which a few very wealthy households pull up. Our net worth by age guides show the latest survey figures. More important than any benchmark is whether your own net worth rises from one year to the next." },
 ];
 
-// How quickly each asset can be turned into cash without a large loss.
-// Liquid: within days, at close to full value. Partly liquid: possible, but
-// with a lock-in, penalty, waiting period or a price that moves. Illiquid:
-// selling takes weeks or months, or may not be possible at a fair price.
-const LIQUID_KEYS = [
-  "savingsAccount", "currentAccount", "liquidMutualFunds", "fixedDeposits",
-  "recurringDeposits", "debtMutualFunds", "shares", "equityMutualFunds",
-];
-const PARTLY_LIQUID_KEYS = [
-  "retirementAccount", "spouseRetirementAccount", "childrenRetirementAccount",
-  "employerRetirementPlan", "governmentRetirementPlan", "governmentBond",
-  "savingsCertificate", "corporateDeposits", "postOfficeDeposits", "bonds",
-  "debentures", "insurancePolicies", "goldSilverJewels",
-  "other1", "other2", "other3", "other4", "other5", "other6",
-];
-const ILLIQUID_KEYS = ["annuities", "pensionFund", "artAntiques", "businessPartnership", "realEstate"];
-
 export default function NetWorthCalculatorPage() {
   const { settings } = useSettings();
   const currency = settings.currency;
-  // The sample figures were written in rupees. Scale them by how this
-  // currency's typical home loan compares with India's (₹50 lakh vs
-  // $350,000, from the EMI calculator's defaults), so a dollar visitor
-  // starts with a realistic $350,000 home rather than "$5,000,000" or an
-  // FX-converted $52,000.
-  const scale = defaultFor("emi", "loan", currency) / defaultFor("emi", "loan", "INR");
-  const inr = (rupees) => Math.round(rupees * scale);
-
-  // ─── Asset States ──────────────────────────────────────────────
-  const [assets, setAssets] = useState(() => ({
-    savingsAccount: inr(100000),
-    currentAccount: 0,
-    liquidMutualFunds: inr(300000),
-    fixedDeposits: inr(200000),
-    recurringDeposits: 0,
-    debtMutualFunds: 0,
-    retirementAccount: inr(500000),
-spouseRetirementAccount: 0,
-childrenRetirementAccount: 0,
-employerRetirementPlan: 0,
-governmentRetirementPlan: inr(1000000),
-governmentBond: 0,
-savingsCertificate: 0,
-    corporateDeposits: 0,
-    postOfficeDeposits: 0,
-    shares: 0,
-    equityMutualFunds: inr(1000000),
-    bonds: 0,
-    debentures: 0,
-    annuities: 0,
-    pensionFund: 0,
-    insurancePolicies: 0,
-    goldSilverJewels: 0,
-    artAntiques: 0,
-    businessPartnership: 0,
-    realEstate: inr(5000000),
-    other1: 0,
-    other2: 0,
-    other3: 0,
-    other4: 0,
-    other5: 0,
-    other6: 0,
-  }));
-
-  // ─── Liability States ──────────────────────────────────────────
-  const [liabilities, setLiabilities] = useState(() => ({
-    homeLoan: inr(2500000),
-    carLoan: 0,
-    personalLoan: 0,
-    otherLoan1: 0,
-    otherLoan2: 0,
-    taxesDue: 0,
-    creditCardDue: 0,
-    otherBills: 0,
-    other1: 0,
-    other2: 0,
-    other3: 0,
-    other4: 0,
-    other5: 0,
-    other6: 0,
-  }));
-
-  // ─── Update handlers ────────────────────────────────────────────
-  // Amounts can't be negative: a debt belongs in liabilities, not as a
-  // negative asset (typing "-5" used to subtract from total assets).
-  const toAmount = (value) => Math.max(0, Number(value) || 0);
-  const handleAssetChange = (key, value) => {
-    setAssets((prev) => ({ ...prev, [key]: toAmount(value) }));
-  };
-
-  const handleLiabilityChange = (key, value) => {
-    setLiabilities((prev) => ({ ...prev, [key]: toAmount(value) }));
-  };
-
-  // ─── Computed totals ────────────────────────────────────────────
-  const totalAssets = Object.values(assets).reduce((sum, val) => sum + val, 0);
-  const totalLiabilities = Object.values(liabilities).reduce((sum, val) => sum + val, 0);
-  const netWorth = totalAssets - totalLiabilities;
-  const debtToAssetRatio = totalAssets > 0 ? (totalLiabilities / totalAssets * 100).toFixed(2) : 0;
-  const sumOf = (keys) => keys.reduce((sum, key) => sum + (assets[key] || 0), 0);
-  const liquidAssets = sumOf(LIQUID_KEYS);
-  const partialLiquidAssets = sumOf(PARTLY_LIQUID_KEYS);
-  const illiquidAssets = sumOf(ILLIQUID_KEYS);
+  const inr = scaledTo(currency);
 
   // Worked examples for the body copy.
   const exampleAssets = inr(5000000);
@@ -134,7 +34,6 @@ savingsCertificate: 0,
   const exampleHome = inr(5000000);
   const exampleLoan = inr(3500000);
 
-  // ─── Component ──────────────────────────────────────────────────
   return (
     <>
       <Seo
@@ -154,129 +53,38 @@ savingsCertificate: 0,
           name: "How to Use the Net Worth Calculator",
           description: "Calculate your net worth by listing all your assets and liabilities.",
           steps: [
-            { name: "Enter your assets", text: "Enter every asset you own — bank balances, investments, retirement accounts, real estate and more — in the Total Assets panel." },
-            { name: "Enter your liabilities", text: "Enter everything you owe — loans, credit card dues, taxes and other bills — in the Total Liabilities panel." },
-            { name: "View your result instantly", text: "The calculator instantly shows your net worth, debt-to-asset ratio and a liquidity breakdown of your assets." },
+            { name: "Enter your assets", text: "Enter every asset you own — bank balances, investments, retirement accounts, real estate and more — under what you own, or add a row for it." },
+            { name: "Enter your liabilities", text: "Enter everything you owe — loans, credit card dues, taxes and other bills — under What you owe." },
+            { name: "View your result instantly", text: "The calculator instantly shows your net worth, debt-to-asset ratio and how much of it you could turn into cash." },
           ],
         }),
       ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Wealth & Goals"
-            title="Net Worth Calculator"
-            description="List all your assets and liabilities to get a clear picture of your financial position."
-          />
-
-          {/* Main Grid: Assets & Liabilities side by side */}
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-            {/* Assets Panel */}
-            <div className="border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <h2 className="font-display text-[18px] font-extrabold text-[#111814] dark:text-[#eef1ec]">Total Assets</h2>
-              <div className="mt-5 max-h-[480px] space-y-4 overflow-y-auto pr-2">
-                {Object.entries(assets).map(([key, value]) => {
-                  // Format label nicely
-                  const label = key
-                    .replace(/([A-Z])/g, ' $1')
-                    .replace(/^./, (str) => str.toUpperCase())
-                    .replace(/(\d+)/g, ' $1');
-                  return (
-                    <div key={key} className="flex items-center gap-3">
-                      <label htmlFor={`asset-${key}`} className="w-1/2 text-[13px] text-[#111814]/65 dark:text-[#eef1ec]/65">{label}</label>
-                      <input
-                        id={`asset-${key}`}
-                        type="number"
-                        min="0"
-                        step="1000"
-                        value={value}
-                        onChange={(e) => handleAssetChange(key, e.target.value)}
-                        className="w-1/2 border border-[#111814]/15 bg-transparent px-3 py-2 font-mono-tech text-[13.5px] tabular-nums text-[#111814] outline-none focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:focus:border-[#34d399]"
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-6 flex justify-between border-t border-[#111814]/10 pt-4 font-display text-[15px] font-bold text-[#111814] dark:border-[#eef1ec]/10 dark:text-[#eef1ec]">
-                <span>Total Assets</span>
-                <span className="font-mono-tech tabular-nums text-[#047857] dark:text-[#34d399]">{formatCurrency(totalAssets, currency)}</span>
-              </div>
-            </div>
-
-            {/* Liabilities Panel */}
-            <div className="border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <h2 className="font-display text-[18px] font-extrabold text-[#111814] dark:text-[#eef1ec]">Total Liabilities</h2>
-              <div className="mt-5 max-h-[480px] space-y-4 overflow-y-auto pr-2">
-                {Object.entries(liabilities).map(([key, value]) => {
-                  const label = key
-                    .replace(/([A-Z])/g, ' $1')
-                    .replace(/^./, (str) => str.toUpperCase())
-                    .replace(/(\d+)/g, ' $1');
-                  return (
-                    <div key={key} className="flex items-center gap-3">
-                      <label htmlFor={`liability-${key}`} className="w-1/2 text-[13px] text-[#111814]/65 dark:text-[#eef1ec]/65">{label}</label>
-                      <input
-                        id={`liability-${key}`}
-                        type="number"
-                        min="0"
-                        step="1000"
-                        value={value}
-                        onChange={(e) => handleLiabilityChange(key, e.target.value)}
-                        className="w-1/2 border border-[#111814]/15 bg-transparent px-3 py-2 font-mono-tech text-[13.5px] tabular-nums text-[#111814] outline-none focus:border-[#047857] dark:border-[#eef1ec]/15 dark:text-[#eef1ec] dark:focus:border-[#34d399]"
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="mt-6 flex justify-between border-t border-[#111814]/10 pt-4 font-display text-[15px] font-bold text-[#111814] dark:border-[#eef1ec]/10 dark:text-[#eef1ec]">
-                <span>Total Liabilities</span>
-                <span className="font-mono-tech tabular-nums text-red-600 dark:text-red-400">
-                  {formatCurrency(totalLiabilities, currency)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Results Panel */}
-          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            <div className="space-y-6">
-              <CalcResultPanel label="Your Net Worth" value={formatCurrency(netWorth, currency)} />
-              <div className="divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat label="Total Assets" value={formatCurrency(totalAssets, currency)} tone="signal" />
-                <CalcStat label="Total Liabilities" value={formatCurrency(totalLiabilities, currency)} />
-                <CalcStat label="Debt to Asset Ratio" value={`${debtToAssetRatio}%`} />
-              </div>
-            </div>
-
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.05fr]">
             <div>
-              <h3 className="text-[13px] font-semibold text-[#111814]/70 dark:text-[#eef1ec]/70">Asset Liquidity Breakdown</h3>
-              <div className="mt-3 divide-y divide-[#111814]/10 border border-[#111814]/12 bg-[#ffffff] px-6 dark:divide-[#eef1ec]/10 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <CalcStat
-                  label="Liquid Assets"
-                  value={formatCurrency(liquidAssets, currency)}
-                  share={totalAssets > 0 ? (liquidAssets / totalAssets) * 100 : 0}
-                  tone="signal"
-                />
-                <CalcStat
-                  label="Partly Liquid Assets"
-                  value={formatCurrency(partialLiquidAssets, currency)}
-                  share={totalAssets > 0 ? (partialLiquidAssets / totalAssets) * 100 : 0}
-                />
-                <CalcStat
-                  label="Illiquid Assets"
-                  value={formatCurrency(illiquidAssets, currency)}
-                  share={totalAssets > 0 ? (illiquidAssets / totalAssets) * 100 : 0}
-                />
-              </div>
+              <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Where you stand · works worldwide</span>
+              <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+                Net Worth <span className={green}>Calculator</span>
+              </h1>
+              <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+                Add what you own, take away what you owe, and see what&apos;s really yours. Your list stays on this device, so you can come back and see if it&apos;s going up.
+              </p>
             </div>
+            <WorthScene currency={currency} />
           </div>
 
-          {/* Disclaimer */}
-          <p className="mt-8 text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-            <span className="font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Disclaimer:</span>{" "}
-            Your net worth is only as accurate as the values you enter. Use what each asset could be sold for
-            today, and every amount still owed.
+          <NetWorthTool />
+
+          <p className={`mt-6 max-w-[80ch] text-[12.5px] leading-5 ${muted}`}>
+            Your net worth is only as accurate as the values you enter. Use what each asset could be sold for today, and
+            every amount still owed.
           </p>
 
           {/* SEO Content */}
@@ -320,7 +128,7 @@ savingsCertificate: 0,
                 <li><strong className={calcStrongClass}>Property:</strong> what similar homes nearby sell for, not the price you bought at.</li>
                 <li><strong className={calcStrongClass}>Gold and jewellery:</strong> the value of the metal, not the price paid with making charges.</li>
                 <li><strong className={calcStrongClass}>Insurance policies:</strong> only the surrender value of savings-type policies; a term plan has none.</li>
-                <li><strong className={calcStrongClass}>Vehicles:</strong> resale value, which falls every year (use an Other row).</li>
+                <li><strong className={calcStrongClass}>Vehicles:</strong> resale value, which falls every year.</li>
               </ul>
               <p>
                 Leave out everyday belongings like furniture, phones and clothes: they're hard to sell for much, and
@@ -341,12 +149,12 @@ savingsCertificate: 0,
             <CalcSection title="Liquid, partly liquid and illiquid assets">
               <p>
                 Two people with the same net worth can be in very different positions. If most of yours is in a
-                house, you can't use it to pay a hospital bill next week. The liquidity breakdown above sorts your
+                house, you can't use it to pay a hospital bill next week. The list above groups your
                 assets by how quickly they turn into cash:
               </p>
               <ul className="list-disc space-y-2 pl-5">
                 <li><strong className={calcStrongClass}>Liquid:</strong> bank balances, deposits, shares and mutual funds you can sell within days.</li>
-                <li><strong className={calcStrongClass}>Partly liquid:</strong> retirement accounts, bonds, small-savings schemes, gold and policies with a surrender value, which can be cashed but with lock-ins, penalties or waiting periods. Other rows count here too.</li>
+                <li><strong className={calcStrongClass}>Partly liquid:</strong> retirement accounts, bonds, small-savings schemes, gold and policies with a surrender value, which can be cashed but with lock-ins, penalties or waiting periods. Cars count here too.</li>
                 <li><strong className={calcStrongClass}>Illiquid:</strong> property, a stake in a business, art, annuities and pension funds, which can take months to sell or can't be cashed at all.</li>
               </ul>
               <p>
@@ -404,9 +212,9 @@ savingsCertificate: 0,
 
             <CalcSection title="How to Use This Calculator">
               <ol className="list-decimal space-y-2 pl-5">
-                <li>Replace the sample figures with your own, and enter 0 for anything you don&apos;t have.</li>
+                <li>Press Start my own list, then fill in what you have. Add or remove rows as you need.</li>
                 <li>Your net worth and debt ratio update as you type.</li>
-                <li>Use the liquidity breakdown to see how easily you can access your wealth.</li>
+                <li>Your list is saved on this device. Come back every few months to see if it&apos;s rising.</li>
               </ol>
             </CalcSection>
 
