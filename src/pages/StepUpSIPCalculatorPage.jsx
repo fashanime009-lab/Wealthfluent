@@ -19,6 +19,7 @@ import SipBudget from "@/components/sip/SipBudget";
 import SipTable from "@/components/sip/SipTable";
 import MissedRaises from "@/components/step-up/MissedRaises";
 import PayCheck from "@/components/step-up/PayCheck";
+import PlantScene from "@/components/step-up/PlantScene";
 import RaiseInput from "@/components/step-up/RaiseInput";
 import StepStage from "@/components/step-up/StepStage";
 import { sipInHistory } from "@/services/calculators/sip";
@@ -151,13 +152,18 @@ export default function StepUpSIPCalculatorPage() {
           className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
         />
         <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
-          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Investing · works worldwide</span>
-          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
-            Step-Up SIP <span className={green}>Calculator</span>
-          </h1>
-          <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-            See what a SIP grows to when you raise it every year, how much of that comes from the raises, and whether your pay can keep up with them.
-          </p>
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.05fr]">
+            <div>
+              <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Investing · works worldwide</span>
+              <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+                Step-Up SIP <span className={green}>Calculator</span>
+              </h1>
+              <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+                See what a SIP grows to when you raise it every year, how much of that comes from the raises, and whether your pay can keep up with them.
+              </p>
+            </div>
+            <PlantScene monthly={bodyExampleMonthly} fmt={fmt} />
+          </div>
 
           <SipBudget monthly={monthly} onUse={setMonthly} fmt={fmt} />
 
