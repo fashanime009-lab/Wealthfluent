@@ -1,0 +1,17 @@
+{
+ "age": 35,
+ "retireAge": 60,
+ "lastAge": 90,
+ "rate": 12,
+ "rateAfter": 8,
+ "rise": 6,
+ "emptyAt": 72,
+ "pot": [
+  0.5859,
+  0.3296
+ ],
+ "spent": [
+  0.5844,
+  0.5985
+ ]
+}
