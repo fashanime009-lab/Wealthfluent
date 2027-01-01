@@ -14,6 +14,7 @@ import SliderField from "@/components/calculators/SliderField";
 import FireStage from "@/components/fire/FireStage";
 import FireTable from "@/components/fire/FireTable";
 import FreedomSteps from "@/components/fire/FreedomSteps";
+import BridgeScene from "@/components/fire/BridgeScene";
 import HowCareful from "@/components/fire/HowCareful";
 import BudgetOffer from "@/components/plan/BudgetOffer";
 import { firePatch } from "@/services/tools/budgetLink";
@@ -192,13 +193,18 @@ export default function FIRECalculatorPage() {
           className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
         />
         <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
-          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Retirement planning · works worldwide</span>
-          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
-            FIRE <span className={green}>Calculator</span>
-          </h1>
-          <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-            Financial independence isn&apos;t one far-off day. See how much of every month your money already pays for, and when it pays for all of it.
-          </p>
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.05fr]">
+            <div>
+              <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Retirement planning · works worldwide</span>
+              <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+                FIRE <span className={green}>Calculator</span>
+              </h1>
+              <p className="mt-4 max-w-[60ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+                Financial independence isn&apos;t one far-off day. See how much of every month your money already pays for, and when it pays for all of it.
+              </p>
+            </div>
+            <BridgeScene monthlyExpenses={defaultFor("fire", "monthlyExpenses", settings.currency)} fmt={fmt} />
+          </div>
 
           <BudgetOffer read={firePatch} values={formData} describe={fromBudget(fmt)} onUse={set} hint="Not sure what you spend or can invest?" />
 
