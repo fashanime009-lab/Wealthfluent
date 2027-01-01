@@ -1,20 +1,30 @@
 import { Link } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { formatCurrency } from "../utils/currency";
-import { useMemo } from "react";
 import useDefaultableField, { useAssumptionField, useFieldBounds } from "@/hooks/useDefaultableField";
 import { assumptionsFor, defaultFor } from "@/data/calculatorDefaults";
 import Seo from "@/components/seo/Seo";
 import { calculatorSchema, faqSchema, howToSchema } from "@/components/seo/schema";
-import CalcHeader from "@/components/calculators/CalcHeader";
-import CalcField from "@/components/calculators/CalcField";
-import CalcResultPanel from "@/components/calculators/CalcResultPanel";
+import PostResultPrompt from "@/components/calculators/PostResultPrompt";
+import SliderField from "@/components/calculators/SliderField";
+import BasketScene from "@/components/inflation/BasketScene";
+import KeepingUp from "@/components/inflation/KeepingUp";
+import OwnPrices from "@/components/inflation/OwnPrices";
+import PriceStage from "@/components/inflation/PriceStage";
+import PriceTable from "@/components/inflation/PriceTable";
+import BudgetOffer from "@/components/plan/BudgetOffer";
+import { card, green, ink, muted } from "@/components/plan/styles";
+import { currencies } from "@/data/currencies";
+import { costIn, priceRows } from "@/services/calculators/inflation";
 import CalcSection from "@/components/calculators/CalcSection";
 import CalcTable from "@/components/calculators/CalcTable";
 import { calcLinkClass, calcStrongClass } from "@/components/calculators/calcStyles";
 import RelatedLinks from "@/components/calculators/RelatedLinks";
 import CalcBenefitGrid from "@/components/calculators/CalcBenefitGrid";
 import VerdictFAQ from "@/components/verdict/VerdictFAQ";
+
+// What a budget spends in a month is the usual thing to ask this about.
+const spendingOf = (budget) => (budget.spending > 0 ? { amount: budget.spending } : {});
 
 const FAQ_ITEMS = [
   { q: "What is a typical inflation rate?", a: "Inflation rates vary by country and over time. Many developed economies have historically targeted around 2%, while emerging economies may experience higher inflation rates. However, inflation can vary significantly based on economic conditions." },
@@ -26,50 +36,31 @@ const FAQ_ITEMS = [
 ];
 
 export default function InflationCalculatorPage() {
-  // ─── State ──────────────────────────────────────────────────────
-  const [currentExpenses, setCurrentExpenses] = useDefaultableField("inflation", "cost");
-  const [inflationRate, setInflationRate] = useAssumptionField("inflation");
-  const [timePeriod, setTimePeriod] = useDefaultableField("inflation", "years");
-  const costBounds = useFieldBounds("inflation", "cost");
-  const inflationRateBounds = useFieldBounds("inflation", "inflationRate");
-  const yearsBounds = useFieldBounds("inflation", "years");
   const { settings } = useSettings();
+  const { currency } = settings;
+  const [amount, setAmount] = useDefaultableField("inflation", "cost");
+  const [rate, setRate] = useAssumptionField("inflation");
+  const [years, setYears] = useDefaultableField("inflation", "years");
+  const costBounds = useFieldBounds("inflation", "cost");
+  const rateBounds = useFieldBounds("inflation", "inflationRate");
+  const yearsBounds = useFieldBounds("inflation", "years");
 
-  // ─── Calculations ──────────────────────────────────────────────
-  const futureCost = useMemo(() => {
-    return Math.round(
-      currentExpenses * Math.pow(1 + inflationRate / 100, timePeriod)
-    );
-  }, [currentExpenses, inflationRate, timePeriod]);
-
-  // Shared, currency-aware formatter (lakh/crore grouping for INR, each
-  // currency's own convention otherwise) — this page used to hardcode
-  // en-US grouping with just the symbol, unlike the rest of the site.
-  const fmt = (v) => formatCurrency(v, settings.currency, false, 2);
-  const fmt0 = (v) => formatCurrency(v, settings.currency);
-  const { inflation } = assumptionsFor(settings.currency);
-
-  // Calculate purchasing power loss
-  const purchasingPowerLoss = useMemo(() => {
-    if (futureCost > 0 && currentExpenses > 0) {
-      return Math.round(((futureCost - currentExpenses) / futureCost) * 100);
-    }
-    return 0;
-  }, [futureCost, currentExpenses]);
+  const fmt = (v) => formatCurrency(v, currency);
+  const money = currencies.find((c) => c.code === currency);
+  const { inflation, equityReturn } = assumptionsFor(currency);
+  const inputs = { amount, rate, years };
+  const futureCost = costIn(inputs);
 
   // Worked examples, at this currency's own default amount and inflation
   // assumption (the copy used to say 6% for every currency).
-  const exampleToday = defaultFor("inflation", "cost", settings.currency);
+  const exampleToday = defaultFor("inflation", "cost", currency);
   const example10yr = Math.round(exampleToday * Math.pow(1 + inflation / 100, 10));
   const example20yr = Math.round(exampleToday * Math.pow(1 + inflation / 100, 20));
-  // What today's amount will buy at the end of the period, in today's prices.
-  const futureBuyingPower = Math.round(currentExpenses / Math.pow(1 + inflationRate / 100, timePeriod));
-
   const tableRates = [3, 6, 9];
   const tableYears = [5, 10, 20, 30];
   const costRows = tableYears.map((y) => [
     `${y} years`,
-    ...tableRates.map((rate) => fmt0(Math.round(exampleToday * Math.pow(1 + rate / 100, y)))),
+    ...tableRates.map((rate) => fmt(Math.round(exampleToday * Math.pow(1 + rate / 100, y)))),
   ]);
 
   return (
@@ -90,92 +81,71 @@ export default function InflationCalculatorPage() {
           name: "How to Use the Inflation Calculator",
           description: "See how inflation erodes the purchasing power of your money and what today's expenses will cost in the future.",
           steps: [
-            { name: "Enter your current expense amount", text: "Enter today's cost in the Current Expense Amount field." },
-            { name: "Enter the annual inflation rate", text: "Enter your assumed annual inflation rate as a percentage in the Annual Inflation Rate field." },
-            { name: "Enter the time period", text: "Enter how many years ahead you want to project in the Time Period field." },
-            { name: "View your result instantly", text: "The calculator instantly shows the future cost and how much purchasing power is lost." },
+            { name: "Enter your current expense amount", text: "Enter today's price or spending in the Amount today field." },
+            { name: "Enter the annual inflation rate", text: "Enter your assumed annual inflation rate as a percentage in the Prices rise each year by field." },
+            { name: "Enter the time period", text: "Enter how many years ahead you want to project in the Time field." },
+            { name: "View your result instantly", text: "The calculator instantly shows the future cost and what the same money will still buy." },
           ],
         }),
       ]}
       />
 
-      <div className="bg-[#eef1ec] dark:bg-[#0b1210]">
-        <div className="mx-auto max-w-5xl px-5 py-16 sm:px-8 lg:px-12">
-          <CalcHeader
-            category="Investment planning"
-            title="Inflation Calculator"
-            description="Calculate the impact of inflation on your money: how much you'll need in future to cover today's expenses, and what your savings will really be worth."
-          />
-
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[1fr_1.1fr]">
-            {/* Left Panel – Inputs */}
-            <div className="space-y-7 border border-[#111814]/12 bg-[#ffffff] p-7 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-              <CalcField label="Current Expense Amount" value={currentExpenses} onChange={setCurrentExpenses} {...costBounds} format={fmt} />
-              <CalcField label="Annual Inflation Rate (%)" value={inflationRate} onChange={setInflationRate} {...inflationRateBounds} suffix="%" hint="Sample value. Enter your own." />
-              <CalcField label="Time Period (In Years)" value={timePeriod} onChange={setTimePeriod} {...yearsBounds} suffix=" Years" />
-            </div>
-
-            {/* Right Panel – Results */}
-            <div className="space-y-6">
-              <CalcResultPanel label="Future Cost" value={fmt(futureCost)} />
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="border border-[#111814]/12 bg-[#ffffff] p-4 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                  <p className="text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/55">Current Expenses</p>
-                  <p className="font-mono-tech mt-1 text-[17px] font-semibold tabular-nums text-[#111814] dark:text-[#eef1ec]">
-                    {fmt(currentExpenses)}
-                  </p>
-                </div>
-                <div className="border border-[#111814]/12 bg-[#ffffff] p-4 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                  <p className="text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/55">Time Period</p>
-                  <p className="font-mono-tech mt-1 text-[17px] font-semibold tabular-nums text-[#111814] dark:text-[#eef1ec]">
-                    {timePeriod} Years
-                  </p>
-                </div>
-              </div>
-
-              {/* Inflation Impact Breakdown */}
-              <div className="border border-[#111814]/12 bg-[#ffffff] p-6 dark:border-[#eef1ec]/12 dark:bg-[#0b1210]">
-                <h2 className="text-[13.5px] font-semibold text-[#111814] dark:text-[#eef1ec]">Inflation Impact</h2>
-                <div className="mt-3 space-y-3">
-                  <div className="flex justify-between text-[13.5px]">
-                    <span className="text-[#111814]/65 dark:text-[#eef1ec]/65">Increase in Cost</span>
-                    <span className="font-mono-tech tabular-nums text-amber-800 dark:text-amber-400">
-                      +{fmt(futureCost - currentExpenses)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[13.5px]">
-                    <span className="text-[#111814]/65 dark:text-[#eef1ec]/65">Purchasing Power Lost</span>
-                    <span className="font-mono-tech tabular-nums text-red-600 dark:text-red-400">
-                      {purchasingPowerLoss}%
-                    </span>
-                  </div>
-                  <div className="h-[3px] w-full rounded-full bg-[#111814]/10 dark:bg-[#eef1ec]/12">
-                    <div
-                      className="h-full rounded-full bg-red-600 opacity-70 dark:bg-red-400 dark:opacity-80"
-                      style={{
-                        width: `${Math.min(purchasingPowerLoss, 100)}%`,
-                      }}
-                    />
-                  </div>
-                  <p className="text-[12px] text-[#111814]/60 dark:text-[#eef1ec]/50">
-                    {purchasingPowerLoss}% of your money's purchasing power will be eroded by inflation
-                  </p>
-                  <div className="flex justify-between text-[13.5px]">
-                    <span className="text-[#111814]/65 dark:text-[#eef1ec]/65">Today's {fmt0(currentExpenses)} will buy, in {timePeriod} years</span>
-                    <span className="font-mono-tech tabular-nums text-[#111814] dark:text-[#eef1ec]">{fmt0(futureBuyingPower)} worth</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Disclaimer */}
-              <p className="text-[12px] leading-5 text-[#111814]/60 dark:text-[#eef1ec]/50">
-                <span className="font-medium text-[#111814]/60 dark:text-[#eef1ec]/60">Disclaimer:</span>{" "}
-                These figures assume the same inflation rate every year. Real inflation varies from year to year and
-                differs by what you buy, so treat the result as an estimate.
+      <div className="relative overflow-x-clip bg-[#eef1ec] dark:bg-[#0b1210]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
+        />
+        <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.05fr]">
+            <div>
+              <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Investing · works worldwide</span>
+              <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+                Inflation <span className={green}>Calculator</span>
+              </h1>
+              <p className="mt-4 max-w-[58ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+                See what today&apos;s spending will cost later, what your money will still buy, and whether your savings are keeping up.
               </p>
             </div>
+            <BasketScene amount={exampleToday} fmt={fmt} />
           </div>
+
+          <BudgetOffer
+            read={spendingOf}
+            values={{ amount }}
+            onUse={(patch) => setAmount(patch.amount)}
+            hint="Want to see it with your own monthly spending?"
+            describe={(b) => ({ title: `Your budget spends ${fmt(b.spending)} a month.`, note: "See what the same month will cost later." })}
+          />
+
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_1.15fr] lg:gap-6">
+            <div className="space-y-5 lg:space-y-6">
+              <div className={`space-y-7 p-6 sm:p-7 ${card}`}>
+                <SliderField label="Amount today" value={amount} onChange={setAmount} {...costBounds} format={fmt} hint="A price, a month's spending, or money you've put by." />
+                <SliderField label="Prices rise each year by" value={rate} onChange={setRate} {...rateBounds} suffix="%" hint="Sample value. Enter your own." />
+                <SliderField label="Time" value={years} onChange={setYears} {...yearsBounds} suffix={years === 1 ? " yr" : " yrs"} />
+              </div>
+              {amount > 0 && <KeepingUp amount={amount} rate={rate} years={years} shares={equityReturn} fmt={fmt} />}
+            </div>
+            <div className="lg:sticky lg:top-24">
+              <PriceStage amount={amount} rate={rate} years={years} symbol={money?.symbol} fmt={fmt} />
+              {amount > 0 && (
+                <div className="mt-4">
+                  <PostResultPrompt label="Future cost" value={fmt(futureCost)} route="/inflation-calculator" />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {amount > 0 && (
+            <div className="mt-6 space-y-5 lg:space-y-6">
+              <OwnPrices amount={amount} rate={rate} years={years} onUse={setRate} symbol={money?.symbol} locale={money?.locale} fmt={fmt} />
+              <PriceTable rows={priceRows(inputs)} amount={amount} fmt={fmt} />
+            </div>
+          )}
+          <p className={`mt-6 max-w-[80ch] text-[12.5px] leading-5 ${muted}`}>
+            The steady views assume the same inflation rate every year. Real inflation varies from year to year and differs by
+            what you buy, so treat the result as an estimate.
+          </p>
 
           {/* SEO Content */}
           <div className="mt-16">
@@ -195,8 +165,8 @@ export default function InflationCalculatorPage() {
                 Future Cost = Current Cost × (1 + Inflation Rate/100)^Years
               </p>
               <p>
-                At {inflation}% annual inflation, something costing {fmt0(exampleToday)} today costs
-                roughly {fmt0(example10yr)} in 10 years and {fmt0(example20yr)} in 20 years — which is why
+                At {inflation}% annual inflation, something costing {fmt(exampleToday)} today costs
+                roughly {fmt(example10yr)} in 10 years and {fmt(example20yr)} in 20 years — which is why
                 money in a savings account earning less than inflation is losing real value
                 every year, even while the account balance keeps growing. Healthcare
                 and education costs in particular have historically outpaced
@@ -207,11 +177,11 @@ export default function InflationCalculatorPage() {
 
             <CalcSection title="Future cost at different inflation rates">
               <p>
-                Small differences in the inflation rate add up over decades. Here's what {fmt0(exampleToday)} of
+                Small differences in the inflation rate add up over decades. Here's what {fmt(exampleToday)} of
                 spending today would cost later:
               </p>
               <CalcTable
-                caption={`Future cost of ${fmt0(exampleToday)} of today's spending`}
+                caption={`Future cost of ${fmt(exampleToday)} of today's spending`}
                 columns={["Years from now", ...tableRates.map((rate) => `At ${rate}% a year`)]}
                 rows={costRows}
               />
@@ -267,10 +237,10 @@ export default function InflationCalculatorPage() {
 
             <CalcSection title="How to Use This Calculator">
               <ol className="list-decimal space-y-2 pl-5">
-                <li>Enter your current monthly or annual expenses.</li>
+                <li>Enter a price, a month's spending, or money you've put by.</li>
                 <li>Set the expected annual inflation rate (historical inflation rates vary by country and economic conditions).</li>
                 <li>Choose the time period (years) for which you want to calculate the future cost.</li>
-                <li>The calculator will show the future cost and the impact of inflation on your purchasing power.</li>
+                <li>Switch between what it will cost and what your money will buy, and check your own inflation below.</li>
               </ol>
             </CalcSection>
 
