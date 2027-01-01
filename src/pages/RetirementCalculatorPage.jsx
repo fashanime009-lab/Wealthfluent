@@ -13,6 +13,7 @@ import BudgetOffer from "@/components/plan/BudgetOffer";
 import { retirementPatch } from "@/services/tools/budgetLink";
 import PlanLevers from "@/components/plan/PlanLevers";
 import { card, green, ink, muted } from "@/components/plan/styles";
+import HourglassScene from "@/components/retire/HourglassScene";
 import RetireStage from "@/components/retire/RetireStage";
 import RetireTable from "@/components/retire/RetireTable";
 import MoreInputs from "@/components/verdict/MoreInputs";
@@ -171,13 +172,18 @@ export default function RetirementCalculatorPage() {
           className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(760px_420px_at_78%_18%,#f6ecd6_0%,#f1ede2_48%,transparent_100%)] dark:bg-[radial-gradient(760px_420px_at_78%_18%,#16271f_0%,#0f1915_50%,transparent_100%)]"
         />
         <div className="relative mx-auto max-w-6xl px-5 py-12 sm:px-8 lg:px-12 lg:py-14">
-          <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Retirement planning · works worldwide</span>
-          <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
-            Retirement <span className={green}>Calculator</span>
-          </h1>
-          <p className="mt-4 max-w-[58ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
-            See how big your retirement corpus will be, and the part that matters more: whether it lasts as long as you do.
-          </p>
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.05fr]">
+            <div>
+              <span className={`inline-flex rounded-full bg-[#047857]/10 px-3.5 py-1.5 text-[13px] font-semibold dark:bg-[#34d399]/12 ${green}`}>Retirement planning · works worldwide</span>
+              <h1 className={`font-display mt-4 text-[clamp(38px,5.4vw,60px)] font-extrabold leading-[1.02] tracking-[-0.035em] ${ink}`}>
+                Retirement <span className={green}>Calculator</span>
+              </h1>
+              <p className="mt-4 max-w-[58ch] text-[16px] leading-7 text-[#111814]/65 dark:text-[#eef1ec]/65">
+                See how big your retirement corpus will be, and the part that matters more: whether it lasts as long as you do.
+              </p>
+            </div>
+            <HourglassScene monthly={exampleMonthly} fmt={fmt} />
+          </div>
 
           <BudgetOffer
             read={(budget) => retirementPatch(budget, retired)}
