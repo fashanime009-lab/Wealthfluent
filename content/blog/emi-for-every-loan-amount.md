@@ -125,6 +125,8 @@ A common guideline is to keep all your EMIs combined at 30–40% of your monthly
 
 EMI scales predictably with loan amount, rises with rate, and falls — slowly, not proportionally — as tenure stretches out. The table above covers every common combination so you can estimate your own EMI in seconds; the trade-off to actually decide on is monthly comfort against total interest paid, not the headline EMI number alone.
 
+Already paying a loan? See [when half of your home loan is really paid off](/blog/when-is-half-your-home-loan-paid-off).
+
 Planning to invest the difference instead? See [How much to invest to become a millionaire](/blog/how-much-to-invest-to-become-a-millionaire).
 
 **Get your exact EMI in seconds with the [FINAIW EMI Calculator →](/emi-calculator)**

@@ -395,7 +395,11 @@ export default function EMICalculatorPage() {
                 EMI, clears this loan <strong className={strong}>{yearsAndMonths(prepayMonthsSaved)}</strong> early
                 and saves about <strong className={strong}>{fmt(roundTo(prepayInterestSaved, 1000))}</strong> in
                 interest. Most lenders let you choose between a shorter tenure and a lower EMI after a prepayment;
-                a shorter tenure saves more.
+                a shorter tenure saves more. See also{" "}
+                <Link to="/blog/when-is-half-your-home-loan-paid-off" className={inlineLink}>
+                  when half of your home loan is really paid off
+                </Link>
+                .
               </p>
             </CalcSection>
 
