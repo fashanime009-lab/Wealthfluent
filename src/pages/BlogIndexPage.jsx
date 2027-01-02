@@ -15,6 +15,7 @@ const CATEGORY_COLORS = {
   Retirement: "#b7892b",
   Insurance: "#0f766e",
   Compliance: "#d9573a",
+  "Money & People": "#be185d",
 };
 const colorOf = (category) => CATEGORY_COLORS[category] ?? "#047857";
 
