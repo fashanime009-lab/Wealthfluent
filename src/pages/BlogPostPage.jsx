@@ -6,6 +6,11 @@ import { formatPostDate } from "@/blog/formatDate";
 import { splitIntoH2Sections, sectionHasTable, extractFaqItems } from "@/blog/markdownSections";
 import { joinReviewers, parseAuthor, parseReviewers } from "@/blog/people";
 import PostMarkdown from "@/blog/PostMarkdown";
+import HalfLoanFinder from "@/components/blog/HalfLoanFinder";
+
+// A post can carry one live tool, shown after its opening paragraphs: set
+// `tool` in the frontmatter to one of these names.
+const POST_TOOLS = { "half-loan": HalfLoanFinder };
 
 // Defaults match the first post (SIP-focused) so existing frontmatter
 // without ctaPath/ctaLabel/ctaDescription keeps rendering identically —
@@ -59,6 +64,7 @@ export default function BlogPostPage() {
   // Posts that aren't about a calculator (e.g. compliance guides) set
   // `cta: false` to drop the "Find your exact number" box entirely.
   const showCta = frontmatter.cta !== false;
+  const PostTool = POST_TOOLS[frontmatter.tool];
   const ctaProps = {
     ...(frontmatter.ctaPath && { path: frontmatter.ctaPath }),
     ...(frontmatter.ctaLabel && { label: frontmatter.ctaLabel }),
@@ -137,6 +143,7 @@ export default function BlogPostPage() {
           {sections.map((section, i) => (
             <div key={i} className="space-y-5">
               <PostMarkdown>{section}</PostMarkdown>
+              {PostTool && i === 0 && <PostTool />}
               {showCta && i === firstTableIndex && <BlogCta {...ctaProps} />}
             </div>
           ))}
