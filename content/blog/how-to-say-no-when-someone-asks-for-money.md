@@ -2,7 +2,7 @@
 slug: how-to-say-no-when-someone-asks-for-money
 seoTitle: "How to Say No When Family or Friends Ask for Money"
 h1: "How to Say No When Family or Friends Ask for Money"
-metaDescription: "Kind, clear replies you can copy when a friend or relative asks for money, what to say when they ask again, and what to do when your own parents push you."
+metaDescription: "Kind, clear replies you can copy when a friend or relative asks for money, what to say when they ask again, and what to do when your parents ask on someone's behalf."
 datePublished: 2027-01-02
 dateModified: 2027-01-02
 author: "FINAIW Team"
@@ -18,7 +18,9 @@ cta: false
 
 The kindest no is **quick, clear and without an excuse**. Something like: *"Thanks for trusting me with this. I can't lend you the money, and I'd rather tell you now than keep you waiting."*
 
-Most of us do the opposite. We go quiet, say "let me see", or invent a reason. Pick your situation below and we'll write the reply for you.
+If you can help and want to, that's wonderful. This is for the times you can't.
+
+When we can't, most of us go quiet, say "let me see" or invent a reason. Pick your situation below and we'll write the reply for you.
 
 ## An excuse has an expiry date
 
@@ -38,7 +40,7 @@ Then you need a second excuse, and it has to match the first. A plain no is hard
 
 **Leave the chat for a while.** Urgent and late-night messages push you to answer before you think. This is enough: *"Saw this. I'll reply tomorrow morning."* Then do reply. Silence isn't a no. It keeps them hoping, and it may stop them asking someone who could help.
 
-## When your own parents push you to lend
+## When your parents ask you to lend to someone else
 
 This is the hardest one. The cousin doesn't ask you. They ask your mother, and she asks you. Now a no feels like disrespect to her.
 
@@ -46,7 +48,7 @@ Three things help:
 
 1. **Agree with the feeling, not the loan.** "I know you want to help them" is true, and it doesn't promise anything.
 2. **Ask them not to say yes for you.** Many of these loans are promised before you've even heard about them.
-3. **Take the job off them.** Say, "Tell them to talk to me directly." Your parents no longer have to carry the message, and many requests stop there.
+3. **Make it easier for them.** Say, "Tell them to talk to me directly." Then your parents aren't stuck in the middle.
 
 If it's your husband or wife who wants to lend, don't argue about the relative. Agree on one rule for both of you, such as "we give what we can, we don't lend", and let the rule say no next time.
 
@@ -99,7 +101,7 @@ You don't have to. A reason often turns into a discussion about your finances. "
 Talk about the first loan before the second. Say you can't give more while the earlier amount is open, and ask which date works for them.
 
 ### What if they stop talking to me?
-Give it time and send one friendly message that isn't about money. If the friendship only worked while you were lending, the loan wouldn't have saved it.
+Give it time, and send one friendly message that isn't about money. Some people need a while. Leave the door open.
 
 ### What if I've already said yes and want to change my mind?
 Tell them today, before they plan around it: "I said yes too fast, and I'm sorry. I can't do this." It's awkward, but much kinder than backing out on the day they need it.
