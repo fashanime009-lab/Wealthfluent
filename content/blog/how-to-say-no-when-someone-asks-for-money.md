@@ -2,7 +2,7 @@
 slug: how-to-say-no-when-someone-asks-for-money
 seoTitle: "How to Say No When Family or Friends Ask for Money"
 h1: "How to Say No When Family or Friends Ask for Money"
-metaDescription: "Kind, clear replies you can copy when a friend or relative asks for money, what to say when they ask again, and what to do when your parents ask on someone's behalf."
+metaDescription: "Kind, clear replies you can copy when a friend or relative asks for money, what to say when they ask again, and how to stay close afterwards."
 datePublished: 2027-01-02
 dateModified: 2027-01-02
 author: "FINAIW Team"
@@ -20,7 +20,7 @@ The kindest no is **quick, clear and without an excuse**. Something like: *"Than
 
 If you can help and want to, that's wonderful. This is for the times you can't.
 
-When we can't, most of us go quiet, say "let me see" or invent a reason. Pick your situation below and we'll write the reply for you.
+Most of us go quiet, say "let me see" or invent a reason. Pick your situation below and we'll write the reply for you.
 
 ## An excuse has an expiry date
 
